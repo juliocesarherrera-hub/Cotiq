@@ -64,4 +64,3 @@ export function compareBackup(storage, backup) {
   validateBackup(backup);
   return Object.entries(backup.entries).map(([key, raw]) => ({ key, matches: storage.getItem(key) === raw }));
 }
-
