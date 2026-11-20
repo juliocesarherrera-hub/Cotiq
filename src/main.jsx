@@ -1,8 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
-import LegalPage from './LegalPage.jsx'
+import EntryApp from './EntryApp.jsx'
 import './index.css' // <-- ¡Esta línea es indispensable!
+
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
@@ -27,6 +27,6 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    {window.location.pathname.startsWith('/legal') ? <LegalPage /> : <App />}
+    <EntryApp />
   </React.StrictMode>,
 )

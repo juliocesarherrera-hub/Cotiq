@@ -1,5 +1,21 @@
 # Cotiq
 
+## Versión residencial local
+
+Rama de trabajo: `redesign/cotiq-impermeabilizacion`. Punto de recuperación anterior a la implementación: `2f5c93679b34636b685cbb65f27d009863a600d3`.
+
+Abre esta carpeta en VS Code y ejecuta `npm run dev:web`. Abre la URL local que indique Vite, normalmente `http://localhost:5173`. No uses `npm run dev` para esta prueba: también arranca la API y puede inicializar el esquema de la base configurada.
+
+El flujo nuevo no necesita API. En **Mis servicios**, agrega tarifas reales, sistema, alcance, preparación, materiales, mano de obra, impuestos, condiciones, garantía y vigencia; confirma los datos. En **Cotizar**, selecciona servicio, captura superficie y revisa. Guarda en el navegador, descarga el PDF y compártelo mediante el menú compatible del dispositivo o adjúntalo manualmente al mensaje de WhatsApp.
+
+**Respaldo** exporta las claves locales `cotiq_` y `pf_` a JSON con SHA-256. Selecciona el archivo descargado en **Verificar un respaldo** para comprobar integridad y comparar los valores exactos. No importa ni sobrescribe datos. Guarda el archivo en privado y conserva el mismo origen, puerto y perfil del navegador para consultar tus datos. `localhost` y `127.0.0.1` tienen almacenamientos distintos.
+
+El **Editor anterior** abre `?classic=1`, donde siguen las funciones anteriores. El flujo nuevo solo escribe `cotiq_roof_v1`; no migra documentos ni los asigna a una cuenta. Cada cotización guarda tarifas y condiciones propias. No hay sincronización, portal público ni integración de licencias en el nuevo flujo local.
+
+Pruebas: `npm test`, `npm run lint`, `npm run build`. El script opcional `scripts/roof-browser-check.mjs` requiere un módulo Playwright ya instalado y Vite activo: define `COTIQ_PLAYWRIGHT_MODULE` con la ruta a su `index.mjs`, después ejecuta `node scripts/roof-browser-check.mjs`. Usa un contexto desechable con datos sintéticos; genera evidencias en `test-results/`, ignorado por Git.
+
+La documentación siguiente corresponde al backend y las funciones anteriores; no es necesario arrancarlos para probar el flujo residencial.
+
 Cotiq es una aplicación React/Vite con una API Express y PostgreSQL para cuentas, créditos y pagos únicos mediante Mercado Pago Checkout Pro.
 
 ## Solución recomendada

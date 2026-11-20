@@ -28,3 +28,4 @@ lerna-debug.log*
 *.sw?
 .neon
 *.zip
+test-results/

@@ -103,7 +103,6 @@ function readMigratedLocalStorage(key, previousKey) {
     value = localStorage.getItem(previousKey);
     if (value !== null) localStorage.setItem(key, value);
   }
-  if (value !== null) localStorage.removeItem(previousKey);
   return value;
 }
 
@@ -1175,7 +1174,7 @@ Texto del usuario: "${smartPromptText}"`;
       `${activeQuote.includeIVA ? `IVA (16%): $${ivaVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` : ''}` +
       `💰 *TOTAL: $${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n` +
       `💵 *Anticipo (${activeQuote.advancePercent}%): $${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n\n` +
-      `🌐 *Ver portal web interactivo del cliente:* https://cotiq.app/cotizacion/${activeQuote.id}`;
+      `Consulta el PDF de la cotización para conocer su alcance y condiciones.`;
 
     const cleanPhone = (activeQuote.clientPhone || '').replace(/\D/g, '');
     const url = cleanPhone ? `https://wa.me/52${cleanPhone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;

@@ -1,0 +1,14 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { createCanvas, DOMMatrix, ImageData, Path2D } from '@napi-rs/canvas';
+
+Object.assign(globalThis, { DOMMatrix, ImageData, Path2D });
+const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+const pdf = await getDocument({ data: new Uint8Array(await readFile('test-results/roof-test.pdf')), useSystemFonts: true }).promise;
+for (let index = 1; index <= pdf.numPages; index++) {
+  const page = await pdf.getPage(index);
+  const viewport = page.getViewport({ scale: 1.5 });
+  const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  await writeFile(`test-results/roof-pdf-page-${index}.png`, canvas.toBuffer('image/png'));
+}
+console.log(JSON.stringify({ pages: pdf.numPages, rendered: true }));
