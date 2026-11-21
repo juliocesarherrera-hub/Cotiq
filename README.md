@@ -1,14 +1,37 @@
 # Cotiq
 
+## Inicio local seguro (autenticación)
+
+En VS Code, abre esta carpeta y detén con Ctrl+C las terminales anteriores de Vite/Express para liberar 5173 y 3001. Ejecuta:
+
+```powershell
+npm run setup:local
+npm run dev
+```
+
+Abre **http://127.0.0.1:5173/**. `setup:local` usa PostgreSQL 18 ya instalado en `C:/Program Files/PostgreSQL/18/bin`; si está en otra ubicación, define `COTIQ_PG_BIN` con su carpeta `bin`. No instala programas. Prepara un cluster nuevo y autenticado en `.local-dev/postgres`, escuchando solo en `127.0.0.1:55432`, base `cotiq_dev`. El usuario SQL de la aplicación no es superusuario y no puede crear roles ni bases. El arranque inicializa el esquema únicamente en esa base aislada.
+
+Para consultar documentos ya guardados, conserva el mismo alias de navegador que usabas antes (`localhost` o `127.0.0.1`): sus almacenamientos locales son distintos, aunque ambos alias estén admitidos por la API. No se trasladan documentos entre ellos.
+
+La configuración generada está en `.local-dev/api.env`, ignorada por Git. No se copia ni se modifica `.env`; sus credenciales remotas no se usan con `dev:api`. No borres `.local-dev` si quieres conservar tus cuentas locales. Repetir `setup:local` no copia usuarios, no rota secretos existentes y no reemplaza datos. El puerto 5432 y sus bases existentes no se utilizan.
+
+`npm run dev` inicia API y Vite; si uno falla, detiene el otro. `npm run dev:web` inicia **solo Vite**: para autenticación necesita `npm run dev:api` en otra terminal. Vite usa 5173 sin cambiar automáticamente a 5174 y reenvía `/api` a `127.0.0.1:3001`. La API local rechaza otra base antes de importar el servidor y bloquea pagos/IA externos; no concede licencias ni créditos para facilitar pruebas. El inicio directo de `server/start.js` en modo no productivo también exige la configuración aislada.
+
+**Cuentas:** esta base empieza sin usuarios de producción. Crea una cuenta local mediante el registro normal para probar el acceso. No se ha comprobado el inicio de sesión de tu cuenta publicada ni se ha copiado su contraseña, saldo o licencia. Utilizar esa identidad requeriría un backend remoto autorizado y revisar cookies/origen; no se añadió ese proxy ni se cambió el proveedor de autenticación. Las reglas de acceso originales siguen aplicándose.
+
+Diagnóstico sin mostrar secretos: `npm run check:local`. Verificación real opcional: con Vite y API activos, define `COTIQ_PLAYWRIGHT_MODULE` con un Playwright instalado y ejecuta `node scripts/check-local-auth.mjs`. Esta comprobación crea una cuenta ordinaria de prueba en la base aislada por el registro normal y verifica contraseña, sesión, origen y restricciones; no simula autenticación ni usa cuentas publicadas.
+
+No uses la configuración remota de `.env` para probar el backend: el arranque original ejecuta `CREATE TABLE` y `ALTER TABLE`. `npm start` queda reservado al arranque de servidor explícitamente configurado; no es el comando de desarrollo.
+
 ## Recuperación del cotizador original
 
 Rama actual: `refine/cotiq-original-superficie`. Original conservado: `2f5c936`. Versión especializada anterior completa: `50552e0`, en `redesign/cotiq-impermeabilizacion`. No se utilizó un restablecimiento destructivo.
 
-Abre esta carpeta en VS Code y ejecuta `npm run dev:web`. Abre la URL local que indique Vite, normalmente `http://localhost:5173`. No uses `npm run dev` para esta prueba: también arranca la API y puede inicializar el esquema de la base configurada.
+Abre esta carpeta en VS Code y usa los comandos de inicio local seguro descritos arriba. Para revisar exclusivamente la interfaz puede usarse `npm run dev:web`, pero no inicia autenticación por sí solo.
 
 La raíz vuelve al cotizador original: Cotizaciones, Clientes, Catálogo, Mi Empresa y Licencia. Dentro del editor, **Cotizar por superficie** permite seleccionar un servicio de impermeabilización del catálogo y agregar una partida por metros cuadrados. Si no hay servicios, despliega **Elegir un servicio habitual**, elige acrílica o prefabricada y define la tarifa real en el formulario existente. Nombre y unidad están preparados, sin especificaciones comerciales inventadas. Las condiciones siguen en los campos del documento y en Mi Empresa.
 
-La persistencia, autenticación y pagos conservan los mecanismos originales. Crear documentos nuevos sigue requiriendo la sesión/licencia habitual; abrir solo Vite no sustituye la API. No arranques el backend contra una base de producción para probar esta rama. Las comprobaciones automáticas utilizan una sesión simulada y datos sintéticos en un contexto aislado.
+La persistencia, autenticación y pagos conservan sus mecanismos originales. Crear documentos nuevos sigue requiriendo la sesión/licencia habitual; abrir solo Vite no sustituye la API. La comprobación visual de recuperación usa datos sintéticos; la comprobación de autenticación local descrita arriba utiliza Express, PostgreSQL, bcrypt y sesiones reales, sin mocks de éxito.
 
 `?classic=1` abre la misma aplicación, no un segundo producto. Las cotizaciones de la versión especializada se conservan en `cotiq_roof_v1` y se consultan sin escritura en un desplegable de Cotizaciones. Sus fuentes, cálculos, adicionales, impuestos, estimaciones y exportación PDF siguen preservados en Git. No se trasladan a otras claves ni se asignan propietarios. Conserva el mismo origen, puerto y perfil para consultar los datos; `localhost` y `127.0.0.1` no comparten almacenamiento.
 

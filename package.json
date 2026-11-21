@@ -4,14 +4,16 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "dev": "concurrently --kill-others-on-fail \"npm run dev:api\" \"npm run dev:web\"",
     "dev:web": "vite",
-    "dev:api": "node --watch server/start.js",
+    "dev:api": "node scripts/start-local-api.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
+    "check:local": "node scripts/check-local-api.mjs",
     "start": "node server/start.js",
     "build": "vite build",
     "lint": "oxlint --ignore-pattern public/ocr/**",
     "preview": "vite preview",
-    "test": "node --test server/payment-security.test.js server/vercel-handler.test.js src/catalog-import.test.js src/quote-ai-parser.test.js src/quote-ai-draft-parser.test.js src/roof-model.test.js src/surface-quote.test.js"
+    "test": "node --test server/payment-security.test.js server/vercel-handler.test.js server/local-environment.test.js src/catalog-import.test.js src/quote-ai-parser.test.js src/quote-ai-draft-parser.test.js src/roof-model.test.js src/surface-quote.test.js"
   },
   "dependencies": {
     "@google/genai": "^2.30.0",
