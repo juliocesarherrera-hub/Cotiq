@@ -34,16 +34,18 @@ export function nextDocumentFolio(quotes, year = new Date().getFullYear()) {
 export function documentReadiness(quote, company, quotes = []) {
   const issuer = documentIssuer(quote, company);
   const missing = [];
-  if (!String(issuer.name || '').trim() || placeholder(issuer.name)) missing.push('Nombre del negocio emisor');
-  if (![issuer.phone,issuer.email].some(value=>String(value || '').trim())) missing.push('Teléfono o correo del negocio');
-  if (!String(quote.clientName || '').trim() || placeholder(quote.clientName)) missing.push('Nombre del cliente');
+  const metadataFields=[];
+  const need=(field,message)=>{metadataFields.push(field);missing.push(message);};
+  if (!String(issuer.name || '').trim() || placeholder(issuer.name)) need('issuerName','Nombre del negocio emisor');
+  if (![issuer.phone,issuer.email].some(value=>String(value || '').trim())) need('issuerContact','Teléfono o correo del negocio');
+  if (!String(quote.clientName || '').trim() || placeholder(quote.clientName)) need('clientName','Nombre del cliente');
   const folio = documentFolio(quote);
-  if (!folio || folio.length > 32 || !/^[\p{L}\p{N} ._/-]+$/u.test(folio)) missing.push('Folio comercial legible (hasta 32 caracteres)');
+  if (!folio || folio.length > 32 || !/^[\p{L}\p{N} ._/-]+$/u.test(folio)) need('folio','Folio comercial legible (hasta 32 caracteres)');
   const duplicateFolio=Boolean(folio && quotes.some(q => q.id !== quote.id && normalized(documentFolio(q)) === normalized(folio)));
-  if (duplicateFolio) missing.push('Folio distinto al de otras cotizaciones de este dispositivo');
+  if (duplicateFolio) need('folio','Folio distinto al de otras cotizaciones de este dispositivo');
   const folioReserved=Boolean(folio && quotes.some(q=>q.id===quote.id && normalized(documentFolio(q))===normalized(folio)));
-  if (!validIssueDate(quote.date)) missing.push('Fecha de emisión válida (por ejemplo, 21 nov 2026)');
-  if (!/^\d+$/.test(String(quote.validityDays || '')) || Number(quote.validityDays) < 1 || Number(quote.validityDays) > 3650) missing.push('Vigencia confirmada en días');
+  if (!validIssueDate(quote.date)) need('date','Fecha de emisión válida (por ejemplo, 21 nov 2026)');
+  if (!/^\d+$/.test(String(quote.validityDays || '')) || Number(quote.validityDays) < 1 || Number(quote.validityDays) > 3650) need('validityDays','Vigencia confirmada en días');
   const metadataComplete=missing.length===0;
   if(!folioReserved) missing.push('Guarda el documento con este folio antes de emitir');
   const present=value=>value!==null && value!==undefined && String(value).trim()!=='';
@@ -54,7 +56,7 @@ export function documentReadiness(quote, company, quotes = []) {
   const financialValid=validPrices && Boolean(legacyAdjustmentsValid) && !totals.invalid && ['grossSubtotal','discountVal','netSubtotal','ivaVal','totalVal','advanceVal'].every(key=>Number.isFinite(totals[key]) && Number.isSafeInteger(Math.round(totals[key]*100)));
   const financialIssue = waterproofIssue(quote) || totals.invalid || (!financialValid?'Importes pendientes o fuera de rango':'');
   if (financialIssue) missing.push(financialIssue);
-  return { ready: missing.length === 0, missing, preliminary: Boolean(quote.waterproof?.preliminary), folio, issuer, duplicateFolio, folioReserved, financialValid, metadataComplete };
+  return { ready: missing.length === 0, missing, metadataFields:[...new Set(metadataFields)], preliminary: Boolean(quote.waterproof?.preliminary), folio, issuer, duplicateFolio, folioReserved, financialValid, metadataComplete };
 }
 
 export function commercialDocumentData(quote, company, quotes = []) {

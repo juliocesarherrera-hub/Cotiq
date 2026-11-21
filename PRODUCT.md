@@ -1,5 +1,7 @@
 # Product
 
+La revisión final reutiliza datos comerciales y ofrece guardarlos explícitamente en Mi Empresa. La aceptación del cliente exige una versión guardada, tinta y consentimiento personal; conserva referencia al contenido y evidencia local de versiones anteriores. Cambiar condiciones exige renovar aceptación. No verifica identidad ni garantiza validez jurídica. [Evidencia y límites](ACCEPTANCE-VALIDATION.md).
+
 ## Etapa integral implementada
 
 Sistema visual compartido conservando las cinco secciones y el cotizador original. Revisión, presentación y PDF comparten datos comerciales y desglose; los cálculos originales permanecen. Nuevos documentos conservan emisor y folio local, sin migrar históricos. Se permiten borradores incompletos claramente identificados; emisión completa requiere datos confirmados y folio guardado. Las fotografías informan preparación y errores y no se agregan a otro documento si cambia durante su procesamiento. Consulta [validación y pendientes](PRODUCT-QUALITY-VALIDATION.md).

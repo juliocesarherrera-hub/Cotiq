@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import CommercialQuoteDocument from './CommercialQuoteDocument.jsx';
 import ModalSurface from './ModalSurface.jsx';
+import QuoteSignature from './QuoteSignature.jsx';
+import {acceptanceStatus,acceptanceContent,canAcceptDocument,recordAcceptance,applyAcceptance,documentWorkflowStatus} from './quote-acceptance.js';
 import { downloadCommercialPdf } from './commercial-pdf.js';
 import { documentReadiness, documentIssuer, documentFolio, nextDocumentFolio, prepareNewCommercialData } from './commercial-document.js';
 import { LEGAL_TERMS_VERSION } from '../legal-config.js';
@@ -167,11 +169,9 @@ export default function App() {
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [signatureTarget, setSignatureTarget] = useState('client');
 
-  const canvasRef = useRef(null);
   const catalogFileInputRef = useRef(null);
   const quoteFileInputRef = useRef(null);
   const recognitionRef = useRef(null); // AÑADIDO: Referencia para detener el dictado
-  const [isDrawing, setIsDrawing] = useState(false);
   const isSyncingOfflineQuotesRef = useRef(false);
 
   const [newClient, setNewClient] = useState({ name: '', contact: '', phone: '', email: '', rfc: '', location: '' });
@@ -230,6 +230,8 @@ export default function App() {
   const [isListening, setIsListening] = useState(false);
   const [toast, setToast] = useState('');
   const displayedQuoteId=useRef(activeQuote.id);
+  const displayedQuote=useRef(activeQuote);
+  useLayoutEffect(()=>{displayedQuote.current=activeQuote;},[activeQuote]);
   useLayoutEffect(()=>{displayedQuoteId.current=activeQuote.id;},[activeQuote.id]);
   const [toastTone,setToastTone]=useState('status');
   const [companySaveState,setCompanySaveState]=useState('idle');
@@ -406,7 +408,8 @@ export default function App() {
       localStorage.setItem('cotiq_company',serialized);
       if(localStorage.getItem('cotiq_company')!==serialized)throw new Error('Escritura no verificada.');
       setCompanySaveState('saved');
-    } catch { setCompanySaveState('error');if(companySaveState!=='error')notify('Los cambios de empresa siguen visibles, pero no se guardaron. Revisa el espacio del navegador antes de salir.','error'); }
+      return true;
+    } catch { setCompanySaveState('error');if(companySaveState!=='error')notify('Los cambios de empresa siguen visibles, pero no se guardaron. Revisa el espacio del navegador antes de salir.','error');return false; }
   };
 
   const saveQuotesList = (newQuotes) => {
@@ -1069,67 +1072,34 @@ Texto del usuario: "${smartPromptText}"`;
   };
 
   const openSignatureModal = (target) => {
+    if (target === 'client' && !canAcceptDocument(activeQuote, quotes)) {
+      notify('Guarda primero la versión completa que revisará el cliente. La aceptación se vincula a ese documento.', 'error');
+      return;
+    }
     setSignatureTarget(target);
     setShowSignatureModal(true);
-    setTimeout(() => {
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx.lineWidth = 2;
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = '#0f172a';
-      }
-    }, 150);
   };
 
-  const startDrawing = (e) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const rect = canvas.getBoundingClientRect();
-    const clientX = e.clientX ?? e.touches?.[0]?.clientX;
-    const clientY = e.clientY ?? e.touches?.[0]?.clientY;
-    ctx.beginPath();
-    ctx.moveTo((clientX - rect.left)*canvas.width/rect.width, (clientY - rect.top)*canvas.height/rect.height);
-    setIsDrawing(true);
-  };
-
-  const draw = (e) => {
-    if (!isDrawing) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const rect = canvas.getBoundingClientRect();
-    const clientX = e.clientX ?? e.touches?.[0]?.clientX;
-    const clientY = e.clientY ?? e.touches?.[0]?.clientY;
-    ctx.lineTo((clientX - rect.left)*canvas.width/rect.width, (clientY - rect.top)*canvas.height/rect.height);
-    ctx.stroke();
-  };
-
-  const stopDrawing = () => {
-    setIsDrawing(false);
-  };
-
-  const clearCanvas = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-  };
-
-  const saveSignature = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dataUrl = canvas.toDataURL('image/png');
-    if (signatureTarget === 'client') {
-      setActiveQuote({ ...activeQuote, signatureClient: dataUrl, status: 'Aprobado' });
-    } else {
-      setActiveQuote({ ...activeQuote, signatureIssuer: dataUrl });
+  const confirmSignature = async (signature, consent) => {
+    const original = activeQuote;
+    if (signatureTarget === 'issuer') {
+      setActiveQuote(current => current.id === original.id ? {...current, signatureIssuer:signature} : current);
+      setShowSignatureModal(false);
+      notify('Firma del emisor incorporada. Guarda el documento para conservarla.', 'success');
+      return;
     }
+    const stored = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+    if (!Array.isArray(stored) || !canAcceptDocument(original, stored)) throw new Error('Guarda la versión actual antes de solicitar la aceptación.');
+    const evidence = await recordAcceptance(original, signature, consent);
+    if (displayedQuoteId.current !== original.id || acceptanceContent(displayedQuote.current)!==acceptanceContent(original)) throw new Error('El documento cambió. Vuelve a revisarlo antes de aceptar.');
+    const fresh = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+    if (!Array.isArray(fresh) || !canAcceptDocument(original, fresh)) throw new Error('El documento guardado cambió durante la firma. Revisa la versión actual.');
+    const accepted = applyAcceptance(original,signature,evidence);
+    if (!saveQuotesList(fresh.map(saved=>saved.id===original.id ? accepted : saved))) throw new Error('No se pudo guardar la aceptación. La firma sigue aquí para reintentar.');
+    setActiveQuote(accepted);
     setShowSignatureModal(false);
-    notify('Firma guardada con éxito');
+    notify('Aceptación guardada en este navegador, vinculada al documento revisado.', 'success');
   };
-
   // FUNCIÓN AÑADIDA Y CORREGIDA: Toggle del dictado para detenerlo a voluntad
   const toggleVoice = () => {
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1222,7 +1192,7 @@ Texto del usuario: "${smartPromptText}"`;
 
   const totalCotizadoSum = (quotes || []).reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
 
-  const totalAprobadoSum = (quotes || []).filter(q => q?.status === 'Aprobado').reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
+  const totalAprobadoSum = (quotes || []).filter(q => documentWorkflowStatus(q) === 'Aprobado').reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
   const visibleClients=(clients || []).filter(c=>[c?.name,c?.contact,c?.phone,c?.email].some(value=>String(value || '').toLowerCase().includes((clientSearch || '').toLowerCase())));
   const visibleCatalog=(catalog || []).filter(cat=>`${cat?.concept || ''} ${cat?.category || suggestCatalogCategory(cat?.concept || '')}`.toLowerCase().includes((catalogSearch || '').toLowerCase())).filter(cat=>catalogCategoryFilter==='Todas' || (cat?.category || suggestCatalogCategory(cat?.concept || ''))===catalogCategoryFilter);
 
@@ -1476,9 +1446,10 @@ Texto del usuario: "${smartPromptText}"`;
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {(quotes || [])
-                  .filter(q => statusFilter === 'todos' || q?.status === statusFilter)
+                  .filter(q => statusFilter === 'todos' || documentWorkflowStatus(q) === statusFilter)
                   .map((q) => {
                     const tot = quoteTotals(q).totalVal;
+                    const acceptance=acceptanceStatus(q);
 
                     return (
                       <div key={q.id} className="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-start gap-3 hover:border-slate-700 transition-colors">
@@ -1486,9 +1457,9 @@ Texto del usuario: "${smartPromptText}"`;
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-slate-100">{q.id}</span>
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                              q?.status === 'Aprobado' ? 'bg-emerald-500/20 text-emerald-400' : q?.status === 'Enviado' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-400'
+                              acceptance.kind==='changed' ? 'bg-amber-500/10 text-amber-300' : q?.status === 'Aprobado' ? 'bg-emerald-500/20 text-emerald-400' : q?.status === 'Enviado' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-400'
                             }`}>
-                              {q?.type || 'Cotización'} • {q?.status || 'Borrador'}
+                              {q?.type || 'Cotización'} • {acceptance.kind==='changed'?'Aceptación por renovar':q?.status || 'Borrador'}
                             </span>
                             {pendingOfflineQuotes.some((entry) => entry.id === q.id) && (
                               <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-500/10 text-amber-300">
@@ -1596,7 +1567,7 @@ Texto del usuario: "${smartPromptText}"`;
               onVoiceHandled={setWaterproofVoiceRequest}
               onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setActiveQuote(current => prepareNewCommercialData(current, company, quotes)); setReviewOpen(true); }}
             />
-            {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={quotes} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); } }} onShare={handleWhatsApp} />}
+            {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={quotes} onSaveBusiness={issuer=>saveCompanyData({...company,name:issuer.name||'',phone:issuer.phone||'',email:issuer.email||''})} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); window.scrollTo(0,0); } }} onShare={handleWhatsApp} />}
             {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
@@ -1604,7 +1575,7 @@ Texto del usuario: "${smartPromptText}"`;
               <button type="button" onClick={() => setEditorTool('signatures')}><PenTool size={18} aria-hidden="true" />Firmas</button>
               <button type="button" onClick={() => setEditorTool('financial')}><SlidersHorizontal size={18} aria-hidden="true" />Anticipo y descuento</button>
               <button type="button" onClick={handleConvertType}><ArrowRightLeft size={18} aria-hidden="true" />{activeQuote.type === 'Cotización' ? 'Convertir a Recibo' : 'Convertir a Cotización'}</button>
-              <label>Estado del documento<select aria-label="Estado del documento" value={activeQuote.status || 'Borrador'} onChange={e => setActiveQuote({ ...activeQuote, status:e.target.value })}><option>Borrador</option><option>Enviado</option><option>Aprobado</option></select></label>
+              <label>Estado del documento<select aria-label="Estado del documento" value={documentWorkflowStatus(activeQuote)} onChange={e => setActiveQuote({ ...activeQuote, status:e.target.value })}><option>Borrador</option><option>Enviado</option><option>Aprobado</option></select></label>
             </div>}
             {/* CALCULADORA PRIVADA DE MARGEN */}
             {editorTool === 'margin' && (
@@ -1965,10 +1936,10 @@ Texto del usuario: "${smartPromptText}"`;
                 <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
                   <div>
                     <span className="text-slate-400 block text-[10px]">Firma del Cliente</span>
-                    <span className="font-semibold text-slate-200">{activeQuote.signatureClient ? '✓ Firma Capturada' : 'Sin Firma'}</span>
+                    <span className="font-semibold text-slate-200">{acceptanceStatus(activeQuote).message}</span>
                   </div>
                   <button 
-                    onClick={() => { setEditorTool(null); openSignatureModal('client'); }}
+                    onClick={() => { setEditorTool(null); setViewMode('client_web'); window.scrollTo(0,0); }}
                     className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1"
                   >
                     <PenTool className="w-3.5 h-3.5" /> Firmar
@@ -2044,23 +2015,20 @@ Texto del usuario: "${smartPromptText}"`;
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 text-slate-100 shadow-2xl">
+              <p>Presenta el documento completo al cliente antes de solicitar su firma.</p>
+              <a href="#client-acceptance" className="cotiq-acceptance-link">Ir a aceptación del cliente</a>
               <CommercialQuoteDocument quote={activeQuote} company={company} quotes={quotes} qrUrl={qrUrl} />
               <div className="space-y-3 pt-2">
-                {activeQuote.signatureClient ? (
-                  <div className="bg-slate-950 p-4 rounded-2xl border border-emerald-500/30 text-center space-y-2">
-                    <span className="text-emerald-400 font-bold text-xs flex items-center justify-center gap-1">
-                      <Check className="w-4 h-4" /> Cotización Aprobada y Firmada
-                    </span>
-                    <img src={activeQuote.signatureClient} alt="Firma Cliente" className="h-16 mx-auto object-contain bg-white rounded p-1" />
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => openSignatureModal('client')}
-                    className="w-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
-                  >
-                    <PenTool className="w-4 h-4" /> Firmar en Pantalla y Aceptar Cotización
-                  </button>
-                )}
+                <section id="client-acceptance" className="cotiq-client-acceptance" aria-label="Aceptación del cliente">
+                  <h2>Aceptación del cliente</h2>
+                  <p>{acceptanceStatus(activeQuote).message}</p>
+                  {acceptanceStatus(activeQuote).kind==='accepted' && <p>{activeQuote.clientAcceptance.consentText}</p>}
+                  {activeQuote.acceptanceHistory?.length>0 && <details><summary>Aceptaciones anteriores ({activeQuote.acceptanceHistory.length})</summary><p>Referencias históricas; no aceptan condiciones posteriores.</p>{activeQuote.acceptanceHistory.map((record,index)=><p key={index}>{record.acceptedAt} · SHA-256: {record.sha256}</p>)}</details>}
+                  {activeQuote.waterproof?.preliminary && <p>Estimación preliminar: la firma no confirma un precio definitivo ni sustituye la inspección.</p>}
+                  {!canAcceptDocument(activeQuote,quotes) && <p>Guarda primero esta versión con sus datos completos. Puedes conservar un borrador sin firma.</p>}
+                  <button type="button" disabled={!canAcceptDocument(activeQuote,quotes)} onClick={()=>openSignatureModal('client')}>{acceptanceStatus(activeQuote).kind==='accepted'?'Firmar de nuevo esta versión':'El cliente desea revisar y firmar'}</button>
+                  <p>El cliente realiza personalmente la firma y confirma su consentimiento. Evidencia local; no se verifica su identidad.</p>
+                </section>
               </div>
             </div>
           </div>
@@ -3042,50 +3010,7 @@ Texto del usuario: "${smartPromptText}"`;
           </div>
         )}
 
-        {/* Modal Firma Digital */}
-        {showSignatureModal && (
-          <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="font-bold text-sm text-slate-100">Firma en Pantalla ({signatureTarget === 'client' ? 'Cliente' : 'Emisor'})</h3>
-                <button aria-label="Cerrar firma" onClick={() => setShowSignatureModal(false)} className="text-slate-400 hover:text-slate-200">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="bg-white rounded-2xl p-2 border-2 border-slate-700 touch-none">
-                <canvas 
-                  ref={canvasRef}
-                  width={340}
-                  height={160}
-                  onMouseDown={startDrawing}
-                  onMouseMove={draw}
-                  onMouseUp={stopDrawing}
-                  onMouseLeave={stopDrawing}
-                  onTouchStart={startDrawing}
-                  onTouchMove={draw}
-                  onTouchEnd={stopDrawing}
-                  className="w-full h-40 cursor-crosshair bg-white"
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <button 
-                  onClick={clearCanvas}
-                  className="w-1/2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2 rounded-xl text-xs"
-                >
-                  Limpiar
-                </button>
-                <button 
-                  onClick={saveSignature}
-                  className="w-1/2 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold py-2 rounded-xl text-xs shadow-lg shadow-emerald-500/20"
-                >
-                  Guardar Firma
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {showSignatureModal && <QuoteSignature quote={activeQuote} target={signatureTarget} onCancel={()=>setShowSignatureModal(false)} onConfirm={confirmSignature} />}
 
       </main>
       <footer className="print:hidden mx-auto flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 border-t border-slate-800 px-4 py-6 text-xs text-slate-400">

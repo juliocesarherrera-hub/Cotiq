@@ -1,5 +1,6 @@
 import { commercialDocumentData, commercialSummaryRows } from './commercial-document.js';
 import { documentLineAmount } from './quote-totals.js';
+import {acceptanceStatus} from './quote-acceptance.js';
 
 const currency = amount => Number(amount).toLocaleString('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2});
 const ink=[32,53,42],muted=[82,102,94],green=[23,60,43],line=[199,216,205];
@@ -16,7 +17,7 @@ async function compatibleImage(source) {
   });
 }
 
-export async function createCommercialPdf(quote,company,quotes=[],qrData=null) {
+export async function createCommercialPdf(quote,company,quotes=[],qrData=null,acceptanceSource=quote) {
   const {jsPDF}=await import('jspdf');
   const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
   const data=commercialDocumentData(quote,company,quotes);
@@ -99,9 +100,24 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null) {
     for(let column=0;column<count;column++){const x=left+column*(cellWidth+12);image(quote.photos[index+column],x,y,cellWidth,62);font(9,false,muted);pdf.text(`Fotografía ${index+column+1}`,x,y+rowHeight+5);}
     y+=rowHeight+14;
   }}
-  if(quote.signatureIssuer||quote.signatureClient||quote.requestAcceptance){ensure(40);y+=4;for(const [index,signature,name,label]of [[0,quote.signatureIssuer,issuer.name,'Emisor'],[1,quote.signatureClient,quote.clientName,'Aceptación del cliente']]){
-    if(!signature&&!quote.requestAcceptance)continue;const x=left+index*96;if(signature)image(signature,x,y,55,20);else{pdf.setDrawColor(...line);pdf.line(x,y+20,x+76,y+20);}font(9,true);pdf.text(String(name||''),x,y+25,{maxWidth:76});font(9,false,muted);pdf.text(label,x,y+31);
-  }y+=38;}
+  const acceptance={...acceptanceStatus(acceptanceSource)};
+  if(acceptance.signature)acceptance.signature=quote.signatureClient;
+  if(acceptance.kind!=='unsigned'){
+    font();
+    const acceptanceText=[acceptance.message,...(acceptance.kind==='accepted'?[quote.clientAcceptance.consentText,'Referencia SHA-256: '+quote.clientAcceptance.sha256,'Registro local, sin verificación de identidad ni certificación jurídica.']:[])];
+    const acceptanceHeight=8+acceptanceText.reduce((height,text)=>height+pdf.splitTextToSize(text,width).length*5+3,0);
+    ensure(acceptanceHeight+(quote.signatureIssuer||acceptance.signature||quote.requestAcceptance?44:0));
+    paragraph('Aceptación',{bold:true});
+    paragraph(acceptance.message);
+    if(acceptance.kind==='accepted'){
+      paragraph(quote.clientAcceptance.consentText);
+      paragraph('Referencia SHA-256: '+quote.clientAcceptance.sha256);
+      paragraph('Registro local, sin verificación de identidad ni certificación jurídica.');
+    }
+  }
+  if(quote.signatureIssuer||acceptance.signature||quote.requestAcceptance){ensure(44);y+=4;for(const [index,signature,name,label]of [[0,quote.signatureIssuer,issuer.name,'Emisor'],[1,acceptance.signature,quote.clientName,acceptance.kind==='legacy'?'Firma histórica, sin versión verificada':'Aceptación del cliente']]){
+    if(!signature&&!quote.requestAcceptance)continue;const x=left+index*96;if(signature)image(signature,x,y,76,24);else{pdf.setDrawColor(...line);pdf.line(x,y+24,x+76,y+24);}font(9,true);pdf.text(String(name||''),x,y+29,{maxWidth:76});font(9,false,muted);pdf.text(label,x,y+35,{maxWidth:76});
+  }y+=44;}
   const pages=pdf.getNumberOfPages();for(let page=1;page<=pages;page++){pdf.setPage(page);pdf.setDrawColor(...line);pdf.line(left,282,right,282);font(9,false,muted);pdf.text(`${folio || 'Borrador sin folio'}${!ready?' · Borrador':preliminary?' · Sujeto a inspección':''}`,left,288);pdf.text(`${page} / ${pages}`,right,288,{align:'right'});}
   pdf.setProperties({title:`${preliminary?'Estimación preliminar':'Cotización'} ${folio}`,author:issuer.name || '',subject:ready?'Documento comercial':'Borrador incompleto'});
   return pdf;
@@ -109,7 +125,7 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null) {
 
 export async function downloadCommercialPdf(quote,company,quotes,filename,qrUrl=null) {
   const prepared=structuredClone(quote);
-  prepared.issuerSnapshot=structuredClone(quote.issuerSnapshot || company || {});
+  prepared.issuerSnapshot=structuredClone(quote.issuerSnapshot || {});
   prepared.issuerSnapshot.logo=await compatibleImage(prepared.issuerSnapshot.logo);
   prepared.photos=await Promise.all((prepared.photos || []).map(compatibleImage));
   prepared.signatureIssuer=await compatibleImage(prepared.signatureIssuer);
@@ -123,6 +139,6 @@ export async function downloadCommercialPdf(quote,company,quotes,filename,qrUrl=
       image.onerror=()=>{clearTimeout(timeout);reject(qrError());};image.src=qrUrl;
     });
   }
-  const pdf=await createCommercialPdf(prepared,company,quotes,qrData);
+  const pdf=await createCommercialPdf(prepared,company,quotes,qrData,quote);
   await pdf.save(filename,{returnPromise:true});
 }

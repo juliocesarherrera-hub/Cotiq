@@ -2,9 +2,11 @@ import React from 'react';
 import { documentLineAmount } from './quote-totals.js';
 import { commercialDocumentData, commercialSummaryRows } from './commercial-document.js';
 import './commercial-document.css';
+import {acceptanceStatus} from './quote-acceptance.js';
 
 const currency = amount => Number(amount).toLocaleString('es-MX', {style:'currency',currency:'MXN',minimumFractionDigits:2});
 export default function CommercialQuoteDocument({quote,company,quotes=[],qrUrl}) {
+  const acceptance=acceptanceStatus(quote);
   const {ready,missing,preliminary,folio,issuer,totals,conditions,financialValid,inclusions}=commercialDocumentData(quote,company,quotes);
   const amount=financialValid?currency:()=> 'Pendiente';
   return <article id="pdf-content" className="commercial-document cotiq-document-preview">
@@ -21,7 +23,8 @@ export default function CommercialQuoteDocument({quote,company,quotes=[],qrUrl})
     {conditions.map(([title,value])=><section className="commercial-condition" key={title}><h3>{title}</h3><p>{value}</p></section>)}
     {issuer.clabe && <section className="commercial-condition"><h3>Datos de pago confirmados</h3>{issuer.bankHolder && <p>Titular: {issuer.bankHolder}</p>}{issuer.bank && <p>Banco: {issuer.bank}</p>}<p>CLABE: {issuer.clabe}</p>{quote.includePaymentQr && qrUrl && <img src={qrUrl} width="96" height="96" alt="QR de CLABE, servicio externo" />}</section>}
     {quote.photos?.length>0 && <section className="commercial-photos"><h3>Evidencia fotográfica</h3><div>{quote.photos.map((src,index)=><figure key={index}><img src={src} width="300" height="190" alt={`Evidencia ${index+1}`} /><figcaption>Fotografía {index+1}</figcaption></figure>)}</div></section>}
-    {(quote.signatureIssuer||quote.signatureClient||quote.requestAcceptance) && <section className="commercial-signatures">{[['Emisor',quote.signatureIssuer,issuer.name],['Aceptación del cliente',quote.signatureClient,quote.clientName]].filter(([,signature])=>signature||quote.requestAcceptance).map(([label,signature,name])=><div key={label}>{signature ? <img src={signature} width="180" height="70" alt={label} /> : <div className="commercial-signature-space" />}<strong>{name}</strong><p>{label}</p></div>)}</section>}
+    {acceptance.kind!=='unsigned' && <section className="commercial-condition"><h3>Aceptación</h3><p>{acceptance.message}</p>{acceptance.kind==='accepted' && <><p>{quote.clientAcceptance.consentText}</p><p>Referencia SHA-256: {quote.clientAcceptance.sha256}</p><p>Registro local, sin verificación de identidad ni certificación jurídica.</p></>}</section>}
+    {(quote.signatureIssuer||acceptance.signature||quote.requestAcceptance) && <section className="commercial-signatures">{[['Emisor',quote.signatureIssuer,issuer.name],[acceptance.kind==='legacy'?'Firma histórica, sin versión verificada':'Aceptación del cliente',acceptance.signature,quote.clientName]].filter(([,signature])=>signature||quote.requestAcceptance).map(([label,signature,name])=><div key={label}>{signature ? <img src={signature} width="180" height="70" alt={label} /> : <div className="commercial-signature-space" />}<strong>{name}</strong><p>{label}</p></div>)}</section>}
     <footer className="commercial-footer">{folio || 'Borrador sin folio'} · {issuer.name || 'Emisor pendiente'}{!ready?' · Borrador':preliminary?' · Importe sujeto a inspección':''}</footer>
   </article>;
 }
