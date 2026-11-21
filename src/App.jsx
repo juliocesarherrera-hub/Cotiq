@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import CommercialQuoteDocument from './CommercialQuoteDocument.jsx';
 import ModalSurface from './ModalSurface.jsx';
 import { downloadCommercialPdf } from './commercial-pdf.js';
@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   X, 
   Search, 
+  Info,
   Phone, 
   MapPin, 
   PenTool, 
@@ -47,6 +48,7 @@ import './editor-workbench.css';
 import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
 import { saveWaterproofTemplate } from './waterproof-storage.js';
 import { saveQuoteClient } from './quote-client-storage.js';
+import { prepareQuotePhoto } from './quote-photo.js';
 import { documentLineAmount, quoteTotals } from './quote-totals.js';
 import { quoteLineAmount } from './surface-quote.js';
 import './surface-quote.css';
@@ -227,6 +229,12 @@ export default function App() {
   const [smartPromptText, setSmartPromptText] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [toast, setToast] = useState('');
+  const displayedQuoteId=useRef(activeQuote.id);
+  useLayoutEffect(()=>{displayedQuoteId.current=activeQuote.id;},[activeQuote.id]);
+  const [toastTone,setToastTone]=useState('status');
+  const [companySaveState,setCompanySaveState]=useState('idle');
+  const toastTimer=useRef(null);
+  useEffect(()=>()=>clearTimeout(toastTimer.current),[]);
 
   useEffect(() => {
     const warn = event => {
@@ -288,9 +296,11 @@ export default function App() {
     };
   }, []);
 
-  const notify = (msg) => {
+  const notify = (msg,tone='status') => {
+    clearTimeout(toastTimer.current);
     setToast(msg);
-    setTimeout(() => setToast(''), 3000);
+    setToastTone(tone);
+    if(tone!=='loading')toastTimer.current=setTimeout(() => setToast(''), 3000);
   };
 
   const handleCatalogFileChange = async (event) => {
@@ -395,8 +405,8 @@ export default function App() {
       const serialized=JSON.stringify(newCompany);
       localStorage.setItem('cotiq_company',serialized);
       if(localStorage.getItem('cotiq_company')!==serialized)throw new Error('Escritura no verificada.');
-      notify('Perfil de empresa guardado');
-    } catch { notify('Los cambios de empresa siguen visibles, pero no se guardaron. Revisa el espacio del navegador antes de salir.'); }
+      setCompanySaveState('saved');
+    } catch { setCompanySaveState('error');if(companySaveState!=='error')notify('Los cambios de empresa siguen visibles, pero no se guardaron. Revisa el espacio del navegador antes de salir.','error'); }
   };
 
   const saveQuotesList = (newQuotes) => {
@@ -956,44 +966,17 @@ Texto del usuario: "${smartPromptText}"`;
     }
   };
 
-  const handlePhotoUpload = (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-
-    files.forEach((file) => {
-      if (!file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDimension = 1200;
-          let width = img.width;
-          let height = img.height;
-          if (width > maxDimension || height > maxDimension) {
-            if (width > height) {
-              height = Math.round((height * maxDimension) / width);
-              width = maxDimension;
-            } else {
-              width = Math.round((width * maxDimension) / height);
-              height = maxDimension;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
-          setActiveQuote((prev) => ({
-            ...prev,
-            photos: [...(prev.photos || []), compressedDataUrl]
-          }));
-        };
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-    notify('Foto(s) de obra optimizadas y adjuntadas');
+  const handlePhotoUpload = async (event) => {
+    const files=Array.from(event.target.files || []);
+    if(!files.length)return;
+    const quoteId=activeQuote.id;
+    notify('Preparando fotografías…','loading');
+    const results=await Promise.allSettled(files.map(prepareQuotePhoto));
+    if(displayedQuoteId.current!==quoteId){notify('Cambiaste de cotización durante la carga. Vuelve a elegir las fotos en el documento correcto.','error');return;}
+    const images=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
+    if(images.length)setActiveQuote(current=>current.id===quoteId?{...current,photos:[...(current.photos || []),...images]}:current);
+    const failed=results.length-images.length;
+    notify(failed?`Se adjuntaron ${images.length} imágenes; ${failed} no se pudieron leer. Prueba con JPEG o PNG.`:'Foto(s) de obra optimizadas y adjuntadas',failed?'error':'success');
   };
 
   const handleDuplicateQuote = (quoteToDuplicate) => {
@@ -1104,10 +1087,10 @@ Texto del usuario: "${smartPromptText}"`;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const rect = canvas.getBoundingClientRect();
-    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-    const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+    const clientX = e.clientX ?? e.touches?.[0]?.clientX;
+    const clientY = e.clientY ?? e.touches?.[0]?.clientY;
     ctx.beginPath();
-    ctx.moveTo(clientX - rect.left, clientY - rect.top);
+    ctx.moveTo((clientX - rect.left)*canvas.width/rect.width, (clientY - rect.top)*canvas.height/rect.height);
     setIsDrawing(true);
   };
 
@@ -1117,9 +1100,9 @@ Texto del usuario: "${smartPromptText}"`;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const rect = canvas.getBoundingClientRect();
-    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-    const clientY = e.clientY || (e.touches && e.touches[0].clientY);
-    ctx.lineTo(clientX - rect.left, clientY - rect.top);
+    const clientX = e.clientX ?? e.touches?.[0]?.clientX;
+    const clientY = e.clientY ?? e.touches?.[0]?.clientY;
+    ctx.lineTo((clientX - rect.left)*canvas.width/rect.width, (clientY - rect.top)*canvas.height/rect.height);
     ctx.stroke();
   };
 
@@ -1222,9 +1205,9 @@ Texto del usuario: "${smartPromptText}"`;
       const readiness=documentReadiness(activeQuote,company,latestQuotes);
       if (readiness.duplicateFolio) { notify('Ese folio ya está en uso. Cámbialo antes de exportar.'); return; }
       const filename=`${readiness.ready?'':'BORRADOR_'}${readiness.folio || 'Cotizacion'}.pdf`.replace(/[/\\]/g,'-');
-      await downloadCommercialPdf(activeQuote,company,latestQuotes,filename,activeQuote.includePaymentQr?qrUrl:null);notify(readiness.ready?'PDF generado.':'PDF de borrador generado; revisa sus datos pendientes.');
+      await downloadCommercialPdf(activeQuote,company,latestQuotes,filename,activeQuote.includePaymentQr?qrUrl:null);notify(readiness.ready?'PDF generado.':'PDF de borrador generado; revisa sus datos pendientes.','success');
     }
-    catch { notify('No se pudo generar el PDF. El documento sigue abierto; vuelve a intentar.'); }
+    catch(error) { notify(['COTIQ_PDF_IMAGE','COTIQ_PDF_QR'].includes(error?.code)?error.message:'No se pudo generar el PDF. El documento sigue abierto; vuelve a intentar.','error'); }
     finally { setIsExportingPdf(false); }
   };
 
@@ -1276,8 +1259,8 @@ Texto del usuario: "${smartPromptText}"`;
     <div data-section={activeTab} className="cotiq-product cotiq-light min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans antialiased selection:bg-slate-800 pb-12">
       
       {toast && (
-        <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 bg-slate-100 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-600" /> {toast}
+        <div role={toastTone==='error'?'alert':'status'} aria-live={toastTone==='error'?'assertive':'polite'} className={`cotiq-toast cotiq-toast-${toastTone} fixed bottom-5 right-5 z-50 bg-slate-100 text-slate-950 text-xs px-4 py-2.5 rounded-xl flex items-center gap-2`}>
+          {toastTone==='error'?<AlertTriangle className="w-4 h-4 shrink-0" />:toastTone==='success'?<Check className="w-4 h-4 shrink-0" />:<Info className="w-4 h-4 shrink-0" />}{toast}
         </div>
       )}
 
@@ -2109,13 +2092,13 @@ Texto del usuario: "${smartPromptText}"`;
                 <button
                   onClick={handleDownloadPDF}
                   disabled={isExportingPdf}
-                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-white text-slate-950 font-bold rounded-xl transition-colors flex items-center gap-1.5"
+                  className="cotiq-primary px-3.5 py-1.5 bg-slate-100 hover:bg-white text-slate-950 font-bold rounded-xl transition-colors flex items-center gap-1.5"
                 >
                   <Printer className="w-3.5 h-3.5" /> {isExportingPdf ? 'Generando PDF…' : 'Guardar PDF'}
                 </button>
                 <button
                   onClick={handleWhatsApp}
-                  className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold rounded-xl transition-colors flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+                  className="cotiq-secondary px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold rounded-xl transition-colors flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" /> Enviar por WhatsApp
                 </button>
@@ -2168,7 +2151,6 @@ Texto del usuario: "${smartPromptText}"`;
 
                     <div className="flex items-center gap-1">
                       <button
-                        aria-label={`Eliminar cliente ${c.name}`}
                         onClick={() => {
                           handleSelectClient(c);
                           setActiveTab('quotes');
@@ -2179,7 +2161,9 @@ Texto del usuario: "${smartPromptText}"`;
                         Cotizar
                       </button>
                       <button
+                        aria-label={`Eliminar cliente ${c.name}`}
                         onClick={() => {
+                          if(!window.confirm(`¿Eliminar a ${c.name} del directorio? Sus datos en cotizaciones anteriores se conservan.`))return;
                           const updated = (clients || []).filter(x => x.id !== c.id);
                           setClients(updated);
                           localStorage.setItem('cotiq_clients', JSON.stringify(updated));
@@ -2457,7 +2441,7 @@ Texto del usuario: "${smartPromptText}"`;
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {visibleCatalog.length===0 && <p role="status" className="cotiq-module-empty">{catalog.length?'No hay conceptos para estos filtros.':'Configura un servicio habitual arriba o agrega un concepto con su precio confirmado.'}</p>}
               {visibleCatalog.map((cat, idx) => (
-                  <div key={cat.id ?? `catalog-card-${idx}`} className="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-center hover:border-slate-700 transition-colors">
+                  <div key={cat.id ?? `catalog-card-${idx}`} className="cotiq-catalog-row bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-center hover:border-slate-700 transition-colors">
                     <div className="space-y-1">
                       <p className="font-bold text-xs text-slate-100">{cat?.concept || 'Sin descripción'}</p>
                       <div className="flex flex-wrap gap-1.5">
@@ -2484,6 +2468,7 @@ Texto del usuario: "${smartPromptText}"`;
                       <button
                         aria-label={`Eliminar concepto ${cat.concept}`}
                         onClick={() => {
+                          if(!window.confirm(`¿Eliminar ${cat.concept} del catálogo? Las cotizaciones anteriores conservan sus precios.`))return;
                           const updated = (catalog || []).filter(x => x.id !== cat.id);
                           setCatalog(updated);
                           localStorage.setItem('cotiq_catalog', JSON.stringify(updated));
@@ -2634,7 +2619,7 @@ Texto del usuario: "${smartPromptText}"`;
               </details>
             </div>
 
-            <section className="cotiq-company-security"><strong>Información guardada en este navegador</strong><p>Tu perfil se reutiliza al preparar documentos. Revisa los datos de contacto antes de emitir y conserva una copia de tus cotizaciones.</p></section>
+            <section className="cotiq-company-security"><strong>Datos del negocio emisor</strong><p>Tu perfil se reutiliza al preparar documentos. Los cambios se guardan en este navegador.</p>{companySaveState!=='idle' && <p role={companySaveState==='error'?'alert':'status'} className={companySaveState==='error'?'cotiq-save-error':undefined}>{companySaveState==='error'?'Los cambios siguen visibles, pero no se guardaron. Revisa el espacio disponible antes de salir.':'Guardado en este navegador.'}</p>}</section>
             {/* Carga de Logo */}
             <div className="flex items-center gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
               <div className="w-16 h-16 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-center overflow-hidden">

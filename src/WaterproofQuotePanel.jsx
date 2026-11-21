@@ -69,9 +69,8 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
   const request = voiceRequest?.quoteId === quote.id ? voiceRequest : null;
   const interpreted = request && templates.find(t => t.id === request.templateId);
   const totals = quoteTotals(quote);
-  const mobileTotal = !pending && !totals.invalid && (calculated || (!quote.residentialDraft && quote.items?.some(i => i.description || Number(i.unitPrice) > 0)));
-
   const readiness=documentReadiness(quote,company,quotes);
+  const mobileTotal = !pending && readiness.financialValid && !totals.invalid && (calculated || (!quote.residentialDraft && quote.items?.some(i => i.description || Number(i.unitPrice) > 0)));
   return <section className={`cotiq-workbench cotiq-workbench--compact${reviewNearby?' cotiq-review-nearby':''}`} aria-label="Preparar cotización">
     <div className="cotiq-composer">
       <div className="cotiq-composer-heading"><h2>Servicio y superficie</h2><button type="button" aria-label="Texto o voz" className="cotiq-voice-access" onClick={() => onTool('voice')}><Mic size={18} aria-hidden="true" /><span>Texto o voz</span></button></div>

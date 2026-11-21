@@ -3,6 +3,7 @@ import { Camera, StickyNote, X } from 'lucide-react';
 
 export default function QuoteAttachments({ quote, onChange, onPhotoUpload }) {
   const [editingNote, setEditingNote] = useState(false);
+  const [uploading,setUploading]=useState(false);
   const photoInput = useRef(null);
   const photoButton = useRef(null);
   const noteButton = useRef(null);
@@ -15,8 +16,8 @@ export default function QuoteAttachments({ quote, onChange, onPhotoUpload }) {
       <button ref={noteButton} type="button" className="cotiq-inline-secondary" aria-expanded={editingNote} onClick={() => editingNote ? closeNote() : setEditingNote(true)}>
         <StickyNote size={16} aria-hidden="true" />{editingNote ? 'Cerrar nota' : quote.projectNote ? 'Editar nota' : 'Agregar nota'}
       </button>
-      <button ref={photoButton} type="button" aria-label="Fotografía" className="cotiq-inline-secondary" onClick={() => photoInput.current?.click()}>
-        <Camera size={18} aria-hidden="true" />Fotografía{quote.photos?.length > 0 && <span> ({quote.photos.length})</span>}
+      <button ref={photoButton} type="button" aria-label="Fotografía" aria-busy={uploading} disabled={uploading} className="cotiq-inline-secondary" onClick={() => photoInput.current?.click()}>
+        <Camera size={18} aria-hidden="true" />{uploading?'Preparando…':'Fotografía'}{quote.photos?.length > 0 && <span> ({quote.photos.length})</span>}
       </button>
     </div>
     {editingNote && <label>Nota para el cliente
@@ -26,7 +27,7 @@ export default function QuoteAttachments({ quote, onChange, onPhotoUpload }) {
         placeholder="Detalles particulares de este trabajo…" />
     </label>}
     <input ref={photoInput} type="file" accept="image/*" multiple
-      onChange={event => { onPhotoUpload(event); event.currentTarget.value = ''; }}
+      onChange={async event => { const input=event.currentTarget;setUploading(true);try{await onPhotoUpload(event);}finally{input.value='';setUploading(false);} }}
       className="cotiq-file-input" tabIndex={-1} aria-label="Adjuntar fotografías del trabajo" />
     {quote.photos?.length > 0 && <div className="cotiq-photo-strip" aria-label="Fotografías adjuntas">
       {quote.photos.map((photo, index) => <div key={index}>

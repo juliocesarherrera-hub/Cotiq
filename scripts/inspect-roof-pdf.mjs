@@ -1,9 +1,10 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { createCanvas, DOMMatrix, ImageData, Path2D } from '@napi-rs/canvas';
 
 Object.assign(globalThis, { DOMMatrix, ImageData, Path2D });
 const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
-const pdf = await getDocument({ data: new Uint8Array(await readFile(process.argv[2] || 'test-results/roof-test.pdf')), useSystemFonts: true }).promise;
+const pdf = await getDocument({ data: new Uint8Array(await readFile(process.argv[2] || 'test-results/roof-test.pdf')), useSystemFonts: false, standardFontDataUrl: resolve('node_modules/pdfjs-dist/standard_fonts')+'/' }).promise;
 for (let index = 1; index <= pdf.numPages; index++) {
   const page = await pdf.getPage(index);
   const viewport = page.getViewport({ scale: 1.5 });

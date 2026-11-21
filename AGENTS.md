@@ -15,6 +15,8 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 
 ## Cotiq: preparación y revisiones
 
+- Etapa integral autorizada: `polish/cotiq-producto-documentos`, base `9378e30`. Recuperaciones locales: `checkpoint/cotiq-equilibrado-9378e30` y `checkpoint/cotiq-documentos-a4` (`2ac3c44`). Sistema vigente en `COTIQ-DESIGN-SYSTEM.md`; evidencias y límites en `PRODUCT-QUALITY-VALIDATION.md`. No publicar ni investigar precios externos en esta etapa.
+
 - Composición actual autorizada: `refine/cotiq-editor-equilibrado`, base `8b5b484`, recuperación `checkpoint/cotiq-continuo-8b5b484`. Resúmenes compactos con edición contextual; fotos/notas dentro del documento tras adicionales. No cambiar PDF ni cálculos como parte de esta mejora. Informe `EDITOR-COMPOSITION-VALIDATION.md`.
 
 - Editor continuo autorizado en `refine/cotiq-editor-continuo`, base `a81ca2f`, recuperación `checkpoint/cotiq-documento-vivo-a81ca2f`. Clientes, alcance, inspección y adicionales se editan contextualmente sin ventanas comunes. Mantener fuente única de cálculos, PDF y controles comerciales existentes. Informe: `CONTINUOUS-EDITOR-VALIDATION.md`.

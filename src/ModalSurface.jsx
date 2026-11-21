@@ -7,7 +7,7 @@ export default function ModalSurface({labelledBy,onClose,className,children}) {
     const previous=document.activeElement;
     const previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
     const candidates=selector=>[...surface.current.querySelectorAll(selector)].find(element=>!element.disabled && element.getClientRects().length);
-    const first=candidates('input:not([type=checkbox]),select,textarea') || candidates('button');
+    const first=(window.matchMedia('(pointer:fine)').matches?candidates('input:not([type=checkbox]),select,textarea'):null) || candidates('button');
     (first || surface.current).focus();
     return ()=>{document.body.style.overflow=previousOverflow;if(previous?.isConnected)previous.focus();};
   },[]);

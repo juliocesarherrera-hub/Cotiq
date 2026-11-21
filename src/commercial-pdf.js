@@ -1,16 +1,18 @@
-import { commercialDocumentData } from './commercial-document.js';
+import { commercialDocumentData, commercialSummaryRows } from './commercial-document.js';
 import { documentLineAmount } from './quote-totals.js';
 
 const currency = amount => Number(amount).toLocaleString('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2});
 const ink=[32,53,42],muted=[82,102,94],green=[23,60,43],line=[199,216,205];
+const imageError=()=>Object.assign(new Error('No se pudo preparar una imagen. Revisa el logotipo o las fotografías; los originales siguen guardados.'),{code:'COTIQ_PDF_IMAGE'});
+const qrError=()=>Object.assign(new Error('No se pudo obtener el QR externo. Desmarca el QR para exportar sin él; la CLABE se conserva.'),{code:'COTIQ_PDF_QR'});
 
 async function compatibleImage(source) {
   if(!source || /^data:image\/(png|jpe?g);/i.test(source))return source;
   return await new Promise((resolve,reject)=>{
     const image=new Image();image.crossOrigin='anonymous';
-    const timeout=setTimeout(()=>{image.src='';reject(new Error('No se pudo preparar una imagen para el PDF.'));},8000);
-    image.onload=()=>{clearTimeout(timeout);try{const canvas=document.createElement('canvas');canvas.width=image.naturalWidth || 300;canvas.height=image.naturalHeight || 150;canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/png'));}catch(error){reject(error);}};
-    image.onerror=()=>{clearTimeout(timeout);reject(new Error('No se pudo leer una imagen del documento.'));};image.src=source;
+    const timeout=setTimeout(()=>{image.src='';reject(imageError());},8000);
+    image.onload=()=>{clearTimeout(timeout);try{const canvas=document.createElement('canvas');canvas.width=image.naturalWidth || 300;canvas.height=image.naturalHeight || 150;canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/png'));}catch{reject(imageError());}};
+    image.onerror=()=>{clearTimeout(timeout);reject(imageError());};image.src=source;
   });
 }
 
@@ -21,14 +23,16 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null) {
   const {issuer,folio,ready,missing,preliminary,totals,conditions}=data;
   const left=14,right=196,width=right-left,bottom=276;
   let y=18;
+  const imageSize=(source,maxWidth,maxHeight)=>{const properties=pdf.getImageProperties(source);const scale=Math.min(maxWidth/properties.width,maxHeight/properties.height);return {width:properties.width*scale,height:properties.height*scale};};
+  const image=(source,x,top,maxWidth,maxHeight)=>{const size=imageSize(source,maxWidth,maxHeight);pdf.addImage(source,x,top,size.width,size.height);return size.height;};
   const font=(size=10.5,bold=false,color=ink)=>{pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);};
   const rule=()=>{pdf.setDrawColor(...line);pdf.setLineWidth(.25);pdf.line(left,y,right,y);};
   const nextPage=()=>{pdf.addPage();y=15;font(10,true);const nameLines=pdf.splitTextToSize(issuer.name || 'Emisor pendiente',130);pdf.text(nameLines,left,y);font(9,false,muted);pdf.text(folio || 'Borrador',right,y,{align:'right'});y+=Math.max(1,nameLines.length)*5+2;rule();y+=9;};
   const ensure=height=>{if(y+height>bottom)nextPage();};
   const paragraph=(value,{bold=false,size=10.5,color=ink,gap=3,maxWidth=width}={})=>{
     font(size,bold,color);
-    const lines=pdf.splitTextToSize(String(value),maxWidth);
-    for(const text of lines){ensure(5);font(size,bold,color);pdf.text(text,left,y);y+=5;}
+    const groups=String(value).split(/\r?\n/).map(part=>pdf.splitTextToSize(part,maxWidth));
+    for(const lines of groups){if(lines.length<=12)ensure(lines.length*5);for(const text of lines){ensure(5);font(size,bold,color);pdf.text(text,left,y);y+=5;}}
     y+=gap;
   };
   const notice=(title,body)=>{ensure(20);paragraph(title,{bold:true,size:11,color:preliminary?[104,66,11]:muted,gap:1});paragraph(body,{size:10,color:muted,gap:2});y+=1;};
@@ -36,7 +40,7 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null) {
   if(preliminary)notice('ESTIMACIÓN PRELIMINAR · REQUIERE INSPECCIÓN','El importe no es definitivo. Revisa las condiciones pendientes antes de confirmar el trabajo.');
   ensure(48);
   pdf.setDrawColor(...green);pdf.setLineWidth(1.2);pdf.line(left,y,right,y);y+=10;
-  if(issuer.logo){const properties=pdf.getImageProperties(issuer.logo);const w=Math.min(42,16*properties.width/properties.height);pdf.addImage(issuer.logo,left,y,w,16);y+=21;}
+  if(issuer.logo)y+=image(issuer.logo,left,y,42,16)+5;
   const headerY=y;
   font(17,true);const issuerLines=pdf.splitTextToSize(issuer.name || 'Emisor pendiente de confirmar',96);pdf.text(issuerLines,left,y);y+=issuerLines.length*7+3;
   for(const detail of [issuer.tagline,issuer.phone&&`Tel. ${issuer.phone}`,issuer.email,issuer.address,issuer.rfc&&`RFC: ${issuer.rfc}`].filter(Boolean)){
@@ -55,6 +59,8 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null) {
   tableHeader();
   for(const item of quote.items || []){
     font();let description=pdf.splitTextToSize(item.description || 'Concepto pendiente',91);
+    const rowHeight=Math.max(description.length*5,6)+7;
+    if(rowHeight<=200 && y+rowHeight>bottom){nextPage();tableHeader();}
     let first=true;
     while(description.length){
       if(y+12>bottom){nextPage();tableHeader();}
@@ -65,35 +71,36 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null) {
       if(description.length){nextPage();tableHeader();}
     }
   }
-  ensure(totals.discountVal>0?52:40);y+=3;
+  const summaryRows=commercialSummaryRows(quote,totals);
+  ensure(summaryRows.length*7+10);y+=3;
   const totalRow=(label,amount,{large=false}={})=>{font(large?13:10.5,large);pdf.text(label,116,y);pdf.text(data.financialValid?currency(amount):'Pendiente',right,y,{align:'right'});y+=large?10:7;};
-  totalRow('Subtotal',totals.grossSubtotal);
-  if(totals.discountVal>0){totalRow(`Descuento (${quote.discount}%)`,-totals.discountVal);totalRow('Subtotal con descuento',totals.netSubtotal);}
-  if(totals.taxPercent>0)totalRow(`Impuesto (${totals.taxPercent}%)`,totals.ivaVal);
-  pdf.setDrawColor(...green);pdf.line(116,y-3,right,y-3);y+=4;totalRow('Total · MXN',totals.totalVal,{large:true});
-  if(Number(quote.advancePercent)>0)totalRow(`Anticipo (${quote.advancePercent}%)`,totals.advanceVal);
+  for(const row of summaryRows){if(row.key==='total'){pdf.setDrawColor(...green);pdf.line(116,y-3,right,y-3);y+=4;}totalRow(row.label,row.value,{large:row.key==='total'});}
   y+=3;
   if(data.inclusions)paragraph(data.inclusions,{size:10,color:muted,gap:1});
   let photoAside=null;
   const conditionHeight=(title,value)=>{font();return (pdf.splitTextToSize(String(title),112).length+pdf.splitTextToSize(String(value),112).length)*5+2;};
   if(quote.photos?.length===1 && conditions.length && y+55<bottom && y+conditionHeight(...conditions[0])<bottom){
-    const properties=pdf.getImageProperties(quote.photos[0]);const imageWidth=Math.min(60,40*properties.width/properties.height),imageHeight=Math.min(40,60*properties.height/properties.width);
-    font(9,true);pdf.text('Fotografía 1',136,y);pdf.addImage(quote.photos[0],136,y+4,imageWidth,imageHeight);photoAside={page:pdf.getNumberOfPages(),bottom:y+imageHeight+10};
+    font(9,true);pdf.text('Fotografía 1',136,y);const imageHeight=image(quote.photos[0],136,y+4,60,40);photoAside={page:pdf.getNumberOfPages(),bottom:y+imageHeight+10};
   }
   for(const [title,value]of conditions){
     ensure(16);
     const besidePhoto=photoAside && photoAside.page===pdf.getNumberOfPages() && y<photoAside.bottom;
     if(besidePhoto && y+conditionHeight(title,value)>bottom)y=photoAside.bottom;
     const maxWidth=besidePhoto && y<photoAside.bottom?112:width;
+    font();const firstLines=pdf.splitTextToSize(String(value).split(/\r?\n/)[0],maxWidth).length;ensure(((firstLines<=12?firstLines:3)+1)*5+2);
     paragraph(title,{bold:true,gap:0,maxWidth});paragraph(value,{color:muted,gap:2,maxWidth});
   }
   if(photoAside && photoAside.page===pdf.getNumberOfPages())y=Math.max(y,photoAside.bottom);
   if(issuer.clabe){ensure(qrData?45:25);paragraph('Datos de pago confirmados',{bold:true,gap:0});for(const value of [issuer.bankHolder&&`Titular: ${issuer.bankHolder}`,issuer.bank&&`Banco: ${issuer.bank}`,`CLABE: ${issuer.clabe}`].filter(Boolean))paragraph(value,{color:muted,gap:0});if(qrData){ensure(36);pdf.addImage(qrData,left,y,28,28);y+=34;}y+=5;}
-  if(quote.photos?.length && !photoAside){ensure(25);paragraph('Evidencia fotográfica',{bold:true});for(let index=0;index<quote.photos.length;index++){
-    ensure(74);const properties=pdf.getImageProperties(quote.photos[index]);const imageWidth=Math.min(width,62*properties.width/properties.height);const imageHeight=Math.min(62,width*properties.height/properties.width);pdf.addImage(quote.photos[index],left,y,imageWidth,imageHeight);y+=imageHeight+5;font(9,false,muted);pdf.text(`Fotografía ${index+1}`,left,y);y+=10;
+  if(quote.photos?.length && !photoAside){for(let index=0;index<quote.photos.length;index+=2){
+    const count=Math.min(2,quote.photos.length-index),cellWidth=count===1?width:(width-12)/2;
+    const rowHeight=Math.max(...quote.photos.slice(index,index+count).map(source=>imageSize(source,cellWidth,62).height));
+    ensure(rowHeight+14+(index===0?8:0));if(index===0)paragraph('Evidencia fotográfica',{bold:true});
+    for(let column=0;column<count;column++){const x=left+column*(cellWidth+12);image(quote.photos[index+column],x,y,cellWidth,62);font(9,false,muted);pdf.text(`Fotografía ${index+column+1}`,x,y+rowHeight+5);}
+    y+=rowHeight+14;
   }}
   if(quote.signatureIssuer||quote.signatureClient||quote.requestAcceptance){ensure(40);y+=4;for(const [index,signature,name,label]of [[0,quote.signatureIssuer,issuer.name,'Emisor'],[1,quote.signatureClient,quote.clientName,'Aceptación del cliente']]){
-    if(!signature&&!quote.requestAcceptance)continue;const x=left+index*96;if(signature)pdf.addImage(signature,x,y,55,20);else{pdf.setDrawColor(...line);pdf.line(x,y+20,x+76,y+20);}font(9,true);pdf.text(String(name||''),x,y+25,{maxWidth:76});font(9,false,muted);pdf.text(label,x,y+31);
+    if(!signature&&!quote.requestAcceptance)continue;const x=left+index*96;if(signature)image(signature,x,y,55,20);else{pdf.setDrawColor(...line);pdf.line(x,y+20,x+76,y+20);}font(9,true);pdf.text(String(name||''),x,y+25,{maxWidth:76});font(9,false,muted);pdf.text(label,x,y+31);
   }y+=38;}
   const pages=pdf.getNumberOfPages();for(let page=1;page<=pages;page++){pdf.setPage(page);pdf.setDrawColor(...line);pdf.line(left,282,right,282);font(9,false,muted);pdf.text(`${folio || 'Borrador sin folio'}${!ready?' · Borrador':preliminary?' · Sujeto a inspección':''}`,left,288);pdf.text(`${page} / ${pages}`,right,288,{align:'right'});}
   pdf.setProperties({title:`${preliminary?'Estimación preliminar':'Cotización'} ${folio}`,author:issuer.name || '',subject:ready?'Documento comercial':'Borrador incompleto'});
@@ -111,9 +118,9 @@ export async function downloadCommercialPdf(quote,company,quotes,filename,qrUrl=
   if(qrUrl){
     qrData=await new Promise((resolve,reject)=>{
       const image=new Image();image.crossOrigin='anonymous';
-      const timeout=setTimeout(()=>{image.src='';reject(new Error('El servicio externo de QR no respondió.'));},8000);
-      image.onload=()=>{clearTimeout(timeout);try{const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d').drawImage(image,0,0);resolve(canvas.toDataURL('image/png'));}catch(error){reject(error);}};
-      image.onerror=()=>{clearTimeout(timeout);reject(new Error('No se pudo obtener el QR externo. Puedes exportar sin QR, conservando la CLABE.'));};image.src=qrUrl;
+      const timeout=setTimeout(()=>{image.src='';reject(qrError());},8000);
+      image.onload=()=>{clearTimeout(timeout);try{const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d').drawImage(image,0,0);resolve(canvas.toDataURL('image/png'));}catch{reject(qrError());}};
+      image.onerror=()=>{clearTimeout(timeout);reject(qrError());};image.src=qrUrl;
     });
   }
   const pdf=await createCommercialPdf(prepared,company,quotes,qrData);

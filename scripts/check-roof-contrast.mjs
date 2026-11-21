@@ -10,7 +10,9 @@ for (const [foreground, background, minimum] of [
   ['405349', 'EDF6F0', 4.5], ['175638', 'EDF6F0', 4.5], ['708879', 'FFFFFF', 3],
   ['E8F2EB', '173C2B', 4.5], ['1B2B22', 'E2EAE4', 4.5],
   ['193D2C', 'E5EEE8', 4.5], ['52665E', 'E5EEE8', 4.5], ['708879', 'F3F6F4', 3],
-  ['193D2C', 'FFFFFF', 4.5], ['52665E', 'FFFFFF', 4.5]
+  ['193D2C', 'FFFFFF', 4.5], ['52665E', 'FFFFFF', 4.5],
+  ['20352A', 'FFFFFF', 4.5], ['20352A', 'F3F6F4', 4.5], ['173C2B', 'FFFFFF', 4.5],
+  ['D6E8DD', '173C2B', 4.5], ['FFFFFF', '2D5540', 4.5]
 ]) {
   const a = luminance(foreground), b = luminance(background);
   const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);

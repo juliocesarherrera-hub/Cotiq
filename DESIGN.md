@@ -1,5 +1,9 @@
 # Cotiq Interface Design
 
+## Sistema vigente
+
+Etapa integral en `polish/cotiq-producto-documentos`, basada en `9378e30`. El sistema vigente y sus decisiones están en [COTIQ-DESIGN-SYSTEM.md](COTIQ-DESIGN-SYSTEM.md); evidencias, capturas y límites en [PRODUCT-QUALITY-VALIDATION.md](PRODUCT-QUALITY-VALIDATION.md). Las notas siguientes conservan la evolución anterior.
+
 ## Direction
 
 Current refinement: `refine/cotiq-editor-equilibrado`, based on `8b5b484`, checkpoint `checkpoint/cotiq-continuo-8b5b484`. Design read: Cotiq's measurement tool beside a professional document in preparation, not a long configuration form. ENERGY 1 / RHYTHM 2 / MOTION 1 remain. Preserve evergreen `#193D2C`, action `#087348`, measurement `#E5EEE8`, paper `#FFFFFF`, workspace `#F3F6F4`, secondary `#52665E`. System sans preserves identity; 14px supporting copy and 12px document metadata replace tiny secondary text. Large area and immediate amount remain the focus. No new fonts/assets/dependencies.

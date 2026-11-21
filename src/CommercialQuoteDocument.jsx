@@ -1,13 +1,13 @@
 import React from 'react';
 import { documentLineAmount } from './quote-totals.js';
-import { commercialDocumentData } from './commercial-document.js';
+import { commercialDocumentData, commercialSummaryRows } from './commercial-document.js';
 import './commercial-document.css';
 
 const currency = amount => Number(amount).toLocaleString('es-MX', {style:'currency',currency:'MXN',minimumFractionDigits:2});
 export default function CommercialQuoteDocument({quote,company,quotes=[],qrUrl}) {
   const {ready,missing,preliminary,folio,issuer,totals,conditions,financialValid,inclusions}=commercialDocumentData(quote,company,quotes);
   const amount=financialValid?currency:()=> 'Pendiente';
-  return <article id="pdf-content" className="commercial-document">
+  return <article id="pdf-content" className="commercial-document cotiq-document-preview">
     {!ready && <section className="commercial-status"><strong>BORRADOR · NO LISTO PARA EMITIR</strong><p>Pendiente: {missing.join('; ')}.</p></section>}
     {preliminary && <section className="commercial-status commercial-preliminary"><strong>ESTIMACIÓN PRELIMINAR · REQUIERE INSPECCIÓN</strong><p>El importe no es definitivo. Las condiciones pendientes deben revisarse antes de confirmar el trabajo.</p></section>}
     <header className="commercial-heading">
@@ -16,7 +16,7 @@ export default function CommercialQuoteDocument({quote,company,quotes=[],qrUrl})
     </header>
     <section className="commercial-customer"><h3>Preparada para</h3><strong>{quote.clientName || 'Cliente pendiente de confirmar'}</strong>{quote.clientContact && <p>Contacto: {quote.clientContact}</p>}{quote.clientPhone && <p>{quote.clientPhone}</p>}{quote.clientEmail && <p>{quote.clientEmail}</p>}{quote.clientRfc && <p>RFC: {quote.clientRfc}</p>}{quote.projectLocation && <p>Trabajo: {quote.projectLocation}</p>}</section>
     <table className="commercial-lines"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Precio unitario</th><th>Importe</th></tr></thead><tbody>{(quote.items||[]).map((item,index)=><tr key={item.id||index}><td>{item.description || 'Concepto pendiente'}</td><td>{item.quantity} {item.unit}</td><td>{amount(item.unitPrice||0)}</td><td>{amount(documentLineAmount(quote,item))}</td></tr>)}</tbody></table>
-    <section className="commercial-summary"><dl><div><dt>Subtotal</dt><dd>{amount(totals.grossSubtotal)}</dd></div>{totals.discountVal>0 && <><div><dt>Descuento ({quote.discount}%)</dt><dd>−{amount(totals.discountVal)}</dd></div><div><dt>Subtotal con descuento</dt><dd>{amount(totals.netSubtotal)}</dd></div></>}{totals.taxPercent>0 && <div><dt>Impuesto ({totals.taxPercent}%)</dt><dd>{amount(totals.ivaVal)}</dd></div>}<div className="commercial-total"><dt>Total · MXN</dt><dd>{amount(totals.totalVal)}</dd></div>{Number(quote.advancePercent)>0 && <div><dt>Anticipo ({quote.advancePercent}%)</dt><dd>{amount(totals.advanceVal)}</dd></div>}</dl></section>
+    <section className="commercial-summary"><dl>{commercialSummaryRows(quote,totals).map(row=><div key={row.key} className={row.key==='total'?'commercial-total':undefined}><dt>{row.label}</dt><dd>{amount(row.value)}</dd></div>)}</dl></section>
     {inclusions && <p className="commercial-inclusions">{inclusions}</p>}
     {conditions.map(([title,value])=><section className="commercial-condition" key={title}><h3>{title}</h3><p>{value}</p></section>)}
     {issuer.clabe && <section className="commercial-condition"><h3>Datos de pago confirmados</h3>{issuer.bankHolder && <p>Titular: {issuer.bankHolder}</p>}{issuer.bank && <p>Banco: {issuer.bank}</p>}<p>CLABE: {issuer.clabe}</p>{quote.includePaymentQr && qrUrl && <img src={qrUrl} width="96" height="96" alt="QR de CLABE, servicio externo" />}</section>}

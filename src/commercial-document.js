@@ -41,7 +41,7 @@ export function documentReadiness(quote, company, quotes = []) {
   if (!validPrices || quote.items.some(item=>!String(item.description || '').trim())) missing.push('Conceptos, cantidades y precios válidos');
   const totals=quoteTotals(quote);
   const legacyAdjustmentsValid=quote.waterproof || [quote.discount,quote.advancePercent].every(value=>!present(value) || (Number.isFinite(Number(value)) && Number(value)>=0 && Number(value)<=100));
-  const financialValid=validPrices && Boolean(legacyAdjustmentsValid) && !totals.invalid && ['grossSubtotal','discountVal','netSubtotal','ivaVal','totalVal','advanceVal'].every(key=>Number.isFinite(totals[key]));
+  const financialValid=validPrices && Boolean(legacyAdjustmentsValid) && !totals.invalid && ['grossSubtotal','discountVal','netSubtotal','ivaVal','totalVal','advanceVal'].every(key=>Number.isFinite(totals[key]) && Number.isSafeInteger(Math.round(totals[key]*100)));
   const financialIssue = waterproofIssue(quote) || totals.invalid || (!financialValid?'Importes pendientes o fuera de rango':'');
   if (financialIssue) missing.push(financialIssue);
   return { ready: missing.length === 0, missing, preliminary: Boolean(quote.waterproof?.preliminary), folio, issuer, duplicateFolio, folioReserved, financialValid, metadataComplete };
@@ -53,4 +53,14 @@ export function commercialDocumentData(quote, company, quotes = []) {
   const conditions=[['Alcance del trabajo',quote.scope],['Condiciones comerciales',quote.paymentMilestones],['Exclusiones',quote.exclusions],['Garantía confirmada',quote.warrantyInfo],['Plazo del trabajo',quote.executionDays],['Estado de la azotea',quote.waterproof ? status.preliminary?'Pendiente de inspección. El importe no es definitivo.':'Sin evaluación registrada. Este documento no confirma el estado de la azotea.' : ''],['Nota del trabajo',quote.projectNote],['Términos confirmados',terms]].filter(([,value])=>String(value||'').trim());
   const inclusions=({'materials-labor':'Materiales y mano de obra incluidos.',materials:'Solo materiales. No incluye instalación.',labor:'Solo mano de obra. No incluye materiales.',scope:'Únicamente el alcance definido por el negocio.'})[quote.waterproof?.template?.includes] || '';
   return {...status,totals:quoteTotals(quote),conditions,inclusions};
+}
+
+export function commercialSummaryRows(quote, totals=quoteTotals(quote)) {
+  const rows=[];
+  if(totals.taxPercent>0 || totals.discountVal>0)rows.push({key:'subtotal',label:'Subtotal',value:totals.grossSubtotal});
+  if(totals.discountVal>0){rows.push({key:'discount',label:`Descuento (${quote.discount}%)`,value:-totals.discountVal});if(totals.taxPercent>0)rows.push({key:'net',label:'Base después del descuento',value:totals.netSubtotal});}
+  if(totals.taxPercent>0)rows.push({key:'tax',label:`Impuesto (${totals.taxPercent}%)`,value:totals.ivaVal});
+  rows.push({key:'total',label:'Total · MXN',value:totals.totalVal});
+  if(Number(String(quote.advancePercent || '').replace(',','.'))>0)rows.push({key:'advance',label:`Anticipo (${quote.advancePercent}%)`,value:totals.advanceVal});
+  return rows;
 }

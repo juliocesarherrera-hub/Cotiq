@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { documentLineAmount, quoteTotals } from './quote-totals.js';
 import { waterproofIssue } from './waterproofing.js';
 import { trapDialogTab } from './dialog-focus.js';
-import { commercialDocumentData, documentReadiness, documentIssuer, documentFolio, nextDocumentFolio } from './commercial-document.js';
+import { commercialDocumentData, commercialSummaryRows, documentReadiness, documentIssuer, documentFolio, nextDocumentFolio } from './commercial-document.js';
 
 const currency = value => Number(value).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 
@@ -40,11 +40,11 @@ export default function QuoteReview({ quote, company, quotes, onClose, onSave, o
       <label>Fecha de emisión<input name="commercialDate" value={quote.date || ''} onChange={e=>changeQuote({...quote,date:e.target.value})} /></label>
       <label>Nombre del cliente<input name="documentClient" value={quote.clientName || ''} onChange={e=>changeQuote({...quote,clientName:e.target.value})} /></label>
       {[['name','Nombre del negocio emisor'],['phone','Teléfono del negocio'],['email','Correo del negocio']].map(([key,label])=><label key={key}>{label}<input name={`issuer-${key}`} value={issuer[key] || ''} onChange={e=>changeQuote({...quote,issuerSnapshot:{...issuer,[key]:e.target.value}})} /></label>)}
-    </div>{!readiness.folio && <button type="button" onClick={()=>changeQuote({...quote,folio:nextDocumentFolio(quotes || [])})}>Asignar siguiente folio local</button>}</details>
+    </div>{!readiness.folio && <button type="button" onClick={()=>changeQuote({...quote,folio:nextDocumentFolio(quotes || [])})}>Asignar siguiente folio local</button>}<button type="button" onClick={()=>changeQuote({...quote,issuerSnapshot:structuredClone(company || {})})}>Usar datos actuales de Mi Empresa</button><p>Actualiza solo el emisor de este documento. No cambia sus tarifas ni condiciones.</p></details>
     <div className="cotiq-review-customer"><strong>{quote.clientName || 'Sin cliente asignado'}</strong>{quote.clientPhone && <span>{quote.clientPhone}</span>}{quote.projectLocation && <span>{quote.projectLocation}</span>}</div>
     <div className="cotiq-review-lines">{(quote.items || []).map(item => <div key={item.id}><span><strong>{item.description}</strong><small>{item.quantity} {item.unit} × {amount(item.unitPrice)}</small></span><strong>{amount(documentLineAmount(quote, item))}</strong></div>)}</div>
     {quote.projectNote && <p className="cotiq-review-project-note"><strong>Nota del trabajo</strong>{quote.projectNote}</p>}
-    <dl className="cotiq-review-totals"><div><dt>Subtotal</dt><dd>{amount(totals.grossSubtotal)}</dd></div>{totals.discountVal > 0 && <div><dt>Descuento ({quote.discount}%)</dt><dd>−{amount(totals.discountVal)}</dd></div>}<div><dt>Impuesto ({totals.taxPercent}%)</dt><dd>{amount(totals.ivaVal)}</dd></div><div className="cotiq-review-total"><dt>Total</dt><dd>{amount(totals.totalVal)} MXN</dd></div></dl>
+    <dl className="cotiq-review-totals">{commercialSummaryRows(quote,totals).map(row=><div key={row.key} className={row.key==='total'?'cotiq-review-total':undefined}><dt>{row.label}</dt><dd>{amount(row.value)}</dd></div>)}</dl>
     <details><summary>Alcance y condiciones del documento</summary>
       {readiness.conditions.map(([label,value])=><p key={label}><strong>{label}: </strong>{value}</p>)}
       <label>Vigencia (días), si deseas definirla<input name="reviewValidity" inputMode="numeric" disabled={saving} value={quote.validityDays || ''} onChange={e => { setSaveResult(''); changeQuote({ ...quote, validityDays: e.target.value }); }} /></label>

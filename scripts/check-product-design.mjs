@@ -7,7 +7,7 @@ const version=before?'before':'after';
 const {chromium}=await import(pathToFileURL(process.env.COTIQ_PLAYWRIGHT_MODULE).href);
 const browser=await chromium.launch({headless:true});await mkdir('test-results',{recursive:true});
 try{for(const width of [320,390,768,1440]){
- const context=await browser.newContext({viewport:{width,height:950},acceptDownloads:true});const page=await context.newPage();page.setDefaultTimeout(15000);
+ const context=await browser.newContext({viewport:{width,height:950},isMobile:width<720,hasTouch:width<720,acceptDownloads:true});const page=await context.newPage();page.setDefaultTimeout(15000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:5173/');await page.getByRole('heading',{name:'Cotizaciones',exact:true}).waitFor();
  await page.screenshot({path:`test-results/product-${version}-first-${width}.png`,fullPage:true});
