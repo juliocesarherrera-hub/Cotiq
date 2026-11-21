@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { newWaterproofTemplate } from '../src/waterproofing.js';
+
+if (!process.env.COTIQ_PLAYWRIGHT_MODULE) throw new Error('Define COTIQ_PLAYWRIGHT_MODULE con un Playwright instalado.');
+const { chromium } = await import(pathToFileURL(process.env.COTIQ_PLAYWRIGHT_MODULE).href);
+const browser = await chromium.launch({ headless:true });
+const context = await browser.newContext({ viewport:{width:1440,height:1000},acceptDownloads:true });
+const page = await context.newPage(); page.setDefaultTimeout(12000);
+let accept = true;
+page.on('dialog', d => accept ? d.accept() : d.dismiss());
+const errors = [], forbidden = [];
+page.on('pageerror', error => errors.push(error.message));
+page.on('request', r => { if (/\/api\/(generate|payments|importar-catalogo|credits\/consume)/.test(r.url())) forbidden.push(new URL(r.url()).pathname); });
+const template = { ...newWaterproofTemplate(),id:'acrylic-test',price:'100',includes:'materials-labor',taxPercent:'8.5',validityDays:'10',scope:'Alcance sintético confirmado',terms:'Condiciones sintéticas confirmadas',confirmedAt:'2026-11-20T12:00:00Z',extras:[
+  {id:'area',name:'Retiro de prueba',unit:'m²',price:'5',component:'work',separate:true},
+  {id:'linear',name:'Pretiles de prueba',unit:'ml',price:'25',component:'work',separate:true},
+  {id:'piece',name:'Sellado de prueba',unit:'pieza',price:'80',component:'work',separate:true},
+  {id:'fixed',name:'Trabajo fijo de prueba',unit:'fijo',price:'100',component:'work',separate:true}
+] };
+const work = {id:'COT-RAPIDA-PRUEBA',residentialDraft:true,type:'Cotización',status:'Borrador',date:'20 nov 2026',clientName:'',items:[{id:'empty',quantity:1,unit:'Servicio',description:'',unitPrice:''}],photos:[],scope:'',warrantyInfo:'',paymentMilestones:'',exclusions:'',discount:'0',advancePercent:'',validityDays:'',includeIVA:false};
+const historical = {...work,residentialDraft:undefined,id:'COT-HISTORICA-INTOCABLE',clientName:'Cliente histórico sintético',items:[{id:'historic',description:'Servicio histórico conservado',quantity:1.14,unit:'m²',unitPrice:100.25},{id:'incomplete',description:'',quantity:1,unit:'Servicio',unitPrice:50}],warrantyInfo:'Condición histórica intacta',validityDays:'15'};
+const client = {id:'client-test',name:'Cliente sintético Querétaro',phone:'4420000000',email:'cliente@example.invalid',contact:'Contacto de prueba',rfc:'RFC-SINTETICO',location:'Dirección sintética'};
+const card = id => page.locator('main div.rounded-2xl').filter({has:page.getByText(id,{exact:true})}).last();
+const preview = page.locator('.cotiq-live-preview');
+const review = page.getByRole('dialog',{name:'Revisar cotización',exact:true});
+const tool = () => page.locator('dialog.cotiq-tool-dialog[open]');
+const done = () => tool().getByRole('button',{name:'Listo',exact:true}).click();
+const reviewQuote = () => preview.getByRole('button',{name:'Revisar cotización',exact:true}).click();
+const back = () => review.getByRole('button',{name:'Volver al editor',exact:true}).click();
+const readQuote = id => page.evaluate(id => JSON.parse(localStorage.getItem('cotiq_quotes')).find(q=>q.id===id),id);
+const save = async () => {await reviewQuote(); await review.getByRole('button',{name:'Guardar',exact:true}).click(); await review.getByRole('status').waitFor(); await back();};
+const openTools = async () => {await page.getByRole('button',{name:'Herramientas',exact:true}).click();};
+await mkdir('test-results',{recursive:true});
+try {
+  await page.goto('http://127.0.0.1:5173/'); await page.getByRole('heading',{name:'Cotizaciones',exact:true}).waitFor();
+  await page.evaluate(({work,historical,template,client})=>{
+    localStorage.setItem('cotiq_quotes',JSON.stringify([work,historical]));localStorage.setItem('cotiq_clients',JSON.stringify([client]));
+    localStorage.setItem('cotiq_catalog',JSON.stringify([{id:template.id,concept:template.name,unit:'m²',price:100,waterproofTemplate:template}]));
+    localStorage.setItem('cotiq_company',JSON.stringify({name:'Negocio sintético de prueba',defaultTerms:'Términos sintéticos confirmados'}));
+  },{work,historical,template,client});
+  await page.reload(); await card(work.id).getByRole('button',{name:'Editar',exact:true}).click();
+  assert.equal(await page.locator('.cotiq-editor details:visible').count(),0);
+  await page.getByLabel('Servicio habitual',{exact:true}).selectOption(template.id);
+  await page.getByLabel('Superficie (m²)',{exact:true}).fill('50');
+  await preview.getByText('$5,425.00',{exact:true}).waitFor();
+  await preview.getByText('Alcance sintético confirmado',{exact:false}).waitFor();
+  for(const width of [1440,1024,768,390,320]){
+    await page.setViewportSize({width,height:1000}); await page.evaluate(()=>window.scrollTo(0,0));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`overflow ${width}`);
+    assert.equal(await page.getByRole('button',{name:'Texto o voz',exact:true}).count(),1);
+    await page.screenshot({path:`test-results/editor-after-${width}.png`,fullPage:true});
+    if(width===390||width===1440) await page.screenshot({path:`test-results/editor-after-top-${width}.png`});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await page.setViewportSize({width:390,height:600});await page.getByLabel('Superficie (m²)',{exact:true}).scrollIntoViewIfNeeded();
+  const areaBounds=await page.getByLabel('Superficie (m²)',{exact:true}).boundingBox();assert.ok(areaBounds.y>=0&&areaBounds.y+areaBounds.height<=600);
+  await page.setViewportSize({width:1440,height:1000});
+  await page.getByLabel('Superficie (m²)',{exact:true}).fill('60'); await preview.getByText('$6,510.00',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Sumar 1 m²',exact:true}).click(); await preview.getByText('$6,618.50',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Restar 1 m²',exact:true}).click();
+  await page.getByLabel('Superficie (m²)',{exact:true}).fill('0'); assert.equal(await preview.getByText('$6,510.00',{exact:true}).count(),0);
+  await reviewQuote(); assert.equal(await review.count(),0);
+  await page.getByLabel('Superficie (m²)',{exact:true}).fill('60'); await save();
+  assert.equal((await readQuote(work.id)).items.length,1);
+  await page.getByRole('button',{name:'Cliente',exact:true}).click();
+  await page.getByLabel('Cliente guardado',{exact:true}).selectOption(client.id);
+  await preview.getByText(client.name,{exact:true}).waitFor(); assert.equal(await tool().count(),0);
+  await page.locator('.cotiq-document-client').click();
+  await tool().getByText('Más datos del cliente',{exact:false}).click();
+  assert.equal(await page.getByLabel('Correo electrónico',{exact:true}).inputValue(),client.email); await done();
+  await page.getByRole('button',{name:'Alcance y condiciones',exact:true}).click();
+  assert.ok((await tool().getByLabel('Alcance del documento',{exact:true}).inputValue()).includes('Alcance sintético confirmado'));
+  await tool().getByLabel('Garantía del documento',{exact:true}).fill('Garantía sintética confirmada');await done();
+  await page.getByRole('button',{name:'Trabajo adicional',exact:true}).click();
+  for(const extra of template.extras) await tool().getByLabel(new RegExp(extra.name)).first().check();
+  await tool().getByLabel('Cantidad de Pretiles de prueba',{exact:true}).fill('10');
+  await tool().getByLabel('Cantidad de Sellado de prueba',{exact:true}).fill('2');
+  await done(); await preview.getByText('$7,388.85',{exact:true}).waitFor(); await save();
+  assert.equal((await readQuote(work.id)).items.length,5);
+  await openTools();await tool().getByRole('button',{name:'Anticipo y descuento',exact:true}).click();
+  await tool().getByLabel('Descuento del documento (%)',{exact:true}).fill('10');await tool().getByLabel('Anticipo del documento (%)',{exact:true}).fill('20');await done();
+  await preview.getByText('$6,649.97',{exact:true}).waitFor();
+  await openTools();await tool().getByRole('button',{name:'Anticipo y descuento',exact:true}).click();
+  await tool().getByLabel('Descuento del documento (%)',{exact:true}).fill('0');await tool().getByLabel('Anticipo del documento (%)',{exact:true}).fill('');await done();
+  await page.getByRole('button',{name:'Nota',exact:true}).click();
+  await page.getByRole('textbox',{name:'Nota para el cliente',exact:false}).fill('Nota sintética para revisar acceso a la azotea.'); await done();
+  await preview.getByText('Nota sintética para revisar acceso a la azotea.',{exact:true}).waitFor();
+  const photoData = await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=400;canvas.height=280;const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#b8c9c0';ctx.fillRect(0,0,400,280);ctx.fillStyle='#7b9184';ctx.fillRect(28,55,344,200);
+    ctx.strokeStyle='#dce7df';ctx.lineWidth=3;for(let x=45;x<370;x+=65){ctx.beginPath();ctx.moveTo(x,55);ctx.lineTo(x,255);ctx.stroke();}
+    ctx.fillStyle='#193d2c';ctx.font='15px sans-serif';ctx.fillText('IMAGEN SINTÉTICA DE PRUEBA',28,30);return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.getByLabel('Adjuntar fotografías del trabajo',{exact:true}).setInputFiles({name:'evidencia-sintetica.png',mimeType:'image/png',buffer:Buffer.from(photoData,'base64')});
+  await page.getByRole('img',{name:'Evidencia 1',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Indicar daños o dudas',exact:true}).click();await tool().getByLabel('Filtraciones importantes',{exact:true}).check();await done();
+  await preview.getByText('Sujeta a inspección. El importe no es definitivo.',{exact:true}).waitFor();await save();
+  let saved = await readQuote(work.id);assert.equal(saved.photos.length,1);assert.equal(saved.waterproof.preliminary,true);assert.equal(saved.projectNote,'Nota sintética para revisar acceso a la azotea.');
+  await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(3500);
+  await page.screenshot({path:'test-results/editor-with-details-desktop.png',fullPage:true});
+  await page.setViewportSize({width:390,height:900});await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'test-results/editor-with-details-mobile.png',fullPage:true});
+  await reviewQuote(); await review.getByText(saved.projectNote,{exact:false}).waitFor();
+  await page.screenshot({path:'test-results/editor-review-mobile.png'});
+  await page.evaluate(()=>{window.open=url=>{window.shareURL=url;return null;};});
+  await review.getByRole('button',{name:'Compartir por WhatsApp',exact:true}).click();assert.equal(new URL(await page.evaluate(()=>window.shareURL)).hostname,'wa.me');
+  await review.getByRole('button',{name:'Ver PDF',exact:true}).click();await page.locator('#pdf-content').getByText(saved.projectNote,{exact:true}).waitFor();
+  assert.ok((await page.locator('#pdf-content').innerText()).includes('7,388.85'));
+  await page.setViewportSize({width:1440,height:1000});const download=page.waitForEvent('download');await page.getByRole('button',{name:'Guardar PDF',exact:true}).click();const pdf=await download;
+  const bytes=await readFile(await pdf.path());assert.equal(bytes.subarray(0,5).toString(),'%PDF-');await pdf.saveAs('test-results/editor-workbench.pdf');
+  await page.getByRole('button',{name:'Volver al Editor',exact:true}).click();
+  await page.getByRole('button',{name:'Texto o voz',exact:true}).click();
+  await page.getByLabel('Instrucción para cotizar',{exact:true}).fill('Cotiza -5 metros cuadrados de impermeabilización acrílica');await page.getByRole('button',{name:'Interpretar',exact:true}).click();
+  await tool().locator('.cotiq-voice-feedback').waitFor();await page.getByLabel('Instrucción para cotizar',{exact:true}).fill('');
+  await page.evaluate(()=>{window.SpeechRecognition=class{start(){this.onstart?.();this.onresult?.({resultIndex:0,results:[Object.assign([{transcript:'Cotiza 50 metros cuadrados de impermeabilización acrílica'}],{isFinal:true})]});}stop(){this.onend?.();}};});
+  await page.getByRole('button',{name:'Dictar todo',exact:true}).click();await page.getByRole('button',{name:'Interpretar',exact:true}).click();
+  assert.equal(await tool().count(),0);assert.equal(await page.getByLabel('Superficie (m²)',{exact:true}).inputValue(),'60');
+  await page.getByRole('button',{name:'Descartar',exact:true}).click();
+  await page.getByRole('button',{name:'Texto o voz',exact:true}).click();await page.getByLabel('Instrucción para cotizar',{exact:true}).fill('Cotiza 50 metros cuadrados de impermeabilización acrílica');await page.getByRole('button',{name:'Interpretar',exact:true}).click();
+  await page.getByRole('button',{name:'Usar interpretación',exact:true}).click();await preview.getByText('$6,249.60',{exact:true}).waitFor();
+  await openTools();await tool().getByRole('button',{name:'Calculadora de margen',exact:true}).click();await page.getByText('Calculadora de Margen de Utilidad (Panel Privado)',{exact:true}).waitFor();await done();
+  await openTools();await tool().getByRole('button',{name:'Convertir a Recibo',exact:true}).click();await tool().getByRole('button',{name:'Convertir a Cotización',exact:true}).click();await done();
+  await openTools();await tool().getByRole('button',{name:'Edición manual completa',exact:true}).click();await page.getByRole('button',{name:'Agregar Partida',exact:true}).click();
+  await page.getByLabel('Descripción de partida',{exact:true}).fill('Detalle manual sintético');await page.getByLabel('Precio unitario de Detalle manual sintético',{exact:true}).fill('10');await done();await preview.getByText('$6,260.45',{exact:true}).waitFor();
+  await openTools();await tool().getByRole('button',{name:'Firmas',exact:true}).click();await page.locator('.cotiq-signatures').getByRole('button',{name:'Firmar',exact:true}).first().click();
+  await page.getByRole('button',{name:'Guardar Firma',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Cerrar firma',exact:true}).click();
+  await save();saved=await readQuote(work.id);assert.equal(saved.items.length,6);
+  await page.reload();await card(work.id).getByRole('button',{name:'Editar',exact:true}).click();await preview.getByText('$6,260.45',{exact:true}).waitFor();
+  await preview.getByText(saved.projectNote,{exact:true}).waitFor();
+  const oldCatalog=await page.evaluate(()=>localStorage.getItem('cotiq_catalog'));
+  await page.evaluate(()=>{const records=JSON.parse(localStorage.getItem('cotiq_catalog'));records[0].price=110;records[0].waterproofTemplate.price='110';records[0].waterproofTemplate.confirmedAt='2026-11-21T12:00:00Z';localStorage.setItem('cotiq_catalog',JSON.stringify(records));});
+  await page.reload();await card(work.id).getByRole('button',{name:'Editar',exact:true}).click();await preview.getByText('$6,260.45',{exact:true}).waitFor();
+  accept=false;await page.getByRole('button',{name:'Usar la tarifa actual del catálogo',exact:true}).click();accept=true;
+  await page.getByRole('button',{name:'Sumar 1 m²',exact:true}).click();await preview.getByText('$6,374.38',{exact:true}).waitFor();
+  assert.equal((await readQuote(work.id)).waterproof.template.price,'100');
+  await page.evaluate(raw=>localStorage.setItem('cotiq_catalog',raw),oldCatalog);
+  await reviewQuote();
+  await page.evaluate(()=>{window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='cotiq_quotes')throw new DOMException('Full','QuotaExceededError');return window.originalSet.call(this,key,value);};});
+  await review.getByRole('button',{name:'Guardar',exact:true}).click();await review.getByRole('alert').filter({hasText:'No se guardó'}).waitFor();assert.deepEqual(await readQuote(work.id),saved);
+  await page.evaluate(()=>{Storage.prototype.setItem=window.originalSet;});await back();
+  await page.getByRole('navigation').getByRole('button',{name:'Cotizaciones',exact:true}).click();await card(historical.id).getByRole('button',{name:'Editar',exact:true}).click();
+  await preview.getByText('Servicio histórico conservado',{exact:true}).waitFor();await preview.getByText('Partida sin descripción',{exact:true}).waitFor();await preview.locator('.cotiq-document-total dd').getByText('$164.29',{exact:true}).waitFor();
+  await reviewQuote();await review.getByRole('button',{name:'Ver PDF',exact:true}).click();await page.locator('#pdf-content').getByText('Servicio histórico conservado',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Volver al Editor',exact:true}).click();await page.getByRole('button',{name:'Texto o voz',exact:true}).click();
+  await page.getByLabel('Instrucción para cotizar',{exact:true}).fill('Agrega un concepto de prueba');await page.getByRole('button',{name:'Interpretar',exact:true}).click();
+  assert.equal(await tool().count(),0);await page.getByRole('button',{name:'Cerrar inicio de sesión',exact:true}).click();
+  assert.equal(JSON.stringify(await readQuote(historical.id)),JSON.stringify(historical));assert.deepEqual(errors,[]);assert.deepEqual(forbidden,[]);
+  console.log(JSON.stringify({status:'PASS',widths:[320,390,768,1024,1440],pdfBytes:bytes.length,authMocks:false,privilegedAccount:false,checks:['live-preview','area-sync','extras-four-units','client-autofill','note-PDF','photos','inspection','voice-review','advanced-tools','save-reload','frozen-tariffs','storage-error','legacy-unchanged','no-credits-or-external-calls']}));
+}catch(error){await page.screenshot({path:'test-results/editor-workbench-failure.png',fullPage:true});console.log((await page.locator('body').innerText()).slice(-2000));throw error;}
+finally{await context.close();await browser.close();}

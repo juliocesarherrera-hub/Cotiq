@@ -1,0 +1,24 @@
+import React from 'react';
+import { documentLineAmount } from './quote-totals.js';
+
+const currency = amount => Number(amount).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+
+export default function QuoteLivePreview({ quote, totals, companyName, pending, onReview, onClient }) {
+  const lines = quote.items || [];
+  const ready = !pending && !totals.invalid && lines.some(item => String(item.description || '').trim() || Number(item.unitPrice) > 0);
+  return <aside className="cotiq-live-preview" aria-labelledby="live-preview-title">
+    <div className="cotiq-document-top"><span>Vista previa</span><span>{quote.waterproof?.preliminary ? 'Preliminar' : quote.status || 'Borrador'}</span></div>
+    <div className="cotiq-document-heading"><p>{companyName || 'Tu negocio'}</p><h2 id="live-preview-title">{quote.type || 'Cotización'}</h2><span>{quote.id}</span></div>
+    <button type="button" className="cotiq-document-client" onClick={onClient}><span>Preparada para</span><strong>{quote.clientName || 'Agregar cliente'}</strong></button>
+    {quote.waterproof?.preliminary && <p className="cotiq-document-warning">Sujeta a inspección. El importe no es definitivo.</p>}
+    {!ready && <p className="cotiq-document-empty" role="status">{pending ? 'Completa la superficie y las cantidades para actualizar el documento.' : totals.invalid || 'Elige un servicio y escribe los m². Aquí verás tu cotización.'}</p>}
+    {ready && <>
+      <div className="cotiq-document-lines">{lines.map(item => <div key={item.id}><span><strong>{item.description || 'Partida sin descripción'}</strong><small>{item.quantity} {item.unit} × {currency(item.unitPrice)}</small></span><strong>{currency(documentLineAmount(quote, item))}</strong></div>)}</div>
+      {quote.scope && <div className="cotiq-document-scope"><h3>Alcance incluido</h3><p>{quote.scope}</p></div>}
+      {quote.projectNote && <div className="cotiq-document-scope"><h3>Nota del trabajo</h3><p>{quote.projectNote}</p></div>}
+    </>}
+    <dl className="cotiq-document-totals"><div><dt>Subtotal</dt><dd>{ready ? currency(totals.grossSubtotal) : 'Pendiente'}</dd></div>{ready && totals.discountVal > 0 && <div><dt>Descuento ({quote.discount}%)</dt><dd>−{currency(totals.discountVal)}</dd></div>}<div><dt>Impuesto{ready ? ` (${totals.taxPercent}%)` : ''}</dt><dd>{ready ? currency(totals.ivaVal) : 'Pendiente'}</dd></div><div className="cotiq-document-total"><dt>Total <small>MXN</small></dt><dd aria-live="polite">{ready ? currency(totals.totalVal) : 'Sin calcular'}</dd></div></dl>
+    <button type="button" className="cotiq-document-review" onClick={onReview}>Revisar cotización <span aria-hidden="true">→</span></button>
+    <p className="cotiq-document-footnote">Revisa antes de guardar o compartir.</p>
+  </aside>;
+}

@@ -25,6 +25,16 @@ No uses la configuración remota de `.env` para probar el backend: el arranque o
 
 ## Recuperación del cotizador original
 
+### Editor visual actual
+
+Rama `design/cotiq-editor-documento-vivo`, base `8a6ec05`; punto de recuperación `checkpoint/cotiq-rapida-8a6ec05`.
+
+El editor ya no muestra siete acordeones. Elige **Servicio habitual**, escribe los m² y consulta el documento que se forma a su lado. En celular aparecen el importe y **Revisar cotización** junto al área de trabajo, sin botones fijos sobre el teclado. Las acciones **Cliente**, **Trabajo adicional**, **Fotografía** y **Nota** actúan sobre la misma cotización. Las miniaturas aparecen al adjuntar imágenes. La nota es visible para el cliente y se incluye en el PDF.
+
+**Alcance y condiciones** y **Indicar daños o dudas** permiten ajustar solo lo necesario. **Herramientas** conserva edición manual, margen, firmas, recibos, estado, anticipo y descuento. **Texto o voz** interpreta instrucciones con tarifa confirmada y exige aceptación antes de aplicarlas. Los modales cierran con Listo, X o Escape. Los cambios permanecen en el borrador; guardar sigue siendo explícito desde la revisión y mantiene las reglas de licencia/créditos existentes.
+
+Inicio local sin cambios: `npm run dev`, abrir `http://127.0.0.1:5173/` o conservar el origen habitual para tus documentos. Si ya está ejecutándose, recarga. No uses `.env` remoto para iniciar el servidor. Evidencia: [EDITOR-VISUAL-VALIDATION.md](EDITOR-VISUAL-VALIDATION.md). Recorrido actual: con API/Vite locales y `COTIQ_PLAYWRIGHT_MODULE` apuntando a un Playwright ya instalado, ejecutar `node scripts/check-editor-workbench.mjs`. Los scripts y secciones siguientes describen entregas anteriores.
+
 ### Flujo rápido actual
 
 Rama `refine/cotiq-cotizacion-rapida`, basada en `291ca74`. Recuperación verificable de la versión previa: `checkpoint/cotiq-integrada-291ca74`.

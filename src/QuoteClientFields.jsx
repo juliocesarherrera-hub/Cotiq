@@ -2,8 +2,8 @@ import React from 'react';
 
 export default function QuoteClientFields({ quote, clients, onChange, onSelect }) {
   const hasDetails = Boolean(quote.clientContact || quote.clientEmail || quote.clientRfc || quote.projectLocation);
-  return <details className="cotiq-editor-section cotiq-client-section">
-    <summary>Cliente <span>{quote.clientName || 'Opcional · agregar o elegir'}</span></summary>
+  return <section className="cotiq-client-section">
+    <p>Elige un cliente guardado o escribe los datos de uno nuevo.</p>
     {clients.length > 0 && <label>Cliente guardado<select aria-label="Cliente guardado" value="" onChange={event => {
       const client = clients.find(c => String(c.id) === event.target.value);
       if (client) onSelect(client);
@@ -20,5 +20,5 @@ export default function QuoteClientFields({ quote, clients, onChange, onSelect }
         ['projectLocation', 'Dirección del trabajo', 'text', 'street-address']
       ].map(([key, label, type, autocomplete]) => <label key={key}>{label}<input name={key} type={type} autoComplete={autocomplete} value={quote[key] || ''} onChange={e => onChange({ ...quote, [key]: e.target.value })} /></label>)}
     </div></details>
-  </details>;
+  </section>;
 }

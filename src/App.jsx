@@ -11,6 +11,7 @@ import {
   Users, 
   Package, 
   Settings, 
+  SlidersHorizontal,
   X, 
   Search, 
   Phone, 
@@ -20,7 +21,6 @@ import {
   Image as ImageIcon, 
   RotateCcw,
   AlertTriangle,
-  Camera,
   Copy,
   ArrowRightLeft,
   Check,
@@ -42,6 +42,8 @@ import WaterproofQuotePanel from './WaterproofQuotePanel.jsx';
 import WaterproofLibrary from './WaterproofLibrary.jsx';
 import QuoteClientFields from './QuoteClientFields.jsx';
 import QuoteReview from './QuoteReview.jsx';
+import EditorToolDialog from './EditorToolDialog.jsx';
+import './editor-workbench.css';
 import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
 import { saveWaterproofTemplate } from './waterproof-storage.js';
 import { documentLineAmount, quoteTotals } from './quote-totals.js';
@@ -152,6 +154,9 @@ export default function App() {
   const [showCatalogModal, setShowCatalogModal] = useState(false);
   const [waterproofPending, setWaterproofPending] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [editorTool, setEditorTool] = useState(null);
+  const [voiceFeedback, setVoiceFeedback] = useState('');
+  const [isProcessingPrompt, setIsProcessingPrompt] = useState(false);
   const [waterproofVoiceRequest, setWaterproofVoiceRequest] = useState(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
@@ -184,7 +189,6 @@ export default function App() {
   const [quotes, setQuotes] = useState([]);
 
   // Calculadora Privada de Margen
-  const [showCalculator, setShowCalculator] = useState(false);
   const [costMaterials, setCostMaterials] = useState('');
   const [costLabor, setCostLabor] = useState('');
 
@@ -781,18 +785,23 @@ export default function App() {
   };
 
   const handleProcessSmartPrompt = async () => {
-    if (!smartPromptText.trim()) return;
+    if (isProcessingPrompt) return;
+    if (!smartPromptText.trim()) { setVoiceFeedback('Escribe o dicta una instrucción para continuar.'); return; }
     const command = parseWaterproofCommand(smartPromptText, configuredTemplates(catalog));
     if (command) {
-      if (command.error) { notify(command.error); return; }
+      if (command.error) { setVoiceFeedback(command.error); notify(command.error); return; }
       setWaterproofVoiceRequest({ ...command, quoteId: activeQuote.id, requestId: crypto.randomUUID() });
+      if (isListening) toggleVoice();
+      setEditorTool(null);
       setSmartPromptText('');
       notify('Revisa la interpretación antes de usarla en la cotización.');
       return;
     }
-    if (activeQuote.waterproof || activeQuote.residentialDraft) { notify('Para proteger las tarifas, usa el servicio configurado y los campos del editor. Puedes dictar: Cotiza 60 metros cuadrados de impermeabilización acrílica.'); return; }
+    if (activeQuote.waterproof || activeQuote.residentialDraft) { setVoiceFeedback('Usa el servicio configurado. Por ejemplo: Cotiza 60 metros cuadrados de impermeabilización acrílica.'); return; }
 
     if (!account) {
+      if (isListening) toggleVoice();
+      setEditorTool(null);
       setAuthMode('login');
       setAuthError('');
       setAuthPassword('');
@@ -803,6 +812,8 @@ export default function App() {
     }
 
     const activeModelObj = AI_MODELS.find(m => m.id === selectedAiModel);
+    setVoiceFeedback('Procesando con el servicio externo…');
+    setIsProcessingPrompt(true);
     
     notify(`Procesando con ${activeModelObj?.name || 'IA'}...`);
 
@@ -856,6 +867,8 @@ Texto del usuario: "${smartPromptText}"`;
       });
 
       if (response.status === 401) {
+        if (isListening) toggleVoice();
+        setEditorTool(null);
         setAccount(null);
         setShowAuthModal(true);
         notify('Tu sesión expiró. Inicia sesión para continuar.');
@@ -920,12 +933,17 @@ Texto del usuario: "${smartPromptText}"`;
         if (fields.executionDays) summary.push(`Plazo: ${fields.executionDays}`);
         if (fields.paymentMilestones) summary.push(`Pagos: ${fields.paymentMilestones}`);
         notify(`Cotización actualizada: ${summary.length > 0 ? summary.join(' · ') : 'Datos cargados con IA'}`);
+        if (isListening) toggleVoice();
+        setEditorTool(null);
       } else {
-        notify('La IA no encontró información utilizable. Prueba dictando el cliente, condiciones y partidas.');
+        setVoiceFeedback('El servicio no devolvió información utilizable. Revisa la instrucción.');
       }
     } catch (error) {
       console.error('Error al procesar prompt inteligente:', error);
+      setVoiceFeedback(error.message || 'No se pudo conectar. Puedes continuar cotizando manualmente.');
       notify(error.message || 'Error al conectar con la Inteligencia Artificial.');
+    } finally {
+      setIsProcessingPrompt(false);
     }
   };
 
@@ -1026,6 +1044,7 @@ Texto del usuario: "${smartPromptText}"`;
   const handleSelectCatalogItem = (item) => {
     if (item.waterproofTemplate) {
       setWaterproofVoiceRequest({ templateId: item.waterproofTemplate.id, area: String(activeQuote.waterproof?.area || ''), quoteId: activeQuote.id, requestId: crypto.randomUUID() });
+      setEditorTool(null);
       notify('Servicio seleccionado. Revisa la superficie en el panel de impermeabilización.');
       return;
     }
@@ -1224,6 +1243,7 @@ Texto del usuario: "${smartPromptText}"`;
       `${taxPercent > 0 ? `Impuesto (${taxPercent}%): $${ivaVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` : ''}` +
       `💰 *TOTAL: $${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n` +
       `${!activeQuote.waterproof || activeQuote.advancePercent !== '' ? `💵 *Anticipo (${activeQuote.advancePercent}%): $${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n\n` : ''}` +
+      `${activeQuote.projectNote ? `Nota del trabajo: ${activeQuote.projectNote}\n` : ''}` +
       `Consulta el PDF de la cotización para conocer su alcance y condiciones.`;
 
     const cleanPhone = (activeQuote.clientPhone || '').replace(/\D/g, '');
@@ -1529,9 +1549,9 @@ Texto del usuario: "${smartPromptText}"`;
 
         {/* ==================== EDITOR DE COTIZACIÓN ==================== */}
         {activeTab === 'quotes' && viewMode === 'editor' && (
-          <div className="cotiq-editor space-y-6">
+          <div className="cotiq-editor">
             
-            <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-4 gap-3">
+            <div className="cotiq-editor-heading flex flex-wrap items-center justify-between pb-2 gap-3">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setViewMode('list')}
@@ -1545,45 +1565,11 @@ Texto del usuario: "${smartPromptText}"`;
                     <h1 className="text-base font-bold text-slate-100">Editor de {activeQuote.type}</h1>
                     <span className="text-xs text-slate-400 font-mono">({activeQuote.id})</span>
                   </div>
-                  <p className="text-xs text-slate-400">Servicio, metros cuadrados y revisión.</p>
+                  <p className="text-xs text-slate-400">Prepara el trabajo. Cotiq hace las cuentas.</p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2 items-center">
-                <details className="cotiq-editor-tools"><summary>Herramientas avanzadas</summary><div className="cotiq-editor-tool-actions">
-                <select
-                  aria-label="Estado del documento"
-                  value={activeQuote.status || 'Borrador'}
-                  onChange={(e) => setActiveQuote({ ...activeQuote, status: e.target.value })}
-                  className="bg-slate-900 border border-slate-800 text-xs rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-slate-600 font-semibold"
-                >
-                  <option value="Borrador">Borrador</option>
-                  <option value="Enviado">Enviado</option>
-                  <option value="Aprobado">Aprobado</option>
-                </select>
-
-                <button
-                  onClick={() => setShowCalculator(!showCalculator)}
-                  className={`px-3 py-1.5 text-xs rounded-xl font-semibold flex items-center gap-1.5 border transition-all ${
-                    showCalculator 
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' 
-                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                  }`}
-                >
-                  <Calculator className="w-3.5 h-3.5 text-amber-400" />
-                  {showCalculator ? 'Ocultar Margen Privado' : 'Calculadora de Margen Privado'}
-                </button>
-
-                <button
-                  onClick={handleConvertType}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs rounded-xl font-semibold flex items-center gap-1.5"
-                >
-                  <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-400" />
-                  {activeQuote.type === 'Cotización' ? 'Convertir a Recibo' : 'Convertir a Cotización'}
-                </button>
-
-                </div></details>
-              </div>
+              <button type="button" className="cotiq-editor-tool-button" onClick={() => setEditorTool('tools')}><Settings size={16} aria-hidden="true" />Herramientas</button>
             </div>
 
             <WaterproofQuotePanel
@@ -1591,6 +1577,10 @@ Texto del usuario: "${smartPromptText}"`;
               catalog={catalog || []}
               quote={activeQuote}
               generalTerms={company.defaultTerms}
+              companyName={company.name}
+              tool={editorTool}
+              onTool={tool => { if (tool === 'voice') setVoiceFeedback(''); setEditorTool(tool); }}
+              onPhotoUpload={handlePhotoUpload}
               onApply={setActiveQuote}
               onSaveTemplate={handleSaveTemplate}
               onPendingChange={setWaterproofPending}
@@ -1599,8 +1589,18 @@ Texto del usuario: "${smartPromptText}"`;
               onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setReviewOpen(true); }}
             />
             {reviewOpen && <QuoteReview quote={activeQuote} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); } }} onShare={handleWhatsApp} />}
+            {editorTool && !['extras', 'inspection'].includes(editorTool) && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',client:'Cliente de la cotización',voice:'Cotizar por texto o voz',conditions:'Alcance y condiciones',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado',note:'Nota del trabajo'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
+            {editorTool === 'tools' && <div className="cotiq-tool-grid">
+              <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
+              <button type="button" onClick={() => setEditorTool('margin')}><Calculator size={18} aria-hidden="true" />Calculadora de margen</button>
+              <button type="button" onClick={() => setEditorTool('signatures')}><PenTool size={18} aria-hidden="true" />Firmas</button>
+              <button type="button" onClick={() => setEditorTool('financial')}><SlidersHorizontal size={18} aria-hidden="true" />Anticipo y descuento</button>
+              <button type="button" onClick={handleConvertType}><ArrowRightLeft size={18} aria-hidden="true" />{activeQuote.type === 'Cotización' ? 'Convertir a Recibo' : 'Convertir a Cotización'}</button>
+              <label>Estado del documento<select aria-label="Estado del documento" value={activeQuote.status || 'Borrador'} onChange={e => setActiveQuote({ ...activeQuote, status:e.target.value })}><option>Borrador</option><option>Enviado</option><option>Aprobado</option></select></label>
+            </div>}
+            {editorTool === 'note' && <div><label htmlFor="quote-project-note">Nota para el cliente</label><textarea id="quote-project-note" name="projectNote" rows={4} value={activeQuote.projectNote || ''} onChange={e => setActiveQuote({ ...activeQuote, projectNote:e.target.value })} placeholder="Detalles particulares de este trabajo…" /><p>Se incluirá en la vista previa y en el PDF.</p></div>}
             {/* CALCULADORA PRIVADA DE MARGEN */}
-            {showCalculator && (
+            {editorTool === 'margin' && (
               <div className="bg-amber-950/20 border border-amber-500/40 p-4 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between border-b border-amber-500/20 pb-2">
                   <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
@@ -1646,7 +1646,7 @@ Texto del usuario: "${smartPromptText}"`;
             )}
 
             {/* Generador Express por Texto / Dictado Mágico */}
-            <details className="cotiq-editor-section cotiq-express-disclosure"><summary>Escribir o dictar una instrucción <span>Opcional</span></summary><div className="cotiq-express bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
+            {editorTool === 'voice' && <div className="cotiq-express rounded-2xl space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
                   <Mic className="w-4 h-4 text-emerald-400" /> Texto o voz
@@ -1685,24 +1685,26 @@ Texto del usuario: "${smartPromptText}"`;
                   aria-label="Instrucción para cotizar"
                   placeholder='Ej. Cotiza 50 m² de impermeabilización acrílica'
                   value={smartPromptText}
-                  onChange={(e) => setSmartPromptText(e.target.value)}
+                  onChange={(e) => { setSmartPromptText(e.target.value); setVoiceFeedback(''); }}
                   onKeyDown={(e) => e.key === 'Enter' && handleProcessSmartPrompt()}
                   className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
                 />
                 <button
+                  disabled={isProcessingPrompt}
                   onClick={handleProcessSmartPrompt}
                   className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-xs font-bold px-4 py-2 rounded-xl transition-colors shadow-lg shadow-emerald-500/20 flex-shrink-0"
                 >
-                  Interpretar
+                  {isProcessingPrompt ? 'Procesando…' : 'Interpretar'}
                 </button>
               </div>
               <p className="cotiq-ai-status">Las instrucciones de superficie usan tu catálogo local, sin IA externa. Los demás servicios de IA no están verificados; en desarrollo aislado están desactivados. El dictado depende del navegador.</p>
-            </div></details>
+              {voiceFeedback && <p role="status" className="cotiq-voice-feedback">{voiceFeedback}</p>}
+            </div>}
 
-            <QuoteClientFields key={activeQuote.id} quote={activeQuote} clients={clients || []} onChange={setActiveQuote} onSelect={handleSelectClient} />
+            {editorTool === 'client' && <QuoteClientFields key={activeQuote.id} quote={activeQuote} clients={clients || []} onChange={setActiveQuote} onSelect={client => { handleSelectClient(client); setEditorTool(null); }} />}
 
             {/* Condiciones */}
-            <details className="cotiq-editor-section cotiq-conditions"><summary>Alcance y condiciones <span>{activeQuote.waterproof ? 'Cargados del servicio · ajustar para este trabajo' : 'Revisar o completar'}</span></summary>
+            {editorTool === 'conditions' && <section className="cotiq-conditions space-y-3">
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
@@ -1780,9 +1782,9 @@ Texto del usuario: "${smartPromptText}"`;
                   className="w-full bg-slate-950 border border-rose-950/60 rounded-xl p-2.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-rose-500/50"
                 />
               </div>
-            </details>
+            </section>}
 
-            <details className="cotiq-editor-section cotiq-manual"><summary>Edición manual y ajustes <span>{(activeQuote.items || []).filter(i => !i.waterproofManaged && i.description).length} partidas especiales</span></summary>
+            {editorTool === 'manual' && <section className="cotiq-manual">
             {/* Catálogo en 1 clic */}
             {(catalog || []).length > 0 && (
               <div className="bg-slate-900/50 border border-slate-800 p-3 rounded-2xl flex items-center justify-between gap-2 overflow-x-auto">
@@ -1946,42 +1948,10 @@ Texto del usuario: "${smartPromptText}"`;
               ))}
             </div>
 
-            </details>
-
-            {/* Anexo Fotográfico */}
-            <details className="cotiq-editor-section cotiq-photos"><summary>Fotografías <span>{(activeQuote.photos || []).length ? `${activeQuote.photos.length} adjuntas` : 'Opcional · evidencia del trabajo'}</span></summary>
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1.5">
-                  <Camera className="w-3.5 h-3.5 text-emerald-400" /> 4. Anexo Fotográfico del Sitio
-                </span>
-                <label className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1 rounded-lg font-semibold cursor-pointer inline-flex items-center gap-1">
-                  <Upload className="w-3.5 h-3.5" /> Subir Fotos
-                  <input type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="hidden" />
-                </label>
-              </div>
-
-              {(activeQuote.photos || []).length > 0 ? (
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {activeQuote.photos.map((p, idx) => (
-                    <div key={idx} className="relative group rounded-xl overflow-hidden border border-slate-800 aspect-square">
-                      <img src={p} alt="Evidencia" className="w-full h-full object-cover" />
-                      <button
-                        onClick={() => setActiveQuote({ ...activeQuote, photos: activeQuote.photos.filter((_, i) => i !== idx) })}
-                        className="absolute top-1 right-1 bg-rose-600 text-white p-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[11px] text-slate-500 italic">No has adjuntado fotos del área de trabajo aún.</p>
-              )}
-
-            </details>
+            </section>}
 
             {/* Firmas Digitales */}
-            <details className="cotiq-editor-section cotiq-signatures"><summary>Firmas <span>{activeQuote.signatureIssuer || activeQuote.signatureClient ? 'Con firmas guardadas' : 'Herramienta avanzada'}</span></summary>
+            {editorTool === 'signatures' && <section className="cotiq-signatures">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
                   <div>
@@ -1989,7 +1959,7 @@ Texto del usuario: "${smartPromptText}"`;
                     <span className="font-semibold text-slate-200">{activeQuote.signatureIssuer ? '✓ Firma Capturada' : 'Sin Firma'}</span>
                   </div>
                   <button 
-                    onClick={() => openSignatureModal('issuer')}
+                    onClick={() => { setEditorTool(null); openSignatureModal('issuer'); }}
                     className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1"
                   >
                     <PenTool className="w-3.5 h-3.5" /> Firmar
@@ -2002,17 +1972,17 @@ Texto del usuario: "${smartPromptText}"`;
                     <span className="font-semibold text-slate-200">{activeQuote.signatureClient ? '✓ Firma Capturada' : 'Sin Firma'}</span>
                   </div>
                   <button 
-                    onClick={() => openSignatureModal('client')}
+                    onClick={() => { setEditorTool(null); openSignatureModal('client'); }}
                     className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1"
                   >
                     <PenTool className="w-3.5 h-3.5" /> Firmar
                   </button>
                 </div>
               </div>
-            </details>
+            </section>}
 
             {/* Resumen */}
-            <details className="cotiq-editor-section cotiq-financial"><summary>Anticipo, descuento e impuestos <span>Ajustes avanzados</span></summary>
+            {editorTool === 'financial' && <section className="cotiq-financial">
             <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-900/30 border border-slate-800 rounded-2xl text-xs">
               <div className="flex flex-wrap items-center gap-4">
                 <div>
@@ -2057,7 +2027,8 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
-            </details>
+            </section>}
+            </EditorToolDialog>}
           </div>
         )}
 
@@ -2121,6 +2092,7 @@ Texto del usuario: "${smartPromptText}"`;
                 </div>
               )}
 
+              {activeQuote.projectNote && <div><p className="font-bold text-slate-200 text-xs mb-1">Nota del trabajo</p><p className="text-slate-400 whitespace-pre-wrap">{activeQuote.projectNote}</p></div>}
               {activeQuote.exclusions && (
                 <div className="space-y-1 text-xs">
                   <span className="font-bold text-rose-300">Exclusiones:</span>
@@ -2313,6 +2285,7 @@ Texto del usuario: "${smartPromptText}"`;
                     </div>
                   )}
 
+                  {activeQuote.projectNote && <div className="text-[11px] pt-1"><span className="font-bold text-slate-800 block">Nota del trabajo:</span><p className="text-slate-600 leading-snug whitespace-pre-wrap">{activeQuote.projectNote}</p></div>}
                   {activeQuote.exclusions && (
                     <div className="text-[11px] pt-1">
                       <span className="font-bold text-rose-800 block">Exclusiones:</span>
@@ -3361,7 +3334,7 @@ Texto del usuario: "${smartPromptText}"`;
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 className="font-bold text-sm text-slate-100">Firma en Pantalla ({signatureTarget === 'client' ? 'Cliente' : 'Emisor'})</h3>
-                <button onClick={() => setShowSignatureModal(false)} className="text-slate-400 hover:text-slate-200">
+                <button aria-label="Cerrar firma" onClick={() => setShowSignatureModal(false)} className="text-slate-400 hover:text-slate-200">
                   <X className="w-5 h-5" />
                 </button>
               </div>

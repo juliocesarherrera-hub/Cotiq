@@ -1,0 +1,74 @@
+.cotiq-workbench { --ink:#193d2c; --muted:#52665e; --edge:#c7d8cd; display:grid; gap:22px; align-items:start; color:var(--ink); }
+.cotiq-composer { min-width:0; padding:6px 0; }
+.cotiq-composer-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; }
+.cotiq-composer-heading p { color:#52665e; font-size:11px; margin-bottom:5px; }
+.cotiq-composer-heading h2 { font-size:21px; line-height:1.25; letter-spacing:-.035em; font-weight:700; }
+.cotiq-voice-access { display:flex; align-items:center; gap:7px; min-height:44px; padding:8px 10px; border:1px solid #708879; border-radius:10px; color:#175638; font-size:12px; background:#fff; cursor:pointer; flex-shrink:0; }
+.cotiq-service-label { display:block; font-size:12px; font-weight:600; margin-bottom:8px; }
+.cotiq-service-select { display:block; width:100%; min-width:0; min-height:52px; padding:12px; font-size:15px; font-weight:600; border:1px solid #708879; border-radius:11px; color:#193d2c; background:#fff; }
+.cotiq-measurement { margin-top:20px; padding:18px; border-radius:14px; background:#e5eee8; }
+.cotiq-measurement>label { display:block; color:#405349; font-size:12px; font-weight:500; }
+.cotiq-measurement-control { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; }
+.cotiq-measurement-control>button { flex-shrink:0; width:44px; height:44px; border:1px solid #708879; background:#fff; border-radius:50%; color:#175638; font-size:20px; cursor:pointer; }
+.cotiq-measurement-control>div { display:flex; justify-content:center; align-items:baseline; min-width:0; gap:6px; }
+.cotiq-measurement-control input { width:100%; min-width:0; max-width:180px; background:transparent; border:0; border-bottom:1px solid #708879; border-radius:0; padding:3px 0; text-align:center; color:#193d2c; font-size:38px; line-height:1.2; font-weight:600; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+.cotiq-measurement-control>div>span { font-size:17px; color:#52665e; }
+.cotiq-rate-confirmation { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:16px 0; border-bottom:1px solid #c7d8cd; }
+.cotiq-rate-confirmation>div { display:flex; align-items:center; gap:9px; flex:1; }
+.cotiq-rate-confirmation strong { font-size:17px; font-variant-numeric:tabular-nums; }
+.cotiq-rate-confirmation strong small { display:inline; font-size:12px; font-weight:400; }
+.cotiq-rate-confirmation small { display:block; font-size:10px; color:#52665e; margin-top:3px; }
+.cotiq-rate-confirmation>p { width:100%; font-size:12px; color:#405349; }
+.cotiq-rate-confirmation button { min-height:44px; font-size:11px; color:#175638; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.cotiq-composer-help { color:#52665e; font-size:13px; line-height:1.6; margin:14px 0; }
+.cotiq-context-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:24px 0 10px; }
+.cotiq-context-heading h3 { font-size:13px; font-weight:650; }
+.cotiq-context-heading>span { font-size:10px; color:#52665e; }
+.cotiq-context-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.cotiq-context-actions>button { display:flex; align-items:center; gap:9px; min-height:48px; padding:10px; color:#175638; background:transparent; border:1px solid #c7d8cd; border-radius:10px; font-size:12px; text-align:left; cursor:pointer; min-width:0; }
+.cotiq-context-actions>button>span:not(.cotiq-action-dot) { min-width:0; overflow-wrap:anywhere; }
+.cotiq-context-actions svg { flex-shrink:0; }.cotiq-context-actions b { margin-left:auto; font-size:11px; }
+.cotiq-action-dot { width:6px; height:6px; background:#087348; border-radius:50%; flex-shrink:0; }
+.cotiq-composer-options { display:flex; flex-wrap:wrap; column-gap:20px; margin-top:12px; }
+.cotiq-composer-options button { display:flex; align-items:center; gap:7px; min-height:44px; color:#405349; font-size:11px; cursor:pointer; }
+.cotiq-photo-strip { display:flex; gap:10px; overflow:auto; padding:14px 3px 5px; }
+.cotiq-photo-strip>div { position:relative; flex-shrink:0; }.cotiq-photo-strip img { object-fit:cover; border-radius:9px; border:1px solid #708879; }
+.cotiq-photo-strip button { position:absolute; top:0; right:0; width:44px; height:44px; display:grid; place-items:center; border:1px solid #708879; border-radius:9px; background:#fff; color:#193d2c; cursor:pointer; }
+.cotiq-file-input { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+.cotiq-live-preview { min-width:0; background:#fff; border:1px solid #c7d8cd; border-top:3px solid #175638; border-radius:3px 3px 14px 14px; padding:20px; box-shadow:0 6px 24px rgb(25 61 44 / 5%); }
+.cotiq-document-top { display:flex; justify-content:space-between; align-items:center; gap:10px; color:#52665e; font-size:10px; margin-bottom:24px; }
+.cotiq-document-top>span:last-child { color:#175638; background:#edf6f0; padding:4px 8px; border-radius:4px; }
+.cotiq-document-heading>p { font-size:12px; font-weight:600; overflow-wrap:anywhere; }.cotiq-document-heading h2 { font-size:22px; line-height:1.3; font-weight:650; letter-spacing:-.03em; margin-top:4px; }.cotiq-document-heading>span { display:block; font-size:9px; color:#52665e; margin-top:6px; overflow-wrap:anywhere; }
+.cotiq-document-client { display:block; text-align:left; width:100%; min-height:52px; margin:18px 0 8px; padding:12px 0; border-block:1px solid #e0e8e2; cursor:pointer; }
+.cotiq-document-client>span { display:block; font-size:10px; color:#52665e; margin-bottom:4px; }.cotiq-document-client strong { font-size:13px; font-weight:600; }
+.cotiq-document-lines>div { display:flex; justify-content:space-between; align-items:baseline; gap:14px; margin-top:16px; font-size:12px; }.cotiq-document-lines span { min-width:0; overflow-wrap:anywhere; }.cotiq-document-lines small { display:block; color:#52665e; font-size:11px; margin-top:4px; }.cotiq-document-lines>div>strong { flex-shrink:0; font-weight:600; font-variant-numeric:tabular-nums; }
+.cotiq-document-scope { margin-top:20px; }.cotiq-document-scope h3 { font-size:11px; font-weight:600; }.cotiq-document-scope p { color:#52665e; font-size:11px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; margin-top:6px; }
+.cotiq-document-totals { padding-top:16px; margin-top:20px; border-top:1px solid #c7d8cd; }.cotiq-document-totals>div { display:flex; justify-content:space-between; gap:12px; font-size:12px; margin-bottom:10px; }.cotiq-document-totals dd { font-variant-numeric:tabular-nums; flex-shrink:0; }
+.cotiq-document-totals .cotiq-document-total { margin:18px 0; align-items:baseline; font-size:25px; font-weight:650; letter-spacing:-.04em; color:#175638; }.cotiq-document-total dt { font-size:14px; letter-spacing:0; }.cotiq-document-total small { display:block; font-size:9px; font-weight:400; color:#52665e; }
+.cotiq-document-review { display:flex; width:100%; min-height:48px; justify-content:space-between; align-items:center; padding:12px 15px; border-radius:10px; background:#087348; color:#fff; font-size:13px; font-weight:650; cursor:pointer; transition:background-color 120ms; }
+.cotiq-document-footnote { font-size:10px; text-align:center; color:#52665e; margin-top:10px; }.cotiq-document-warning { background:#fff2d6; color:#68420b; font-size:11px; line-height:1.6; border-radius:7px; padding:10px; margin-top:12px; }.cotiq-document-empty { padding:26px 0; color:#52665e; font-size:13px; line-height:1.7; }
+.cotiq-tool-dialog { position:fixed; inset:0; margin:auto!important; width:min(640px,calc(100% - 24px)); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; border:1px solid #c7d8cd; border-radius:18px; padding:22px; color:#193d2c; background:#fff; }
+.cotiq-tool-dialog::backdrop { background:rgb(17 33 24 / 55%); }.cotiq-tool-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; }.cotiq-tool-heading h2 { font-size:19px; font-weight:650; letter-spacing:-.02em; }.cotiq-tool-heading p { color:#52665e; font-size:12px; margin-top:6px; line-height:1.6; }.cotiq-tool-heading>button { display:grid; place-items:center; min-width:44px; min-height:44px; border:1px solid #708879; border-radius:50%; cursor:pointer; }
+.cotiq-tool-footer { display:flex; justify-content:flex-end; margin-top:22px; padding-top:16px; border-top:1px solid #e0e8e2; }.cotiq-tool-footer button { min-height:44px; padding:10px 24px; color:white; background:#087348; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; }
+.cotiq-tool-body>section { padding:0; border:0; background:transparent; }.cotiq-tool-body>section>h3 { font-weight:650; font-size:14px; margin-bottom:16px; }.cotiq-tool-body p { font-size:13px; line-height:1.7; }
+.cotiq-tool-body :where(input:not([type=checkbox]),textarea,select) { min-height:44px; font-size:16px; }.cotiq-tool-body textarea { width:100%; padding:12px; border:1px solid #708879; border-radius:9px; background:#fff; color:#193d2c; }.cotiq-tool-body label { font-size:12px; }
+.cotiq-extra-choice { padding:14px 0; border-bottom:1px solid #e0e8e2; }.cotiq-extra-choice>label:first-child { display:flex; gap:12px; align-items:center; min-height:44px; cursor:pointer; }.cotiq-extra-choice input[type=checkbox],.cotiq-inspection-choice input { width:20px; height:20px; accent-color:#087348; flex-shrink:0; }.cotiq-extra-choice small { display:block; color:#52665e; margin-top:4px; }.cotiq-extra-quantity { display:block; margin-top:12px; }.cotiq-extra-quantity input { width:130px; display:block; padding:10px; margin-top:6px; border:1px solid #708879; border-radius:8px; }
+.cotiq-inspection-choice { display:flex; align-items:center; gap:12px; min-height:56px; border-bottom:1px solid #e0e8e2; padding-block:10px; cursor:pointer; }
+.cotiq-workbench :where(button,select,input):focus-visible,.cotiq-tool-dialog :where(button,select,input,textarea):focus-visible { outline:2px solid #087348; outline-offset:3px; }.cotiq-workbench button,.cotiq-tool-dialog button { touch-action:manipulation; }.cotiq-workbench button:disabled { opacity:.5; cursor:not-allowed; }
+.cotiq-context-actions>button:hover,.cotiq-voice-access:hover,.cotiq-tool-heading>button:hover { background:#e5eee8; border-color:#708879; }.cotiq-document-review:hover,.cotiq-tool-footer button:hover { background:#055c38; }
+.cotiq-editor .cotiq-editor-heading { margin:0 0 24px; }.cotiq-editor-heading .cotiq-editor-tool-button { display:flex; align-items:center; gap:8px; padding:10px 12px; min-height:44px; font-size:12px; color:#405349; border:1px solid #708879; border-radius:9px; background:transparent; cursor:pointer; }
+.cotiq-tool-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }.cotiq-tool-grid>button { display:flex; align-items:center; gap:10px; min-height:64px; padding:12px; border:1px solid #c7d8cd; border-radius:10px; color:#175638; font-size:12px; text-align:left; cursor:pointer; }.cotiq-tool-grid>button:hover { background:#edf6f0; }
+@media(min-width:720px) { .cotiq-workbench { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:26px; }.cotiq-live-preview { padding:22px; }.cotiq-composer-heading { align-items:flex-start; }.cotiq-voice-access span { display:none; } }
+@media(min-width:1050px) { .cotiq-workbench { grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:54px; }.cotiq-composer { padding-top:12px; }.cotiq-live-preview { padding:26px 30px; }.cotiq-composer-heading { margin-bottom:28px; }.cotiq-voice-access span { display:inline; }.cotiq-measurement-control input { font-size:46px; }.cotiq-document-totals .cotiq-document-total { font-size:30px; } }
+@media(max-width:359px) { .cotiq-composer-heading h2 { font-size:18px; }.cotiq-voice-access span { display:none; }.cotiq-context-heading>span { display:none; }.cotiq-live-preview { padding:16px; }.cotiq-document-totals .cotiq-document-total { font-size:22px; }.cotiq-tool-grid { grid-template-columns:1fr; } }
+@media(prefers-reduced-motion:reduce) { .cotiq-workbench * { transition:none!important; } }
+.cotiq-review { border-top:4px solid #175638; }
+.cotiq-review-customer { display:flex; flex-wrap:wrap; gap:6px 16px; padding:12px 0; border-block:1px solid #e0e8e2; color:#193d2c; font-size:12px; margin-bottom:10px; }
+.cotiq-review-customer>span { color:#52665e; }.cotiq-review-project-note { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px 0; font-size:12px; color:#405349; }.cotiq-review-project-note strong { display:block; color:#193d2c; margin-bottom:6px; }
+.cotiq-tool-grid select { display:block; width:100%; border:1px solid #708879; padding:8px; border-radius:8px; background:#fff; color:#193d2c; margin-top:6px; }
+.cotiq-mobile-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:18px; padding:14px 0; border-bottom:1px solid #c7d8cd; }.cotiq-mobile-summary span { display:block; font-size:10px; color:#52665e; }.cotiq-mobile-summary strong { display:block; font-size:23px; color:#175638; font-weight:650; font-variant-numeric:tabular-nums; margin-top:4px; }.cotiq-mobile-summary button { min-height:48px; border-radius:9px; background:#087348; color:#fff; padding:10px 12px; font-size:12px; font-weight:600; cursor:pointer; }
+.cotiq-voice-feedback { padding:12px; border-radius:8px; color:#68420b; background:#fff2d6; font-size:12px; }
+@media(min-width:720px) { .cotiq-mobile-summary { display:none; } }
+.cotiq-context-actions>button,.cotiq-tool-grid>button { border-color:#708879; }
+.cotiq-service-select { font-size:16px; }.cotiq-document-lines>div { font-size:13px; }.cotiq-document-lines small { font-size:12px; }.cotiq-document-scope p { font-size:12px; }.cotiq-document-heading>span { font-size:11px; }.cotiq-rate-confirmation small { font-size:11px; }.cotiq-document-top { font-size:11px; }.cotiq-document-total small { font-size:10px; }
+.cotiq-extra-choice:has(input:checked) { background:#edf6f0; padding-inline:10px; border-radius:9px; }

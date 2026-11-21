@@ -12,6 +12,8 @@ Trabajadores de impermeabilización de azoteas residenciales en Querétaro que c
 
 ## Product Purpose
 
+The current editor presents a live quotation beside service/area controls, with a mobile amount and review action in normal document flow. Client, configured extras, photography and a client-facing note are direct contextual actions. Conditions and inspection are optional focused tasks; manual editing, margin, signatures, receipts and financial adjustments remain under Tools. There are no seven accordion rows or replacement seven tabs. A note is optional `projectNote` metadata in the existing quote, rendered in preview/review/PDF/share without a new storage key or migration.
+
 Current interaction: choose a confirmed service, enter area, review. The editor automatically updates its linked lines, quantities, scope and prices for valid manual changes; no separate Prepare/Apply action is required. Optional details reuse saved conditions. Voice/text interpretation requires acceptance before modifying the document. Initial template setup does not require validity; omitted validity stays undefined and is not printed as an empty promise.
 
 Cotiq mejora el cotizador original: abrir el editor conocido, reutilizar conceptos del catálogo, introducir metros cuadrados y revisar/enviar con las herramientas existentes. No obliga a seguir tres pantallas. La meta de menos de 30 segundos sigue pendiente de medir con trabajadores.
