@@ -15,6 +15,8 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 
 ## Cotiq: preparación y revisiones
 
+- Composición actual autorizada: `refine/cotiq-editor-equilibrado`, base `8b5b484`, recuperación `checkpoint/cotiq-continuo-8b5b484`. Resúmenes compactos con edición contextual; fotos/notas dentro del documento tras adicionales. No cambiar PDF ni cálculos como parte de esta mejora. Informe `EDITOR-COMPOSITION-VALIDATION.md`.
+
 - Editor continuo autorizado en `refine/cotiq-editor-continuo`, base `a81ca2f`, recuperación `checkpoint/cotiq-documento-vivo-a81ca2f`. Clientes, alcance, inspección y adicionales se editan contextualmente sin ventanas comunes. Mantener fuente única de cálculos, PDF y controles comerciales existentes. Informe: `CONTINUOUS-EDITOR-VALIDATION.md`.
 
 - AntiSlop: el usuario eligió DURING para el desarrollo y diseño de Cotiq. Esta instrucción de proyecto conserva esa elección para futuras sesiones; aplicar el núcleo y las skills pertinentes antes de trabajar.

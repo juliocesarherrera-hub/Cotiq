@@ -13,8 +13,9 @@ export default function QuoteExtrasInline({ template, selections, calculation, o
     if(focusAdded.current){rowRefs.current.get(focusAdded.current)?.querySelector('input,button')?.focus();focusAdded.current=null;}
     else if(focusSelect.current){select.current?.focus();focusSelect.current=false;}
   },[selections]);
-  return <section className="cotiq-extras-inline" aria-labelledby="inline-extras-title">
-    <header><h3 id="inline-extras-title">Trabajos adicionales</h3><span>Opcionales</span></header>
+  if (!configured.length && !Object.keys(selections).length) return null;
+  return <section className="cotiq-extras-inline" aria-label="Trabajos adicionales">
+    {Object.keys(selections).length > 0 && <header><h3 id="inline-extras-title">Trabajos adicionales</h3></header>}
     {Object.keys(selections).map(id => {
       const extra = configured.find(e => e.id === id);
       if (!extra) return <p key={id} role="alert">Revisa el adicional que ya no está configurado.</p>;
@@ -24,6 +25,6 @@ export default function QuoteExtrasInline({ template, selections, calculation, o
         <strong className="cotiq-extra-line-amount">{line ? money(line.amountCents) : 'Pendiente'}</strong><button type="button" aria-label={`Quitar adicional ${extra.name}`} onClick={() => { focusSelect.current=true;const next={...selections};delete next[id];onChange(next); }}><X size={16} aria-hidden="true" /></button>
       </div>;
     })}
-    {available.length > 0 ? <label className="cotiq-add-extra"><Plus size={16} aria-hidden="true" /><select ref={select} aria-label="Agregar trabajo adicional" value="" onChange={e => { if (!e.target.value) return; const extra=available.find(item=>item.id===e.target.value);focusAdded.current=extra.id;onChange({...selections,[extra.id]:['m²','fijo'].includes(extra.unit)?'1':''}); }}><option value="">Agregar trabajo</option>{available.map(extra=><option key={extra.id} value={extra.id}>{extra.name} · {money(scaledDecimal(extra.price))} / {extra.unit}</option>)}</select></label> : <p>{configured.length ? 'Todos los adicionales configurados están en el documento.' : 'Sin adicionales configurados para este servicio.'}</p>}
+    {available.length > 0 ? <label className="cotiq-add-extra"><Plus size={16} aria-hidden="true" /><select ref={select} aria-label="Agregar trabajo adicional" value="" onChange={e => { if (!e.target.value) return; const extra=available.find(item=>item.id===e.target.value);focusAdded.current=extra.id;onChange({...selections,[extra.id]:['m²','fijo'].includes(extra.unit)?'1':''}); }}><option value="">Agregar trabajo adicional</option>{available.map(extra=><option key={extra.id} value={extra.id}>{extra.name} · {money(scaledDecimal(extra.price))} / {extra.unit}</option>)}</select></label> : <span ref={select} tabIndex={-1} className="cotiq-extras-status">{configured.length ? 'Adicionales configurados incorporados' : ''}</span>}
   </section>;
 }

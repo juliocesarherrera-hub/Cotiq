@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Mic, ShieldCheck, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Mic, ShieldCheck } from 'lucide-react';
 import { applyWaterproofTemplate, calculateWaterproof, configuredTemplates, templateDraft, WATERPROOF_PRESETS } from './waterproofing.js';
 import { decimal, money, scaledDecimal } from './roof-model.js';
 import WaterproofTemplateForm from './WaterproofTemplateForm.jsx';
@@ -7,6 +7,7 @@ import QuoteClientFields from './QuoteClientFields.jsx';
 import QuoteExtrasInline from './QuoteExtrasInline.jsx';
 import QuoteJobContext from './QuoteJobContext.jsx';
 import QuoteLivePreview from './QuoteLivePreview.jsx';
+import QuoteAttachments from './QuoteAttachments.jsx';
 import { quoteTotals } from './quote-totals.js';
 
 const signature = (template, area, extras, reasons) => JSON.stringify([template?.id, template?.confirmedAt, String(area), extras, reasons]);
@@ -19,7 +20,6 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, generalT
   const [chosenTemplate, setChosenTemplate] = useState(() => quote.waterproof ? structuredClone(quote.waterproof.template) : null);
   const [editing, setEditing] = useState(null);
   const [clientSearching, setClientSearching] = useState(false);
-  const photoInput = useRef(null);
   const templates = configuredTemplates(catalog);
   const template = chosenTemplate;
   const latest = templates.find(t => t.id === selected);
@@ -67,9 +67,9 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, generalT
   const totals = quoteTotals(quote);
   const mobileTotal = !pending && !totals.invalid && (calculated || (!quote.residentialDraft && quote.items?.some(i => i.description || Number(i.unitPrice) > 0)));
 
-  return <section className="cotiq-workbench" aria-label="Preparar cotización">
+  return <section className="cotiq-workbench cotiq-workbench--compact" aria-label="Preparar cotización">
     <div className="cotiq-composer">
-      <div className="cotiq-composer-heading"><div><p>Azoteas residenciales · Querétaro</p><h2>Tu próxima cotización.</h2></div><button type="button" aria-label="Texto o voz" className="cotiq-voice-access" onClick={() => onTool('voice')}><Mic size={18} aria-hidden="true" /><span>Texto o voz</span></button></div>
+      <div className="cotiq-composer-heading"><h2>Servicio y superficie</h2><button type="button" aria-label="Texto o voz" className="cotiq-voice-access" onClick={() => onTool('voice')}><Mic size={18} aria-hidden="true" /><span>Texto o voz</span></button></div>
       {request && <div className="cotiq-voice-review" role="status"><strong>Revisa la interpretación</strong><p>{interpreted?.name || 'Servicio no disponible'} · {request.area} m²{interpreted ? ` · ${money(scaledDecimal(interpreted.price))} / m²` : ''}</p><div><button type="button" disabled={!interpreted} onClick={() => { if (selectTemplate(interpreted, request.area)) onVoiceHandled(null); }}>Usar interpretación</button><button type="button" onClick={() => onVoiceHandled(null)}>Descartar</button></div></div>}
       <label className="cotiq-service-label" htmlFor="waterproof-service">Servicio habitual</label>
       <select className="cotiq-service-select" id="waterproof-service" name="waterproofService" value={selected} onChange={choose}>
@@ -84,11 +84,10 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, generalT
       <div className="cotiq-mobile-summary"><div><span>Importe actual · MXN</span><strong aria-live="polite">{mobileTotal ? money(Math.round(totals.totalVal * 100)) : 'Sin calcular'}</strong></div><button type="button" onClick={onReview}>Revisar cotización</button></div>
       <QuoteClientFields quote={quote} clients={clients || []} onChange={onApply} onSelect={onSelectClient} onSave={onSaveClient} searching={clientSearching} onSearchingChange={setClientSearching} />
       <QuoteJobContext quote={quote} onChange={onApply} reasons={reasons} onReasons={changeReasons} onConditions={()=>onTool('conditions')} />
-      <div className="cotiq-photo-inline-heading"><h3>Fotografías del trabajo</h3><button type="button" className="cotiq-inline-secondary" onClick={() => photoInput.current?.click()}><Camera size={18} aria-hidden="true" />Fotografía</button></div>
-      <input ref={photoInput} type="file" accept="image/*" multiple onChange={event=>{onPhotoUpload(event);event.currentTarget.value='';}} className="cotiq-file-input" tabIndex={-1} aria-label="Adjuntar fotografías del trabajo" />
-      {quote.photos?.length > 0 && <div className="cotiq-photo-strip" aria-label="Fotografías adjuntas">{quote.photos.map((photo, index) => <div key={index}><img src={photo} width="96" height="80" alt={`Evidencia ${index + 1}`} /><button type="button" aria-label={`Quitar fotografía ${index + 1}`} onClick={() => onApply(current => ({ ...current, photos: current.photos.filter((_, i) => i !== index) }))}><X size={14} aria-hidden="true" /></button></div>)}</div>}
     </div>
-    <QuoteLivePreview quote={quote} totals={totals} companyName={companyName} pending={pending} onReview={onReview} onClient={() => setClientSearching(true)} extrasEditor={template ? <QuoteExtrasInline template={template} selections={extras} calculation={calculated} onChange={changeExtras} /> : null} />
+    <QuoteLivePreview quote={quote} totals={totals} companyName={companyName} pending={pending} onReview={onReview} onClient={() => setClientSearching(true)}
+      extrasEditor={template ? <QuoteExtrasInline template={template} selections={extras} calculation={calculated} onChange={changeExtras} /> : null}
+      attachments={<QuoteAttachments quote={quote} onChange={onApply} onPhotoUpload={onPhotoUpload} />} />
     {editing && <WaterproofTemplateForm initial={editing} onClose={() => setEditing(null)} onSave={(t, previous) => { onSaveTemplate(t, previous); setEditing(null); selectTemplate(t); }} />}
   </section>;
 }

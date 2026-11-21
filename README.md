@@ -27,6 +27,8 @@ No uses la configuración remota de `.env` para probar el backend: el arranque o
 
 ### Editor visual actual
 
+Último refinamiento local: `refine/cotiq-editor-equilibrado`, base `8b5b484`, recuperación `checkpoint/cotiq-continuo-8b5b484`. Cliente seleccionado y estado de azotea se resumen en filas compactas con edición directa. Fotografía y nota están dentro del documento, después de los adicionales. Las condiciones comerciales y herramientas avanzadas conservan su panel existente. [Comparación, medidas y capturas](EDITOR-COMPOSITION-VALIDATION.md).
+
 Entrega actual: rama `refine/cotiq-editor-continuo`, referencia `a81ca2f`, recuperación `checkpoint/cotiq-documento-vivo-a81ca2f`. Abre el editor, selecciona un servicio confirmado e introduce m². Busca clientes directamente, edita el alcance visible y marca condiciones pendientes sin abrir ventanas. Agrega adicionales en el documento y fotografías junto al editor. Revisa antes de guardar o exportar. Herramientas conserva las funciones avanzadas.
 
 Para abrirlo desde VS Code: `code .`; con el entorno local ya preparado, `npm run dev` y abre `http://127.0.0.1:5173/` (o conserva tu alias habitual para acceder a los mismos datos locales). No ejecutes un segundo servidor si ya está activo. Resultados, límites y capturas: [CONTINUOUS-EDITOR-VALIDATION.md](CONTINUOUS-EDITOR-VALIDATION.md). Las descripciones de ramas anteriores que siguen son históricas.
