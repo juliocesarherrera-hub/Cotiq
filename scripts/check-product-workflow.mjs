@@ -10,7 +10,7 @@ try{for(const width of [320,390,768,1440]){
  const button=name=>page.getByRole('button',{name,exact:true}),field=name=>page.getByLabel(name,{exact:true});
  await page.goto('http://127.0.0.1:5173/');await page.getByRole('heading',{name:'Cotizaciones',exact:true}).waitFor();
  await button('Nueva Cotización').click();const auth=page.getByRole('dialog',{name:'Inicia sesión para cotizar',exact:true});await auth.waitFor();await page.keyboard.press('Escape');await auth.waitFor({state:'hidden'});
- const work={id:'COT-FLUJO-PRUEBA',folio:'COT-2026-0010',date:'21 nov 2026',type:'Cotización',status:'Borrador',residentialDraft:true,clientName:'',items:[],photos:[],discount:'0',advancePercent:'',includeIVA:false};
+ const work={id:'COT-FLUJO-PRUEBA',issuerSnapshot:structuredClone(company),folio:'COT-2026-0010',date:'21 nov 2026',type:'Cotización',status:'Borrador',residentialDraft:true,clientName:'',items:[],photos:[],discount:'0',advancePercent:'',includeIVA:false};
  await page.evaluate(({company,client,historical,work})=>{for(const[key,value]of Object.entries({company,catalog:[],clients:[client],quotes:[work,historical]}))localStorage.setItem(`cotiq_${key}`,JSON.stringify(value));},{company,client,historical,work});await page.reload();
  const card=()=>page.locator('main div.rounded-2xl').filter({has:page.getByText(work.id,{exact:true})}).last();await card().getByRole('button',{name:'Editar',exact:true}).click();
  let setupActions=0,quoteActions=0;const action=async(fn,setup=false)=>{if(setup)setupActions++;else quoteActions++;return await fn();};
@@ -33,7 +33,7 @@ try{for(const width of [320,390,768,1440]){
  await action(()=>button('Revisar cotización').last().click());const review=page.getByRole('dialog',{name:'Revisar cotización',exact:true});await review.waitFor();
  const preparedMs=performance.now()-begin;
  await review.getByRole('button',{name:'Guardar',exact:true}).click();await review.getByText('Documento guardado en este dispositivo.',{exact:true}).waitFor();
- await review.getByText('Datos de emisión y contacto',{exact:true}).click();await field('Folio comercial').fill('COT-2026-0011');assert.equal(await review.getByText('Documento guardado en este dispositivo.',{exact:true}).count(),0);
+ await review.getByRole('button',{name:'Editar datos particulares',exact:true}).click();await field('Folio comercial').fill('COT-2026-0011');assert.equal(await review.getByText('Documento guardado en este dispositivo.',{exact:true}).count(),0);
  await field('Folio comercial').fill('COT-2026-0010');await review.getByRole('button',{name:'Guardar',exact:true}).click();await review.getByRole('status').waitFor();
  await review.getByRole('button',{name:'Ver PDF',exact:true}).click();await page.locator('#pdf-content').waitFor();assert.ok((await page.locator('#pdf-content').innerText()).includes('ESTIMACIÓN PRELIMINAR'));
  const event=page.waitForEvent('download');await button('Guardar PDF').click();await(await event).saveAs(`test-results/product-workflow-${width}.pdf`);

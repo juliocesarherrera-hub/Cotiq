@@ -1,7 +1,17 @@
 import { quoteTotals } from './quote-totals.js';
 import { waterproofIssue } from './waterproofing.js';
 
-export const documentIssuer = (quote, company) => quote.issuerSnapshot || company || {};
+export const documentIssuer = quote => quote.issuerSnapshot || {};
+
+export function prepareNewCommercialData(quote, company, quotes = []) {
+  if (quotes.some(saved => saved.id === quote.id)) return quote;
+  return {
+    ...quote,
+    issuerSnapshot: quote.issuerSnapshot ?? structuredClone(company || {}),
+    folio: quote.folio ?? nextDocumentFolio(quotes),
+    date: quote.date ?? new Date().toLocaleDateString('es-MX', {year:'numeric',month:'short',day:'numeric'})
+  };
+}
 export const documentFolio = quote => String(quote.folio || (String(quote.id || '').length <= 24 ? quote.id : '') || '').trim();
 const normalized = value => String(value || '').trim().toLocaleUpperCase('es-MX');
 const placeholder = value => /^(nombre de tu empresa|cliente no especificado|cliente sin nombre|en sitio)$/i.test(String(value || '').trim());

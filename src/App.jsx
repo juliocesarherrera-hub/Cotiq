@@ -2,7 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import CommercialQuoteDocument from './CommercialQuoteDocument.jsx';
 import ModalSurface from './ModalSurface.jsx';
 import { downloadCommercialPdf } from './commercial-pdf.js';
-import { documentReadiness, documentIssuer, documentFolio, nextDocumentFolio } from './commercial-document.js';
+import { documentReadiness, documentIssuer, documentFolio, nextDocumentFolio, prepareNewCommercialData } from './commercial-document.js';
 import { LEGAL_TERMS_VERSION } from '../legal-config.js';
 import { 
   FileText, 
@@ -1583,18 +1583,18 @@ Texto del usuario: "${smartPromptText}"`;
               onSaveClient={handleSaveQuoteClient}
               quote={activeQuote}
               generalTerms={company.defaultTerms}
-              companyName={company.name}
+              companyName={documentIssuer(activeQuote).name}
               company={company}
               quotes={quotes}
               tool={editorTool}
               onTool={tool => { if (tool === 'voice') setVoiceFeedback(''); setEditorTool(tool); }}
               onPhotoUpload={handlePhotoUpload}
-              onApply={setActiveQuote}
+              onApply={next => setActiveQuote(current => prepareNewCommercialData(typeof next === 'function' ? next(current) : next, company, quotes))}
               onSaveTemplate={handleSaveTemplate}
               onPendingChange={setWaterproofPending}
               voiceRequest={waterproofVoiceRequest}
               onVoiceHandled={setWaterproofVoiceRequest}
-              onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setReviewOpen(true); }}
+              onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setActiveQuote(current => prepareNewCommercialData(current, company, quotes)); setReviewOpen(true); }}
             />
             {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={quotes} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); } }} onShare={handleWhatsApp} />}
             {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
@@ -1763,17 +1763,7 @@ Texto del usuario: "${smartPromptText}"`;
                 </label>
               </div>
 
-              <div>
-                <label className="text-slate-400 block mb-1 text-xs font-medium">Alcance Incluido del Trabajo</label>
-                <textarea 
-                  rows={2}
-                  aria-label="Alcance del documento"
-                  placeholder="Ej. Suministro, traslado, instalación y pruebas operativas..."
-                  value={activeQuote.scope}
-                  onChange={(e) => setActiveQuote({ ...activeQuote, scope: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
-                />
-              </div>
+              <p>El trabajo incluido se modifica en «Alcance del servicio», dentro del editor. Estos ajustes corresponden únicamente a esta cotización.</p>
 
               <div>
                 <label className="text-rose-400 block mb-1 text-xs font-semibold flex items-center gap-1">

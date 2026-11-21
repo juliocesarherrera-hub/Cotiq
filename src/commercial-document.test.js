@@ -1,8 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {documentReadiness,documentFolio,nextDocumentFolio,commercialSummaryRows} from './commercial-document.js';
+import {documentReadiness,documentFolio,nextDocumentFolio,commercialSummaryRows,prepareNewCommercialData,documentIssuer} from './commercial-document.js';
 const company={name:'Negocio sintético',phone:'4420000000'};
-const quote={id:'internal',folio:'COT-2026-0001',date:'20 nov 2026',validityDays:'10',clientName:'Cliente sintético',items:[{description:'Servicio',quantity:60,unitPrice:100}]};
+const quote={id:'internal',issuerSnapshot:company,folio:'COT-2026-0001',date:'20 nov 2026',validityDays:'10',clientName:'Cliente sintético',items:[{description:'Servicio',quantity:60,unitPrice:100}]};
+
+test('new commercial data copies company without replacing document edits or historical omissions',()=>{
+ const draft={id:'new',clientName:'Cliente elegido',validityDays:'12',scope:'Alcance particular'};
+ const prepared=prepareNewCommercialData(draft,company,[quote]);
+ assert.deepEqual(prepared.issuerSnapshot,company);assert.notEqual(prepared.issuerSnapshot,company);
+ assert.equal(prepared.folio,'COT-'+new Date().getFullYear()+'-0002');
+ const changed={...company,name:'Otro negocio'};
+ assert.deepEqual(prepareNewCommercialData(prepared,changed,[quote]),prepared);
+ const legacy={...draft,id:'legacy'};assert.equal(prepareNewCommercialData(legacy,company,[legacy]),legacy);
+ assert.deepEqual(documentIssuer(legacy,changed),{});
+ assert.equal(prepared.clientName,draft.clientName);assert.equal(prepared.validityDays,'12');assert.equal(prepared.scope,draft.scope);
+});
 test('commercial readiness identifies omissions without changing the draft',()=>{const q={...quote,clientName:'',validityDays:''};const before=structuredClone(q);assert.equal(documentReadiness(q,company).ready,false);assert.deepEqual(q,before);assert.equal(documentReadiness(quote,company,[quote]).ready,true);});
 test('placeholder data, duplicate folios and invalid lines cannot be issued as complete',()=>{assert.equal(documentReadiness({...quote,clientName:'Cliente no especificado'},company).ready,false);assert.equal(documentReadiness(quote,company,[{...quote,id:'other'}]).ready,false);assert.equal(documentReadiness({...quote,items:[{description:'',quantity:0,unitPrice:NaN}]},company).ready,false);});
 test('commercial folios remain distinct and internal UUIDs are not printed as headings',()=>{assert.equal(nextDocumentFolio([quote],2026),'COT-2026-0002');assert.equal(documentFolio({id:'COT-12345678-1234-1234-1234-123456789abc'}),'');assert.equal(documentFolio({id:'COT-0001'}),'COT-0001');});
