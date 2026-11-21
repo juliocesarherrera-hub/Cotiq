@@ -1025,15 +1025,15 @@ Texto del usuario: "${smartPromptText}"`;
   };
 
   const handleSelectClient = (c) => {
-    setActiveQuote({
-      ...activeQuote,
+    setActiveQuote(current=>({
+      ...current,
       clientName: c?.name || '',
       clientContact: c?.contact || '',
       clientPhone: c?.phone || '',
       clientEmail: c?.email || '',
       clientRfc: c?.rfc || '',
       projectLocation: c?.location || ''
-    });
+    }));
     notify(`Cliente ${c?.name || 'Cargado'} seleccionado`);
   };
 
