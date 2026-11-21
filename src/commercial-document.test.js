@@ -14,6 +14,7 @@ test('new commercial data copies company without replacing document edits or his
  const legacy={...draft,id:'legacy'};assert.equal(prepareNewCommercialData(legacy,company,[legacy]),legacy);
  assert.deepEqual(documentIssuer(legacy,changed),{});
  assert.equal(prepared.clientName,draft.clientName);assert.equal(prepared.validityDays,'12');assert.equal(prepared.scope,draft.scope);
+ assert.equal(prepareNewCommercialData({...draft,validityDays:''},company,[quote]).validityDays,'');
 });
 test('commercial readiness identifies omissions without changing the draft',()=>{const q={...quote,clientName:'',validityDays:''};const before=structuredClone(q);assert.equal(documentReadiness(q,company).ready,false);assert.deepEqual(q,before);assert.equal(documentReadiness(quote,company,[quote]).ready,true);});
 test('placeholder data, duplicate folios and invalid lines cannot be issued as complete',()=>{assert.equal(documentReadiness({...quote,clientName:'Cliente no especificado'},company).ready,false);assert.equal(documentReadiness(quote,company,[{...quote,id:'other'}]).ready,false);assert.equal(documentReadiness({...quote,items:[{description:'',quantity:0,unitPrice:NaN}]},company).ready,false);});

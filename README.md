@@ -1,5 +1,7 @@
 # Cotiq
 
+Corrección local del cierre: `fix/cotiq-cierre-cotizacion`, base `a43e45a`. [Capturas y validación de folio, vigencia, casillas y acceso a firma](REVIEW-FINISH-VALIDATION.md).
+
 Revisión y aceptación local: `refine/cotiq-aceptacion-cliente`, base `cab05f0`. Consulta [pruebas, capturas, PDF y límites de la aceptación](ACCEPTANCE-VALIDATION.md).
 
 Perfeccionamiento local actual: `polish/cotiq-producto-documentos`. Consulta [sistema de diseño](COTIQ-DESIGN-SYSTEM.md) y [pruebas, capturas y PDF de ejemplo](PRODUCT-QUALITY-VALIDATION.md). Si el entorno ya está preparado, comprueba `npm run check:local` y ejecuta `npm run dev`; no necesitas repetir la preparación ni iniciar otra instancia si ya está activa.

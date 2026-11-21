@@ -84,7 +84,7 @@
 .cotiq-editor-tool-actions { display:flex; flex-wrap:wrap; gap:8px; padding-block:8px; }
 .cotiq-quick-client-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-block:12px; }
 .cotiq-client-section label,.cotiq-review label { display:block; font-size:12px; font-weight:600; }
-.cotiq-client-section input,.cotiq-client-section select,.cotiq-review input { display:block; width:100%; min-height:44px; padding:10px; border:1px solid #708879; border-radius:8px; color:#1b2b22; background:#fff; font-size:14px; margin-top:6px; }
+.cotiq-client-section input,.cotiq-client-section select,.cotiq-review input:not([type=checkbox]) { display:block; width:100%; min-height:44px; padding:10px; border:1px solid #708879; border-radius:8px; color:#1b2b22; background:#fff; font-size:14px; margin-top:6px; }
 .cotiq-client-section details>summary,.cotiq-review summary { min-height:44px; padding-block:12px; cursor:pointer; color:#175638; font-size:12px; font-weight:600; }
 .cotiq-ai-status { color:#405349; font-size:12px; line-height:1.6; }
 .cotiq-editor .cotiq-express { border:0; padding:0; }
