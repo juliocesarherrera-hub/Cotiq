@@ -12,7 +12,7 @@ Trabajadores de impermeabilización de azoteas residenciales en Querétaro que c
 
 ## Product Purpose
 
-Cotiq permite seleccionar un servicio configurado, introducir metros cuadrados, revisar y compartir una cotización. La meta de uso es menos de 30 segundos después de configurar tarifas; está pendiente medirla con trabajadores.
+Cotiq mejora el cotizador original: abrir el editor conocido, reutilizar conceptos del catálogo, introducir metros cuadrados y revisar/enviar con las herramientas existentes. No obliga a seguir tres pantallas. La meta de menos de 30 segundos sigue pendiente de medir con trabajadores.
 
 ## Positioning
 
@@ -30,17 +30,17 @@ Los usuarios preparan cotizaciones en pesos mexicanos, con RFC e IVA, selecciona
 - Usar el dictado o texto para generar partidas de cotización.
 - Manejar precios en MXN, RFC e IVA del 16 %.
 - Cotiq es un cotizador; no debe presentarse como sistema de facturación electrónica.
-- El flujo principal especializado convive con el editor anterior en `?classic=1`; no reemplaza ni migra sus documentos.
-- En la primera versión, el flujo especializado guarda en `cotiq_roof_v1`. No modifica claves históricas ni asigna propietarios.
+- El cotizador original vuelve a ser la experiencia principal, conservando sus cinco secciones y el editor completo. `?classic=1` abre la misma aplicación.
+- El trabajo especializado anterior permanece en Git y sus documentos `cotiq_roof_v1` se consultan sin escritura ni migración desde la lista original.
 - Exportar PDF y compartir son operaciones locales; no crean un portal público ni garantizan la entrega por WhatsApp.
-- Los servicios deben tener tarifas, impuestos, vigencia, inclusiones y condiciones confirmadas; no se incorporan precios ni garantías comerciales de ejemplo.
+- Las bases acrílica y prefabricada solo preparan nombre y unidad; el negocio introduce la tarifa mediante el catálogo existente. La primera recuperación no añade condiciones técnicas ni garantías por servicio. Los campos actuales del documento y las condiciones de Mi Empresa siguen disponibles.
 - Los trabajos con condiciones desconocidas se identifican como estimaciones preliminares que requieren inspección.
-- Las cuentas, licencias y pagos anteriores siguen disponibles exclusivamente en el editor anterior. La primera versión especializada es un flujo local sin integración de créditos, sincronización ni nuevas cuentas.
+- Se conservan los controles de sesión, licencia, créditos y pagos originales. No se agrega una ruta gratuita paralela ni se modifican las reglas del backend.
 - Respaldo JSON de claves `cotiq_` y `pf_`, huella SHA-256 y comparación de valores exactos. Verificar no restaura ni sobrescribe. El respaldo contiene información privada del negocio.
 
 ## Funciones anteriores conservadas
 
-El editor anterior conserva clientes, catálogo generalista, voz, fotografías, importación con Gemini, firmas, anticipos, PDF, autenticación, licencias y pagos. Sus datos se mantienen en su almacenamiento original. Estas funciones no se rediseñan en esta etapa.
+El editor principal conserva clientes, catálogo, voz, fotografías, importación con Gemini, firmas, anticipos, PDF, autenticación, licencias y pagos. Sus datos se mantienen en las mismas claves. La aplicación de una superficie agrega una partida con valores propios y una marca opcional `surfacePriced` para mantener el redondeo comprobado; las partidas históricas conservan su aritmética. No cambia el mecanismo de persistencia ni se transforma ningún documento al leerlo.
 
 ## Brand Commitments
 

@@ -12,6 +12,12 @@ const roundedProduct = (a, b, denominator) => {
   return Number(value);
 };
 
+export function calculateAreaLine(name, price, areaInput) {
+  const quantity = decimal(areaInput, 'Superficie', { positive: true, max: 100000 });
+  const rateCents = scaledDecimal(price, 'Tarifa por m²', { positive: true });
+  return { name, unit: 'm²', quantity, rateCents, amountCents: roundedProduct(rateCents, scaledDecimal(areaInput, 'Superficie'), 100) };
+}
+
 export function decimal(value, label, { positive = false, max = 1000000 } = {}) {
   const text = String(value ?? '').trim();
   if (!/^\d+(?:[.,]\d{1,2})?$/.test(text)) throw new Error(`${label}: escribe un número válido con hasta dos decimales.`);
@@ -48,8 +54,7 @@ export function calculate(service, areaInput, selections = {}) {
   validateService(service);
   const area = decimal(areaInput, 'Superficie', { positive: true, max: 100000 });
   const areaHundredths = scaledDecimal(areaInput, 'Superficie');
-  const rateCents = scaledDecimal(service.price, 'Tarifa');
-  const lines = [{ name: service.name, unit: 'm²', quantity: area, rateCents, amountCents: roundedProduct(rateCents, areaHundredths, 100) }];
+  const lines = [calculateAreaLine(service.name, service.price, areaInput)];
   for (const extra of service.extras) {
     if (!Object.hasOwn(selections, extra.id)) continue;
     const quantity = extra.unit === 'm²' ? area : decimal(selections[extra.id], extra.name, { positive: true, max: 100000 });

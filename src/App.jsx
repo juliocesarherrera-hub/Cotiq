@@ -40,6 +40,10 @@ import {
 } from 'lucide-react';
 import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } from './catalog-import.js';
 import { parseSmartQuoteDraft } from './quote-ai-draft-parser.js';
+import SurfaceQuotePanel from './SurfaceQuotePanel.jsx';
+import { appendSurfaceItem, quoteLineAmount } from './surface-quote.js';
+import './surface-quote.css';
+import PreservedRoofDocuments from './PreservedRoofDocuments.jsx';
 
 // OpenRouter elige un modelo gratuito disponible; así se evita depender de IDs retirados.
 const AI_MODELS = [
@@ -141,6 +145,7 @@ export default function App() {
 
   const [showClientModal, setShowClientModal] = useState(false);
   const [showCatalogModal, setShowCatalogModal] = useState(false);
+  const [catalogReturnToEditor, setCatalogReturnToEditor] = useState(false);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [signatureTarget, setSignatureTarget] = useState('client');
 
@@ -1132,7 +1137,7 @@ Texto del usuario: "${smartPromptText}"`;
   };
 
   // Cálculos Financieros
-  const grossSubtotal = (activeQuote.items || []).reduce((acc, i) => acc + (Number(i?.quantity || 0) * Number(i?.unitPrice || 0)), 0);
+  const grossSubtotal = (activeQuote.items || []).reduce((acc, i) => acc + quoteLineAmount(i), 0);
   const discountVal = (grossSubtotal * (Number(activeQuote.discount) || 0)) / 100;
   const netSubtotal = grossSubtotal - discountVal;
   const ivaVal = activeQuote.includeIVA ? netSubtotal * 0.16 : 0;
@@ -1145,14 +1150,14 @@ Texto del usuario: "${smartPromptText}"`;
   const marginPercent = netSubtotal > 0 ? ((netProfit / netSubtotal) * 100).toFixed(1) : '0';
 
   const totalCotizadoSum = (quotes || []).reduce((acc, q) => {
-    const sub = (q?.items || []).reduce((s, i) => s + (Number(i?.quantity||0) * Number(i?.unitPrice||0)), 0);
+    const sub = (q?.items || []).reduce((s, i) => s + quoteLineAmount(i), 0);
     const disc = (sub * (Number(q?.discount) || 0)) / 100;
     const net = sub - disc;
     return acc + net + (q?.includeIVA ? net * 0.16 : 0);
   }, 0);
 
   const totalAprobadoSum = (quotes || []).filter(q => q?.status === 'Aprobado').reduce((acc, q) => {
-    const sub = (q?.items || []).reduce((s, i) => s + (Number(i?.quantity||0) * Number(i?.unitPrice||0)), 0);
+    const sub = (q?.items || []).reduce((s, i) => s + quoteLineAmount(i), 0);
     const disc = (sub * (Number(q?.discount) || 0)) / 100;
     const net = sub - disc;
     return acc + net + (q?.includeIVA ? net * 0.16 : 0);
@@ -1160,7 +1165,7 @@ Texto del usuario: "${smartPromptText}"`;
 
   const handleWhatsApp = () => {
     const itemsFormatted = (activeQuote.items || [])
-      .map(i => `• *${i?.description || 'Partida'}*: ${i?.quantity || 1} ${i?.unit || 'Servicio'} x $${Number(i?.unitPrice || 0).toLocaleString('es-MX')} = *$${((i?.quantity||1) * (i?.unitPrice||0)).toLocaleString('es-MX')}*`)
+      .map(i => `• *${i?.description || 'Partida'}*: ${i?.quantity || 1} ${i?.unit || 'Servicio'} x $${Number(i?.unitPrice || 0).toLocaleString('es-MX')} = *$${(i.surfacePriced ? quoteLineAmount(i) : ((i?.quantity||1) * (i?.unitPrice||0))).toLocaleString('es-MX')}*`)
       .join('\n');
 
     const text = `📋 *${(activeQuote.type || 'Cotización').toUpperCase()} NO. ${activeQuote.id}*\n` +
@@ -1354,6 +1359,7 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
+            <PreservedRoofDocuments />
             {(quotes || []).length === 0 ? (
               <div className="cotiq-empty-state grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] overflow-hidden rounded-2xl bg-slate-900/40 border border-slate-800">
                 <section className="cotiq-empty-main flex flex-col justify-center p-7 sm:p-10">
@@ -1405,7 +1411,7 @@ Texto del usuario: "${smartPromptText}"`;
                 {(quotes || [])
                   .filter(q => statusFilter === 'todos' || q?.status === statusFilter)
                   .map((q) => {
-                    const sub = (q?.items || []).reduce((acc, i) => acc + (Number(i?.quantity||0) * Number(i?.unitPrice||0)), 0);
+                    const sub = (q?.items || []).reduce((acc, i) => acc + quoteLineAmount(i), 0);
                     const disc = (sub * (Number(q?.discount) || 0)) / 100;
                     const net = sub - disc;
                     const tot = net + (q?.includeIVA ? net * 0.16 : 0);
@@ -1481,7 +1487,7 @@ Texto del usuario: "${smartPromptText}"`;
 
         {/* ==================== EDITOR DE COTIZACIÓN ==================== */}
         {activeTab === 'quotes' && viewMode === 'editor' && (
-          <div className="space-y-6">
+          <div className="cotiq-editor space-y-6">
             
             <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-4 gap-3">
               <div className="flex items-center gap-3">
@@ -1555,6 +1561,21 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
+            <SurfaceQuotePanel
+              key={activeQuote.id}
+              catalog={catalog || []}
+              quoteItems={activeQuote.items || []}
+              onConfigure={(preset) => {
+                setNewCatalogItem({ ...preset, price: '' });
+                setCatalogReturnToEditor(true);
+                setActiveTab('catalog');
+                setShowCatalogModal(true);
+              }}
+              onApply={(item) => {
+                setActiveQuote(current => appendSurfaceItem(current, item));
+                notify('Partida por superficie agregada. Revisa las condiciones del documento.');
+              }}
+            />
             {/* CALCULADORA PRIVADA DE MARGEN */}
             {showCalculator && (
               <div className="bg-amber-950/20 border border-amber-500/40 p-4 rounded-2xl space-y-3">
@@ -1602,7 +1623,7 @@ Texto del usuario: "${smartPromptText}"`;
             )}
 
             {/* Generador Express por Texto / Dictado Mágico */}
-            <div className="bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
+            <div className="cotiq-express bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-emerald-400" /> Generador Express por Texto o Voz
@@ -1876,10 +1897,11 @@ Texto del usuario: "${smartPromptText}"`;
               )}
 
               {(activeQuote.items || []).map((item) => (
-                <div key={item.id} className="grid grid-cols-12 gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 items-center">
+                <div key={item.id} className="cotiq-item-row grid grid-cols-12 gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 items-center">
                   <div className="col-span-2 sm:col-span-1">
                     <input 
                       type="number"
+                      aria-label={`Cantidad de ${item.description || 'partida'}`}
                       placeholder="1"
                       value={item.quantity}
                       onChange={(e) => setActiveQuote({
@@ -1893,6 +1915,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <div className="col-span-3 sm:col-span-2">
                     <select
                       value={item.unit}
+                      aria-label={`Unidad de ${item.description || 'partida'}`}
                       onChange={(e) => setActiveQuote({
                         ...activeQuote,
                         items: activeQuote.items.map(i => i.id === item.id ? { ...i, unit: e.target.value } : i)
@@ -1914,6 +1937,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <div className="col-span-4 sm:col-span-6">
                     <input 
                       type="text"
+                      aria-label="Descripción de partida"
                       placeholder="Ej. Suministro y montaje de Minisplit 1.5 Ton"
                       value={item.description}
                       onChange={(e) => setActiveQuote({
@@ -1927,6 +1951,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <div className="col-span-2 sm:col-span-2">
                     <input 
                       type="number"
+                      aria-label={`Precio unitario de ${item.description || 'partida'}`}
                       placeholder="$ 0.00"
                       value={item.unitPrice}
                       onChange={(e) => setActiveQuote({
@@ -1940,6 +1965,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <div className="col-span-1 flex justify-center">
                     {(activeQuote.items || []).length > 1 && (
                       <button 
+                        aria-label={`Quitar partida ${item.description || ''}`}
                         onClick={() => setActiveQuote({
                           ...activeQuote,
                           items: activeQuote.items.filter(i => i.id !== item.id)
@@ -2109,7 +2135,7 @@ Texto del usuario: "${smartPromptText}"`;
                         <p className="font-semibold text-slate-200">{item.description}</p>
                         <span className="text-[10px] text-slate-500">{item.quantity} {item.unit} x ${Number(item.unitPrice||0).toLocaleString('es-MX')}</span>
                       </div>
-                      <span className="font-bold text-emerald-400">${((item.quantity||1) * (item.unitPrice||0)).toLocaleString('es-MX')}</span>
+                      <span className="font-bold text-emerald-400">${(item.surfacePriced ? quoteLineAmount(item) : ((item.quantity||1) * (item.unitPrice||0))).toLocaleString('es-MX')}</span>
                     </div>
                   ))}
                 </div>
@@ -2277,7 +2303,7 @@ Texto del usuario: "${smartPromptText}"`;
                       <td className="border-r border-slate-200 p-2 text-center text-slate-600">{item.unit}</td>
                       <td className="border-r border-slate-200 p-2 text-slate-800">{item.description || '—'}</td>
                       <td className="border-r border-slate-200 p-2 text-right">${Number(item.unitPrice || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
-                      <td className="p-2 text-right font-semibold">${((Number(item.quantity)||0) * (Number(item.unitPrice)||0)).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                      <td className="p-2 text-right font-semibold">${quoteLineAmount(item).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -2772,10 +2798,18 @@ Texto del usuario: "${smartPromptText}"`;
             {/* Modal Crear Concepto */}
             {showCatalogModal && (
               <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+                <div role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title" onKeyDown={(event) => {
+                  if (event.key === 'Escape') { setShowCatalogModal(false); if (catalogReturnToEditor) { setActiveTab('quotes'); setCatalogReturnToEditor(false); } }
+                  if (event.key === 'Tab') {
+                    const controls = [...event.currentTarget.querySelectorAll('button,input,select,textarea')].filter(el => !el.disabled && el.offsetParent !== null);
+                    const first = controls[0], last = controls[controls.length - 1];
+                    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+                    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+                  }
+                }} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <h3 className="font-bold text-sm text-slate-100">Agregar Concepto al Catálogo</h3>
-                    <button onClick={() => setShowCatalogModal(false)} className="text-slate-400 hover:text-slate-200">
+                    <h3 id="catalog-modal-title" className="font-bold text-sm text-slate-100">{catalogReturnToEditor ? 'Configurar tarifa por m²' : 'Agregar Concepto al Catálogo'}</h3>
+                    <button aria-label="Cerrar formulario de catálogo" onClick={() => { setShowCatalogModal(false); if (catalogReturnToEditor) { setActiveTab('quotes'); setCatalogReturnToEditor(false); } }} className="text-slate-400 hover:text-slate-200">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
@@ -2784,6 +2818,7 @@ Texto del usuario: "${smartPromptText}"`;
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!newCatalogItem.concept.trim()) return;
+                      if (catalogReturnToEditor && !(Number(newCatalogItem.price) > 0)) { notify('Introduce una tarifa por m² mayor que cero.'); return; }
                       const created = {
                         id: Date.now(),
                         concept: newCatalogItem.concept,
@@ -2796,13 +2831,15 @@ Texto del usuario: "${smartPromptText}"`;
                       localStorage.setItem('cotiq_catalog', JSON.stringify(updated));
                       setNewCatalogItem({ concept: '', unit: 'Servicio', price: '', category: 'Otros' });
                       setShowCatalogModal(false);
+                      if (catalogReturnToEditor) { setActiveTab('quotes'); setCatalogReturnToEditor(false); }
                       notify('Concepto guardado');
                     }} 
                     className="space-y-3 text-xs"
                   >
                     <div>
-                      <label className="text-slate-400 block mb-1">Descripción del Servicio / Material (*)</label>
+                      <label htmlFor="catalog-concept" className="text-slate-400 block mb-1">Descripción del Servicio / Material (*)</label>
                       <input 
+                        id="catalog-concept"
                         type="text" 
                         required
                         placeholder="Ej. Suministro e instalación de Minisplit 1.5 Ton"
@@ -2812,7 +2849,7 @@ Texto del usuario: "${smartPromptText}"`;
                       />
                     </div>
 
-                    <div>
+                    <div hidden={catalogReturnToEditor}>
                       <label className="text-slate-400 block mb-1">Unidad de Medida</label>
                       <select
                         value={newCatalogItem.unit}
@@ -2828,7 +2865,7 @@ Texto del usuario: "${smartPromptText}"`;
                       </select>
                     </div>
 
-                    <div>
+                    <div hidden={catalogReturnToEditor}>
                       <label className="text-slate-400 block mb-1">Categoría</label>
                       <select
                         value={newCatalogItem.category}
@@ -2840,9 +2877,13 @@ Texto del usuario: "${smartPromptText}"`;
                     </div>
 
                     <div>
-                      <label className="text-slate-400 block mb-1">Precio Unitario ($ MXN)</label>
+                      <label htmlFor="catalog-rate" className="text-slate-400 block mb-1">Precio Unitario ($ MXN)</label>
                       <input 
+                        id="catalog-rate"
+                        autoFocus={catalogReturnToEditor}
+                        min={catalogReturnToEditor ? '0.01' : undefined}
                         type="number" 
+                        step="0.01"
                         required
                         placeholder="Ej. 1500"
                         value={newCatalogItem.price}
@@ -2854,7 +2895,7 @@ Texto del usuario: "${smartPromptText}"`;
                     <div className="flex gap-2 pt-2">
                       <button 
                         type="button" 
-                        onClick={() => setShowCatalogModal(false)}
+                        onClick={() => { setShowCatalogModal(false); if (catalogReturnToEditor) { setActiveTab('quotes'); setCatalogReturnToEditor(false); } }}
                         className="w-1/2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl"
                       >
                         Cancelar

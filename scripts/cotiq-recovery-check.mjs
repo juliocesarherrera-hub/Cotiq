@@ -1,0 +1,116 @@
+import { mkdir, readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+import { createRoofQuote } from '../src/roof-model.js';
+
+const { chromium } = await import(pathToFileURL(process.env.COTIQ_PLAYWRIGHT_MODULE).href);
+const browser = await chromium.launch({ headless: true });
+await mkdir('test-results', { recursive: true });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+const page = await context.newPage();
+const failures = [];
+page.on('pageerror', e => failures.push(e.message));
+page.on('dialog', dialog => dialog.accept());
+await page.route('**/api/**', route => {
+  if (route.request().url().endsWith('/api/auth/me')) return route.fulfill({ json: { user: { id: 'synthetic', email: 'prueba@example.invalid', plan: 'vitalicia', credits: 0 } } });
+  return route.fulfill({ status: 401, json: { error: 'API aislada de prueba' } });
+});
+const historical = { id: 'COT-HISTORIA-PRUEBA', type: 'Cotización', status: 'Borrador', clientName: 'Cliente histórico de prueba', date: '20 nov 2026', items: [{ id: 'keep', quantity: 1, unit: 'Servicio', description: 'Partida histórica conservada', unitPrice: '500' }], photos: [], includeIVA: false, advancePercent: '0', discount: '0', warrantyInfo: 'Condición histórica conservada', scope: 'Alcance histórico conservado', paymentMilestones: 'Pago histórico conservado', exclusions: 'Exclusión conservada', validityDays: '15' };
+const roofService = { id: 'r', name: 'Servicio especializado de prueba', system: 'Sistema de prueba', price: '123.45', scope: 'Alcance de prueba', preparation: 'Preparación de prueba', materials: 'Material de prueba', labor: 'Mano de obra de prueba', terms: 'Condiciones de prueba', warranty: 'Sin garantía comercial, solo prueba', validityDays: '15', taxPercent: '16', confirmed: true, extras: [] };
+const roofRaw = JSON.stringify({ version: 1, services: [roofService], quotes: [createRoofQuote(roofService, '10', {}, { client: 'Documento especializado de prueba' })] });
+const originalRaw = JSON.stringify([historical]);
+try {
+  await page.goto('http://127.0.0.1:5173/');
+  await page.getByRole('heading', { name: 'Cotizaciones', exact: true }).waitFor();
+  assert.equal(await page.locator('.roof-start').count(), 0);
+  await page.screenshot({ path: 'test-results/recovered-list-desktop.png', fullPage: true });
+  for (const name of ['Cotizaciones', 'Clientes', 'Catálogo', 'Mi Empresa', 'Licencia']) assert.ok(await page.getByRole('navigation').getByRole('button', { name, exact: true }).isVisible());
+  await page.evaluate(({ raw, roofRaw }) => { localStorage.setItem('cotiq_quotes', raw); localStorage.setItem('cotiq_roof_v1', roofRaw); localStorage.setItem('cotiq_catalog', '[]'); localStorage.setItem('cotiq_clients', '[{"id":1,"name":"Cliente guardado de prueba"}]'); }, { raw: originalRaw, roofRaw });
+  await page.reload();
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByText('Elegir un servicio habitual', { exact: true }).click();
+  await page.getByRole('button', { name: 'Impermeabilización acrílica', exact: true }).click();
+  await page.getByRole('heading', { name: 'Configurar tarifa por m²', exact: true }).waitFor();
+  const form = page.locator('form').filter({ has: page.locator('input[placeholder="Ej. 1500"]') });
+  assert.equal(await form.locator('input:visible').count(), 2);
+  await form.locator('input[type=number]').fill('100.25');
+  await page.screenshot({ path: 'test-results/recovered-rate-desktop.png', fullPage: false });
+  await form.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await page.getByRole('heading', { name: 'Cotizar por superficie', exact: true }).waitFor();
+  const surface = page.locator('.cotiq-surface');
+  await page.getByLabel('Servicio guardado', { exact: true }).selectOption({ label: 'Impermeabilización acrílica' });
+  await page.getByLabel('Superficie (m²)', { exact: true }).fill('-1');
+  assert.equal(await surface.getByRole('button', { name: 'Agregar a partidas' }).isDisabled(), true);
+  await page.getByLabel('Superficie (m²)', { exact: true }).fill('1,14');
+  await surface.getByText('$114.29', { exact: true }).waitFor();
+  await page.getByLabel('Confirmo la tarifa del catálogo', { exact: false }).check();
+  await surface.getByRole('button', { name: 'Agregar a partidas' }).click();
+  await page.getByLabel('Superficie (m²)', { exact: true }).fill('2');
+  await surface.getByRole('button', { name: 'Actualizar partida' }).click();
+  await page.getByLabel('Superficie (m²)', { exact: true }).fill('1,14');
+  await surface.getByRole('button', { name: 'Actualizar partida' }).click();
+  assert.equal(await page.getByRole('textbox', { name: 'Descripción de partida', exact: true }).count(), 2);
+  assert.equal(await page.evaluate(() => localStorage.getItem('cotiq_quotes')), originalRaw);
+  assert.equal(await page.evaluate(() => localStorage.getItem('cotiq_roof_v1')), roofRaw);
+  await page.evaluate(() => { window.SpeechRecognition = class {
+    start() { this.onstart?.(); this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: 'Nota sintética de prueba' }], { isFinal: true })] }); }
+    stop() { this.onend?.(); }
+  }; });
+  await page.getByRole('button', { name: 'Dictar todo', exact: true }).click();
+  await page.getByRole('button', { name: 'Detener (Escuchando...)', exact: true }).click();
+  assert.ok(await page.getByPlaceholder('Escribe o dicta:', { exact: false }).inputValue().then(value => value.includes('Nota sintética')));
+  await page.locator('input[type=file][multiple]').setInputFiles({ name: 'foto-prueba.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVLsAAAAASUVORK5CYII=', 'base64') });
+  await page.getByRole('img', { name: 'Evidencia', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cotiq_quotes')));
+  assert.deepEqual(saved[0].items[0], historical.items[0]);
+  for (const key of ['clientName', 'warrantyInfo', 'scope', 'paymentMilestones', 'exclusions']) assert.equal(saved[0][key], historical[key]);
+  assert.equal(saved[0].items[1].unitPrice, 100.25); assert.equal(saved[0].items[1].quantity, 1.14);
+  await page.getByText('Documento COT-HISTORIA-PRUEBA guardado con éxito', { exact: true }).waitFor({ state: 'hidden' });
+  await page.mouse.move(0, 0);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow ${width}`);
+    await page.screenshot({ path: `test-results/recovered-editor-${width}.png`, fullPage: true });
+    await page.screenshot({ path: `test-results/recovered-editor-top-${width}.png` });
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole('button', { name: 'Ver PDF', exact: true }).click();
+  assert.ok(await page.locator('#pdf-content').getByText('$114.29', { exact: true }).isVisible());
+  const pdfWait = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Guardar PDF', exact: true }).click();
+  const pdf = await pdfWait;
+  const pdfBytes = await readFile(await pdf.path()); assert.equal(pdfBytes.subarray(0,5).toString(), '%PDF-');
+  await pdf.saveAs('test-results/recovered-original-document.pdf');
+  await page.getByRole('button', { name: 'Volver al Editor', exact: true }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Clientes', exact: true }).click();
+  await page.getByText('Cliente guardado de prueba', { exact: true }).waitFor();
+  await page.getByRole('navigation').getByRole('button', { name: 'Catálogo', exact: true }).click();
+  await page.getByText('Impermeabilización acrílica', { exact: true }).waitFor();
+  await page.getByRole('navigation').getByRole('button', { name: 'Mi Empresa', exact: true }).click();
+  await page.getByRole('heading', { name: 'Perfil de Tu Empresa (Emisor)', exact: true }).waitFor();
+  await page.getByRole('navigation').getByRole('button', { name: 'Licencia', exact: true }).click();
+  await page.getByRole('heading', { name: /Sistema de Licencias/ }).waitFor();
+  await page.getByRole('navigation').getByRole('button', { name: 'Cotizaciones', exact: true }).click();
+  await page.getByText('Documentos de la versión especializada (1)', { exact: true }).click();
+  await page.getByText(/Documento especializado de prueba ·/).click();
+  await page.getByText('Sin garantía comercial, solo prueba', { exact: true }).waitFor();
+  const archivePdfWait = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar PDF conservado', exact: true }).click();
+  const archivePdf = await archivePdfWait;
+  assert.equal((await readFile(await archivePdf.path())).subarray(0, 5).toString(), '%PDF-');
+  await archivePdf.saveAs('test-results/recovered-archive-document.pdf');
+  assert.equal(await page.evaluate(() => localStorage.getItem('cotiq_roof_v1')), roofRaw);
+  await page.reload();
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Descripción de partida', exact: true }).nth(1).waitFor();
+  await page.getByLabel('Servicio guardado', { exact: true }).selectOption({ label: 'Impermeabilización acrílica' });
+  await page.getByLabel('Superficie (m²)', { exact: true }).fill('10');
+  await surface.getByText('$1,002.50', { exact: true }).waitFor();
+  assert.deepEqual(failures, []);
+  console.log(JSON.stringify({ status: 'PASS', preservedNavigation: 5, widths: [320,390,1440], pdfBytes: pdfBytes.length, checks: ['original-root','progressive-catalog-setup','surface-in-original-editor','update-without-duplication','half-cent-rounding','invalid-area','legacy-field-preservation','specialized-data-byte-preservation','save-reload','original-pdf','existing-sections','reused-rate','voice-handler-with-fake-recognizer','synthetic-photo-upload'] }));
+} catch (error) {
+  console.log(JSON.stringify({ body: (await page.locator('body').innerText()).slice(0, 1800), catalog: await page.evaluate(() => localStorage.getItem('cotiq_catalog')) }));
+  await page.screenshot({ path: 'test-results/recovery-failure.png', fullPage: true });
+  throw error;
+} finally { await context.close(); await browser.close(); }

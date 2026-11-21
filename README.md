@@ -1,20 +1,20 @@
 # Cotiq
 
-## Versión residencial local
+## Recuperación del cotizador original
 
-Rama de trabajo: `redesign/cotiq-impermeabilizacion`. Punto de recuperación anterior a la implementación: `2f5c93679b34636b685cbb65f27d009863a600d3`.
+Rama actual: `refine/cotiq-original-superficie`. Original conservado: `2f5c936`. Versión especializada anterior completa: `50552e0`, en `redesign/cotiq-impermeabilizacion`. No se utilizó un restablecimiento destructivo.
 
 Abre esta carpeta en VS Code y ejecuta `npm run dev:web`. Abre la URL local que indique Vite, normalmente `http://localhost:5173`. No uses `npm run dev` para esta prueba: también arranca la API y puede inicializar el esquema de la base configurada.
 
-El flujo nuevo no necesita API. En **Mis servicios**, agrega tarifas reales, sistema, alcance, preparación, materiales, mano de obra, impuestos, condiciones, garantía y vigencia; confirma los datos. En **Cotizar**, selecciona servicio, captura superficie y revisa. Guarda en el navegador, descarga el PDF y compártelo mediante el menú compatible del dispositivo o adjúntalo manualmente al mensaje de WhatsApp.
+La raíz vuelve al cotizador original: Cotizaciones, Clientes, Catálogo, Mi Empresa y Licencia. Dentro del editor, **Cotizar por superficie** permite seleccionar un servicio de impermeabilización del catálogo y agregar una partida por metros cuadrados. Si no hay servicios, despliega **Elegir un servicio habitual**, elige acrílica o prefabricada y define la tarifa real en el formulario existente. Nombre y unidad están preparados, sin especificaciones comerciales inventadas. Las condiciones siguen en los campos del documento y en Mi Empresa.
 
-**Respaldo** exporta las claves locales `cotiq_` y `pf_` a JSON con SHA-256. Selecciona el archivo descargado en **Verificar un respaldo** para comprobar integridad y comparar los valores exactos. No importa ni sobrescribe datos. Guarda el archivo en privado y conserva el mismo origen, puerto y perfil del navegador para consultar tus datos. `localhost` y `127.0.0.1` tienen almacenamientos distintos.
+La persistencia, autenticación y pagos conservan los mecanismos originales. Crear documentos nuevos sigue requiriendo la sesión/licencia habitual; abrir solo Vite no sustituye la API. No arranques el backend contra una base de producción para probar esta rama. Las comprobaciones automáticas utilizan una sesión simulada y datos sintéticos en un contexto aislado.
 
-El **Editor anterior** abre `?classic=1`, donde siguen las funciones anteriores. El flujo nuevo solo escribe `cotiq_roof_v1`; no migra documentos ni los asigna a una cuenta. Cada cotización guarda tarifas y condiciones propias. No hay sincronización, portal público ni integración de licencias en el nuevo flujo local.
+`?classic=1` abre la misma aplicación, no un segundo producto. Las cotizaciones de la versión especializada se conservan en `cotiq_roof_v1` y se consultan sin escritura en un desplegable de Cotizaciones. Sus fuentes, cálculos, adicionales, impuestos, estimaciones y exportación PDF siguen preservados en Git. No se trasladan a otras claves ni se asignan propietarios. Conserva el mismo origen, puerto y perfil para consultar los datos; `localhost` y `127.0.0.1` no comparten almacenamiento.
 
-Pruebas: `npm test`, `npm run lint`, `npm run build`. El script opcional `scripts/roof-browser-check.mjs` requiere un módulo Playwright ya instalado y Vite activo: define `COTIQ_PLAYWRIGHT_MODULE` con la ruta a su `index.mjs`, después ejecuta `node scripts/roof-browser-check.mjs`. Usa un contexto desechable con datos sintéticos; genera evidencias en `test-results/`, ignorado por Git.
+Pruebas: `npm test`, `npm run lint`, `npm run build`. El script actual de navegador es `scripts/cotiq-recovery-check.mjs`: requiere Playwright ya instalado y Vite activo, con `COTIQ_PLAYWRIGHT_MODULE` apuntando a su `index.mjs`. Genera evidencias en `test-results/`, ignorado por Git. `scripts/roof-browser-check.mjs` documenta el recorrido de la versión anterior y debe ejecutarse en aquella rama.
 
-La documentación siguiente corresponde al backend y las funciones anteriores; no es necesario arrancarlos para probar el flujo residencial.
+La documentación siguiente describe el backend original, que no fue modificado en esta recuperación visual.
 
 Cotiq es una aplicación React/Vite con una API Express y PostgreSQL para cuentas, créditos y pagos únicos mediante Mercado Pago Checkout Pro.
 

@@ -1,5 +1,7 @@
 # Cotiq residencial: primera versión local
 
+Este informe es histórico y corresponde a `redesign/cotiq-impermeabilizacion` hasta `50552e0`. La recuperación del cotizador original está documentada en `RECOVERY-VALIDATION.md`; este archivo no certifica los cambios posteriores.
+
 ## Alcance y recuperación
 
 - Rama: `redesign/cotiq-impermeabilizacion`.

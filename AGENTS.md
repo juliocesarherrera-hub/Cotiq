@@ -17,7 +17,13 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 
 - AntiSlop: el usuario eligió DURING para el desarrollo y diseño de Cotiq. Esta instrucción de proyecto conserva esa elección para futuras sesiones; aplicar el núcleo y las skills pertinentes antes de trabajar.
 - Antes de implementar el rediseño, presentar el diagnóstico y el plan para revisión del usuario. No modificar pantallas hasta recibir autorización.
-- Trabajar en `redesign/cotiq-impermeabilizacion`. No publicar, ejecutar migraciones ni modificar datos de producción sin autorización explícita.
+- Rama actual de recuperación: `refine/cotiq-original-superficie`. La versión especializada previa se conserva en `redesign/cotiq-impermeabilizacion`, commit `50552e0`. No publicar, ejecutar migraciones ni modificar datos de producción sin autorización explícita.
+
+### Dirección de recuperación aprobada
+
+- Conservar identidad, cabecera, navegación de cinco secciones y editor original. Las skills deben perfeccionar esos componentes, sin sustituir el producto.
+- Primera entrega limitada a cotización por superficie dentro del editor existente y refinamiento conservador. Sin cambios de pagos, nuevas claves de almacenamiento ni migraciones.
+- No mantener dos aplicaciones como destino final. Reutilizar la lógica comprobada y conservar documentos especializados de forma no destructiva.
 
 ### Thermos mediante lectura explícita
 

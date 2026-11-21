@@ -2,40 +2,40 @@
 
 ## Direction
 
-A mobile-first quoting tool for residential roof waterproofing workers in Querétaro. The primary composition is service, measured surface, then a reviewable amount. ENERGY 2 / RHYTHM 2 / MOTION 1.
+Cotiq's original quote editor, refined conservatively for roof waterproofing workers in Querétaro. The deployed reference is https://cotiq-alpha.vercel.app/; its public quote list was inspected in a real browser. The repository original is checkpoint `2f5c936`. ENERGY 1 / RHYTHM 1 / MOTION 1: clarity within the existing product, not a new visual identity.
 
-The distinctive interaction is the measured area: a generous decimal field paired with m² and an immediate total. Configuration is deliberately denser than everyday quoting. No decorative illustrations, generated assets, metric dashboard, gradients or glass effects.
+Preserve the evergreen header, COTIQ mark, five navigation sections, quote list and filters, compact editor, express voice/text tool and document controls. Add one compact surface panel to that editor. Service and area inputs sit beside a live line amount. No oversized headings or mandatory wizard.
 
 ## Palette and surfaces
 
 - Paper white work surfaces and a pale green-tinted workspace ground.
-- Evergreen text and the Cotiq wordmark anchor the light header without consuming phone space.
+- The original evergreen header `#173C2B` and COTIQ mark remain the brand anchor.
 - Deep evergreen ink carries primary text; muted green-gray supports secondary information.
 - Emerald identifies the primary action, selection, and positive business states.
 - Amber and rose are reserved for warnings and errors.
-- Tokens: mineral `#F3F6F4`, ink `#173D32`, action `#087348`, white `#FFFFFF`, secondary `#52665E`, input edge `#75867C`.
+- Existing workspace `#F3F6F4`, white panels, ink `#1B2B22`. New surface panel `#EDF6F0`, action `#087348`, secondary `#405349`, input edge `#708879`, aligned with the original express tool.
 
 ## Typography and hierarchy
 
-- Use platform system sans-serif fonts for familiar, offline legibility; body 17px, labels 15px and tabular monetary values. The large area input is the only emphatic numeric element in data entry.
+- Preserve the original system sans-serif scale. New labels 12px, inputs 14px, panel title 15px and calculated amount 23px. Editor heading 1.2rem. No new font download or replacement wordmark.
 - Keep monetary values and quote identifiers visually distinct from supporting labels.
 - Avoid decorative all-caps tracking for routine copy.
 
 ## Layout and components
 
-- Primary navigation: Cotizar, Guardadas, Mis servicios and Respaldo. Keep the previous editor available through an explicit link for historical documents and secondary functions.
+- Primary navigation is unchanged: Cotizaciones, Clientes, Catálogo, Mi Empresa and Licencia. The original application is the root route, also available through the old `?classic=1` URL. Do not route to the separate three-step application.
 - Keep page content in a consistent centered workspace with responsive gutters.
 - Use white work surfaces over the mineral ground, 8px fields, 10px buttons and 14–18px service containers. Borders distinguish inputs; avoid repeated shadows.
 - Favor readable lists, forms, filters, and summary rows over decorative cards.
 - Make empty states useful: explain the next task and provide a direct action without inventing customer data.
-- Visible keyboard focus, semantic controls, 48px actions, inline errors, live status, reduced motion and responsive reflow are required. PDF generation and backup verification must have real loading and failure states.
+- New controls use semantic labels, 44px actions, visible focus, inline errors, live amount/status and reduced motion. Existing secondary functions retain their current behavior.
 
 ## Responsive behavior
 
-- Four compact navigation choices remain visible on narrow viewports. Forms stack; totals and primary actions stack before content becomes crowded.
+- Preserve the original horizontally scrollable five-section navigation on phones. New service selector spans the panel; surface and amount share the next row; action stacks below.
 - Summary values stack on small screens; primary actions remain visible and touch-friendly.
 - Dense navigation and summary information reflow without horizontal page overflow.
 
 ## Prior interface
 
-The prior general-purpose editor and its styles remain available at `?classic=1`. Its visual redesign is outside this version. New CSS is scoped to `roof-` components to avoid restyling old documents.
+The separate residential application is preserved in Git at `50552e0` and its source remains available, but it is no longer a second application route. Its validated arithmetic is shared with the original editor. Saved documents from that version are available read-only in a disclosure within Cotizaciones, without migration. New visual changes are scoped to `cotiq-surface`, mobile item rows and the editor heading; other screens retain the original design.
