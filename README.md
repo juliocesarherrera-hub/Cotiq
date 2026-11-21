@@ -1,5 +1,7 @@
 # Cotiq
 
+Propuesta visual pendiente de aprobación: `design/cotiq-direccion-producto`. Abre `http://127.0.0.1:5173/design-proposal/` con Vite activo. [Dirección, auditoría y capturas](COTIQ-PRODUCT-DIRECTION.md). La aplicación de `/` conserva su diseño; solo recibió la [corrección acotada del cliente](CLIENT-CONSISTENCY-VALIDATION.md).
+
 Corrección local del cierre: `fix/cotiq-cierre-cotizacion`, base `a43e45a`. [Capturas y validación de folio, vigencia, casillas y acceso a firma](REVIEW-FINISH-VALIDATION.md).
 
 Revisión y aceptación local: `refine/cotiq-aceptacion-cliente`, base `cab05f0`. Consulta [pruebas, capturas, PDF y límites de la aceptación](ACCEPTANCE-VALIDATION.md).
