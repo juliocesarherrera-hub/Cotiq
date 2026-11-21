@@ -1,4 +1,4 @@
-import { calculateAreaLine } from './roof-model.js';
+import { calculateAreaLine, scaledDecimal, roundedProduct } from './roof-model.js';
 
 export const SURFACE_PRESETS = [
   { concept: 'Impermeabilización acrílica', unit: 'm²', category: 'Acabados' },
@@ -15,6 +15,10 @@ export function surfaceItems(name, price, area, id) {
 }
 
 export function quoteLineAmount(item) {
+  if (item?.waterproofManaged) {
+    try { return roundedProduct(scaledDecimal(item.quantity, 'Cantidad', { positive: true }), scaledDecimal(item.unitPrice, 'Tarifa', { positive: true }), 100) / 100; }
+    catch { return 0; }
+  }
   if (item?.surfacePriced && item.unit === 'm²') {
     try { return calculateAreaLine(item.description, item.unitPrice, item.quantity).amountCents / 100; }
     catch { return Number(item?.quantity || 0) * Number(item?.unitPrice || 0); }

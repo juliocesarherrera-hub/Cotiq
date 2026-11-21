@@ -4,7 +4,7 @@
 
 Cotiq's original quote editor, refined conservatively for roof waterproofing workers in Querétaro. The deployed reference is https://cotiq-alpha.vercel.app/; its public quote list was inspected in a real browser. The repository original is checkpoint `2f5c936`. ENERGY 1 / RHYTHM 1 / MOTION 1: clarity within the existing product, not a new visual identity.
 
-Preserve the evergreen header, COTIQ mark, five navigation sections, quote list and filters, compact editor, express voice/text tool and document controls. Add one compact surface panel to that editor. Service and area inputs sit beside a live line amount. No oversized headings or mandatory wizard.
+Preserve the evergreen header, COTIQ mark, five navigation sections, quote list and filters, compact editor, express voice/text tool and document controls. One surface panel selects a confirmed service, area and live service total. Extras and breakdown are disclosures; no mandatory wizard. The local reference is recovered commit `770d741` plus safe-local-auth base `49a8d59`; implementation branch `feature/cotiq-impermeabilizacion-integrada`.
 
 ## Palette and surfaces
 
@@ -29,12 +29,16 @@ Preserve the evergreen header, COTIQ mark, five navigation sections, quote list 
 - Favor readable lists, forms, filters, and summary rows over decorative cards.
 - Make empty states useful: explain the next task and provide a direct action without inventing customer data.
 - New controls use semantic labels, 44px actions, visible focus, inline errors, live amount/status and reduced motion. Existing secondary functions retain their current behavior.
+- Service setup initially shows only rate, inclusions, tax and validity, followed by explicit business confirmation. Scope, warranty, terms and extras are optional disclosures. The dialog traps focus, restores it on close and warns before discarding edits.
+- Catalog keeps its original list and adds five small service entries. No default prices or guarantees. Amber indicates preliminary estimates or a pending replacement of document conditions.
+- Surface changes preserve job-specific conditions for the same template revision. Selecting a different service or revision warns before Apply replaces those conditions. Pending panel changes block save/PDF/share until applied.
 
 ## Responsive behavior
 
 - Preserve the original horizontally scrollable five-section navigation on phones. New service selector spans the panel; surface and amount share the next row; action stacks below.
 - Summary values stack on small screens; primary actions remain visible and touch-friendly.
 - Dense navigation and summary information reflow without horizontal page overflow.
+- At 320px, area controls occupy their own row so quantities remain legible. At 390px and above, surface and total share a row. Optional extras remain closed by default. No additional animation is needed for arithmetic; the amount updates immediately.
 
 ## Prior interface
 

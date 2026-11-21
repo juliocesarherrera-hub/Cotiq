@@ -6,7 +6,7 @@ export function scaledDecimal(value, label = 'Valor', options) {
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 
-const roundedProduct = (a, b, denominator) => {
+export const roundedProduct = (a, b, denominator) => {
   const value = (BigInt(a) * BigInt(b) + BigInt(denominator / 2)) / BigInt(denominator);
   if (value > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('El importe supera el límite permitido.');
   return Number(value);

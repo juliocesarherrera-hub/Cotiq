@@ -40,9 +40,14 @@ import {
 } from 'lucide-react';
 import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } from './catalog-import.js';
 import { parseSmartQuoteDraft } from './quote-ai-draft-parser.js';
-import SurfaceQuotePanel from './SurfaceQuotePanel.jsx';
-import { appendSurfaceItem, quoteLineAmount } from './surface-quote.js';
+import WaterproofQuotePanel from './WaterproofQuotePanel.jsx';
+import WaterproofLibrary from './WaterproofLibrary.jsx';
+import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
+import { saveWaterproofTemplate } from './waterproof-storage.js';
+import { documentLineAmount, quoteTotals } from './quote-totals.js';
+import { quoteLineAmount } from './surface-quote.js';
 import './surface-quote.css';
+import './waterproofing.css';
 import PreservedRoofDocuments from './PreservedRoofDocuments.jsx';
 
 // OpenRouter elige un modelo gratuito disponible; así se evita depender de IDs retirados.
@@ -145,7 +150,9 @@ export default function App() {
 
   const [showClientModal, setShowClientModal] = useState(false);
   const [showCatalogModal, setShowCatalogModal] = useState(false);
-  const [catalogReturnToEditor, setCatalogReturnToEditor] = useState(false);
+  const [waterproofPending, setWaterproofPending] = useState(false);
+  const [waterproofVoiceRequest, setWaterproofVoiceRequest] = useState(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [signatureTarget, setSignatureTarget] = useState('client');
 
@@ -171,11 +178,7 @@ export default function App() {
   const [isImportingQuote, setIsImportingQuote] = useState(false);
 
   const [clients, setClients] = useState([]);
-  const [catalog, setCatalog] = useState([
-    { id: 1, concept: 'Instalación de Minisplit 1.5 Ton Inverter', unit: 'Servicio', price: 3200, category: 'Climatización' },
-    { id: 2, concept: 'Suministro y colocación de Muro de Tablaroca', unit: 'm²', price: 420, category: 'Construcción' },
-    { id: 3, concept: 'Pintura vinílica acrílica a 2 manos', unit: 'm²', price: 140, category: 'Acabados' }
-  ]);
+  const [catalog, setCatalog] = useState([]);
 
   const [quotes, setQuotes] = useState([]);
 
@@ -190,8 +193,9 @@ export default function App() {
     type: 'Cotización',
     status: 'Borrador',
     date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
-    validityDays: '15',
-    inflationClause: true,
+    validityDays: '',
+    inflationClause: false,
+    residentialDraft: true,
     executionDays: '',
     clientName: '',
     clientContact: '',
@@ -200,12 +204,12 @@ export default function App() {
     clientRfc: '',
     projectLocation: '',
     scope: '',
-    exclusions: 'No incluye licencias municipales, retiro de escombro fuera de obra ni trabajos eléctricos no especificados.',
-    warrantyInfo: '6 meses de garantía sobre defectos de instalación y mano de obra.',
-    paymentMilestones: '50% Anticipo al autorizar, 30% Avance al 50% de obra, 20% Finiquito contra entrega.',
+    exclusions: '',
+    warrantyInfo: '',
+    paymentMilestones: '',
     items: [{ id: Date.now(), quantity: 1, unit: 'Servicio', description: '', unitPrice: '' }],
     photos: [],
-    advancePercent: '50',
+    advancePercent: '',
     discount: '0',
     includeIVA: true,
     signatureClient: '',
@@ -215,6 +219,15 @@ export default function App() {
   const [smartPromptText, setSmartPromptText] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    const warn = event => {
+      const saved = quotes.find(quote => quote.id === activeQuote.id);
+      if (activeQuote.waterproof && JSON.stringify(saved) !== JSON.stringify(activeQuote)) { event.preventDefault(); event.returnValue = ''; }
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [activeQuote, quotes]);
 
   useEffect(() => {
     try {
@@ -375,16 +388,21 @@ export default function App() {
   };
 
   const saveQuotesList = (newQuotes) => {
-    setQuotes(newQuotes);
     try {
-      localStorage.setItem('cotiq_quotes', JSON.stringify(newQuotes));
+      const serialized = JSON.stringify(newQuotes);
+      localStorage.setItem('cotiq_quotes', serialized);
+      if (localStorage.getItem('cotiq_quotes') !== serialized) throw new Error('No se pudo verificar el guardado.');
+      setQuotes(newQuotes);
+      return true;
     } catch (error) {
       if (error?.name === 'QuotaExceededError' || error?.code === 22) {
         console.error('Límite de almacenamiento local excedido:', error);
         notify('Espacio de almacenamiento local lleno. Reduce el tamaño o cantidad de fotos adjuntas.');
       } else {
         console.error('Error al guardar cotizaciones:', error);
+        notify('No se pudo guardar en este navegador. Mantén abierto el documento y vuelve a intentar.');
       }
+      return false;
     }
   };
 
@@ -394,13 +412,16 @@ export default function App() {
   };
 
   const openNewQuoteEditor = () => {
+    setWaterproofVoiceRequest(null);
+    setWaterproofPending(false);
     setActiveQuote({
       id: createQuoteId(),
       type: 'Cotización',
       status: 'Borrador',
       date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
-      validityDays: '15',
-      inflationClause: true,
+      validityDays: '',
+      inflationClause: false,
+      residentialDraft: true,
       executionDays: '',
       clientName: '',
       clientContact: '',
@@ -409,12 +430,12 @@ export default function App() {
       clientRfc: '',
       projectLocation: '',
       scope: '',
-      exclusions: 'No incluye licencias municipales, retiro de escombro fuera de obra ni trabajos eléctricos no especificados.',
-      warrantyInfo: '6 meses de garantía sobre defectos de instalación y mano de obra.',
-      paymentMilestones: '50% Anticipo al autorizar, 30% Avance al 50% de obra, 20% Finiquito contra entrega.',
+      exclusions: '',
+      warrantyInfo: '',
+      paymentMilestones: '',
       items: [{ id: Date.now(), quantity: 1, unit: 'Servicio', description: '', unitPrice: '' }],
       photos: [],
-      advancePercent: '50',
+      advancePercent: '',
       discount: '0',
       includeIVA: true,
       signatureClient: '',
@@ -665,6 +686,8 @@ export default function App() {
   };
 
   const handleSaveActiveQuote = async () => {
+    if (!canUseQuote()) return;
+    try {
     const existingIdx = quotes.findIndex(q => q.id === activeQuote.id);
     let updated = [];
     if (existingIdx !== -1) {
@@ -705,10 +728,11 @@ export default function App() {
       }
       updated = [activeQuote, ...quotes];
     }
-    saveQuotesList(updated);
+    if (!saveQuotesList(updated)) return;
     notify(existingIdx === -1 && !isOnline
       ? `Borrador ${activeQuote.id} guardado en este dispositivo. El crédito se validará al reconectar.`
       : `Documento ${activeQuote.id} guardado con éxito`);
+    } catch { notify('No se pudo guardar el documento en este navegador. Mantén esta ventana abierta y vuelve a intentar.'); }
   };
 
   const handleCreateNewQuote = () => {
@@ -756,6 +780,15 @@ export default function App() {
 
   const handleProcessSmartPrompt = async () => {
     if (!smartPromptText.trim()) return;
+    const command = parseWaterproofCommand(smartPromptText, configuredTemplates(catalog));
+    if (command) {
+      if (command.error) { notify(command.error); return; }
+      setWaterproofVoiceRequest({ ...command, quoteId: activeQuote.id, requestId: crypto.randomUUID() });
+      setSmartPromptText('');
+      notify('Superficie y servicio preparados con la tarifa confirmada. Aplica los cambios en el editor.');
+      return;
+    }
+    if (activeQuote.waterproof || activeQuote.residentialDraft) { notify('Para proteger las tarifas, usa el servicio configurado y los campos del editor. Puedes dictar: Cotiza 60 metros cuadrados de impermeabilización acrílica.'); return; }
 
     if (!account) {
       setAuthMode('login');
@@ -936,7 +969,7 @@ Texto del usuario: "${smartPromptText}"`;
 
   const handleDuplicateQuote = (quoteToDuplicate) => {
     const cloned = {
-      ...quoteToDuplicate,
+      ...structuredClone(quoteToDuplicate),
       id: createQuoteId(),
       date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
       status: 'Borrador'
@@ -949,7 +982,9 @@ Texto del usuario: "${smartPromptText}"`;
       };
       savePendingOfflineQuotes([...pendingOfflineQuotes, pendingQuote]);
     }
-    saveQuotesList(updated);
+    if (!saveQuotesList(updated)) return;
+    setWaterproofVoiceRequest(null);
+    setWaterproofPending(false);
     setActiveQuote(cloned);
     setViewMode('editor');
     notify(`Cotización duplicada como ${cloned.id}`);
@@ -958,7 +993,7 @@ Texto del usuario: "${smartPromptText}"`;
   const handleDeleteQuote = (quoteId) => {
     if (window.confirm(`¿Deseas eliminar permanentemente la cotización ${quoteId}?`)) {
       const updated = quotes.filter((q) => q.id !== quoteId);
-      saveQuotesList(updated);
+      if (!saveQuotesList(updated)) return;
       if (pendingOfflineQuotes.some(p => p.id === quoteId)) {
         savePendingOfflineQuotes(pendingOfflineQuotes.filter(p => p.id !== quoteId));
       }
@@ -987,6 +1022,11 @@ Texto del usuario: "${smartPromptText}"`;
   };
 
   const handleSelectCatalogItem = (item) => {
+    if (item.waterproofTemplate) {
+      setWaterproofVoiceRequest({ templateId: item.waterproofTemplate.id, area: String(activeQuote.waterproof?.area || ''), quoteId: activeQuote.id, requestId: crypto.randomUUID() });
+      notify('Servicio seleccionado. Revisa la superficie en el panel de impermeabilización.');
+      return;
+    }
     setActiveQuote({
       ...activeQuote,
       items: [
@@ -1120,7 +1160,21 @@ Texto del usuario: "${smartPromptText}"`;
   };
 
   // FUNCIÓN AÑADIDA: Exportación de PDF nativa usando html2pdf.js
-  const handleDownloadPDF = () => {
+  const canUseQuote = () => {
+    const issue = waterproofPending ? 'Aplica los cambios del servicio antes de guardar o enviar.' : waterproofIssue(activeQuote) || quoteTotals(activeQuote).invalid;
+    if (issue) { notify(issue); return false; }
+    return true;
+  };
+
+  const handleSaveTemplate = (template, previous) => {
+    const saved = saveWaterproofTemplate(localStorage, catalog, template, previous);
+    setCatalog(saved.catalog);
+    notify('Plantilla confirmada. Los documentos anteriores conservan sus tarifas.');
+    return saved.record;
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!canUseQuote() || isExportingPdf) return;
     const element = document.getElementById('pdf-content');
     if (!element) return;
     
@@ -1132,43 +1186,32 @@ Texto del usuario: "${smartPromptText}"`;
       jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
 
-    html2pdf().set(opt).from(element).save();
-    notify('Descargando PDF...');
+    setIsExportingPdf(true);
+    try { await html2pdf().set(opt).from(element).save(); notify('PDF generado.'); }
+    catch { notify('No se pudo generar el PDF. El documento sigue abierto; vuelve a intentar.'); }
+    finally { setIsExportingPdf(false); }
   };
 
   // Cálculos Financieros
-  const grossSubtotal = (activeQuote.items || []).reduce((acc, i) => acc + quoteLineAmount(i), 0);
-  const discountVal = (grossSubtotal * (Number(activeQuote.discount) || 0)) / 100;
-  const netSubtotal = grossSubtotal - discountVal;
-  const ivaVal = activeQuote.includeIVA ? netSubtotal * 0.16 : 0;
-  const totalVal = netSubtotal + ivaVal;
-  const advanceVal = (totalVal * (Number(activeQuote.advancePercent) || 0)) / 100;
+  const totals = quoteTotals(activeQuote);
+  const { grossSubtotal, discountVal, netSubtotal, ivaVal, totalVal, advanceVal, taxPercent } = totals;
 
   // Calculadora Privada de Margen
   const totalDirectCost = (Number(costMaterials) || 0) + (Number(costLabor) || 0);
   const netProfit = netSubtotal - totalDirectCost;
   const marginPercent = netSubtotal > 0 ? ((netProfit / netSubtotal) * 100).toFixed(1) : '0';
 
-  const totalCotizadoSum = (quotes || []).reduce((acc, q) => {
-    const sub = (q?.items || []).reduce((s, i) => s + quoteLineAmount(i), 0);
-    const disc = (sub * (Number(q?.discount) || 0)) / 100;
-    const net = sub - disc;
-    return acc + net + (q?.includeIVA ? net * 0.16 : 0);
-  }, 0);
+  const totalCotizadoSum = (quotes || []).reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
 
-  const totalAprobadoSum = (quotes || []).filter(q => q?.status === 'Aprobado').reduce((acc, q) => {
-    const sub = (q?.items || []).reduce((s, i) => s + quoteLineAmount(i), 0);
-    const disc = (sub * (Number(q?.discount) || 0)) / 100;
-    const net = sub - disc;
-    return acc + net + (q?.includeIVA ? net * 0.16 : 0);
-  }, 0);
+  const totalAprobadoSum = (quotes || []).filter(q => q?.status === 'Aprobado').reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
 
   const handleWhatsApp = () => {
+    if (!canUseQuote()) return;
     const itemsFormatted = (activeQuote.items || [])
-      .map(i => `• *${i?.description || 'Partida'}*: ${i?.quantity || 1} ${i?.unit || 'Servicio'} x $${Number(i?.unitPrice || 0).toLocaleString('es-MX')} = *$${(i.surfacePriced ? quoteLineAmount(i) : ((i?.quantity||1) * (i?.unitPrice||0))).toLocaleString('es-MX')}*`)
+      .map(i => `• *${i?.description || 'Partida'}*: ${i?.quantity || 1} ${i?.unit || 'Servicio'} x $${Number(i?.unitPrice || 0).toLocaleString('es-MX')} = *$${(activeQuote.waterproof ? documentLineAmount(activeQuote, i) : (i.surfacePriced ? quoteLineAmount(i) : ((i?.quantity||1) * (i?.unitPrice||0)))).toLocaleString('es-MX')}*`)
       .join('\n');
 
-    const text = `📋 *${(activeQuote.type || 'Cotización').toUpperCase()} NO. ${activeQuote.id}*\n` +
+    const text = `${activeQuote.waterproof?.preliminary ? '*ESTIMACIÓN PRELIMINAR: requiere inspección. No es un precio definitivo.*\n' : ''}` + `📋 *${(activeQuote.type || 'Cotización').toUpperCase()} NO. ${activeQuote.id}*\n` +
       `🏢 *Emisor:* ${company.name || 'Servicios Especializados'}\n` +
       `👤 *Cliente:* ${activeQuote.clientName || 'Cliente'}\n` +
       `-----------------------------------\n` +
@@ -1176,9 +1219,9 @@ Texto del usuario: "${smartPromptText}"`;
       `-----------------------------------\n` +
       `${Number(activeQuote.discount) > 0 ? `Subtotal bruto: $${grossSubtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\nDescuento (${activeQuote.discount}%): -$${discountVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` : ''}` +
       `Subtotal: $${netSubtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` +
-      `${activeQuote.includeIVA ? `IVA (16%): $${ivaVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` : ''}` +
+      `${taxPercent > 0 ? `Impuesto (${taxPercent}%): $${ivaVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` : ''}` +
       `💰 *TOTAL: $${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n` +
-      `💵 *Anticipo (${activeQuote.advancePercent}%): $${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n\n` +
+      `${!activeQuote.waterproof || activeQuote.advancePercent !== '' ? `💵 *Anticipo (${activeQuote.advancePercent}%): $${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n\n` : ''}` +
       `Consulta el PDF de la cotización para conocer su alcance y condiciones.`;
 
     const cleanPhone = (activeQuote.clientPhone || '').replace(/\D/g, '');
@@ -1411,10 +1454,7 @@ Texto del usuario: "${smartPromptText}"`;
                 {(quotes || [])
                   .filter(q => statusFilter === 'todos' || q?.status === statusFilter)
                   .map((q) => {
-                    const sub = (q?.items || []).reduce((acc, i) => acc + quoteLineAmount(i), 0);
-                    const disc = (sub * (Number(q?.discount) || 0)) / 100;
-                    const net = sub - disc;
-                    const tot = net + (q?.includeIVA ? net * 0.16 : 0);
+                    const tot = quoteTotals(q).totalVal;
 
                     return (
                       <div key={q.id} className="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-start gap-3 hover:border-slate-700 transition-colors">
@@ -1449,20 +1489,20 @@ Texto del usuario: "${smartPromptText}"`;
                               <Copy className="w-3.5 h-3.5" />
                             </button>
                             <button
-                              onClick={() => { setActiveQuote(q); setViewMode('editor'); }}
+                              onClick={() => { setWaterproofPending(false); setWaterproofVoiceRequest(null); setActiveQuote(q); setViewMode('editor'); }}
                               className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-xs font-semibold"
                             >
                               Editar
                             </button>
                             <button
-                              onClick={() => { setActiveQuote(q); setViewMode('client_web'); }}
+                              onClick={() => { const issue = waterproofIssue(q) || quoteTotals(q).invalid; if (issue) { notify(issue); return; } setWaterproofPending(false); setActiveQuote(q); setViewMode('client_web'); }}
                               title="Ver Link del Cliente"
                               className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1"
                             >
                               <ExternalLink className="w-3 h-3" /> Web
                             </button>
                             <button
-                              onClick={() => { setActiveQuote(q); setViewMode('preview'); }}
+                              onClick={() => { const issue = waterproofIssue(q) || quoteTotals(q).invalid; if (issue) { notify(issue); return; } setWaterproofPending(false); setActiveQuote(q); setViewMode('preview'); }}
                               className="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg text-xs font-semibold"
                             >
                               PDF
@@ -1546,14 +1586,14 @@ Texto del usuario: "${smartPromptText}"`;
                 </button>
 
                 <button
-                  onClick={() => setViewMode('client_web')}
+                  onClick={() => { if (canUseQuote()) setViewMode('client_web'); }}
                   className="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs rounded-xl font-bold flex items-center gap-1"
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> Portal Cliente
                 </button>
 
                 <button
-                  onClick={() => setViewMode('preview')}
+                  onClick={() => { if (canUseQuote()) setViewMode('preview'); }}
                   className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-xs rounded-xl font-bold flex items-center gap-1 shadow-lg shadow-emerald-500/20"
                 >
                   <Eye className="w-3.5 h-3.5" /> Ver PDF
@@ -1561,20 +1601,16 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
-            <SurfaceQuotePanel
+            <WaterproofQuotePanel
               key={activeQuote.id}
               catalog={catalog || []}
-              quoteItems={activeQuote.items || []}
-              onConfigure={(preset) => {
-                setNewCatalogItem({ ...preset, price: '' });
-                setCatalogReturnToEditor(true);
-                setActiveTab('catalog');
-                setShowCatalogModal(true);
-              }}
-              onApply={(item) => {
-                setActiveQuote(current => appendSurfaceItem(current, item));
-                notify('Partida por superficie agregada. Revisa las condiciones del documento.');
-              }}
+              quote={activeQuote}
+              generalTerms={company.defaultTerms}
+              onApply={setActiveQuote}
+              onSaveTemplate={handleSaveTemplate}
+              onPendingChange={setWaterproofPending}
+              voiceRequest={waterproofVoiceRequest}
+              onVoiceHandled={setWaterproofVoiceRequest}
             />
             {/* CALCULADORA PRIVADA DE MARGEN */}
             {showCalculator && (
@@ -1658,7 +1694,7 @@ Texto del usuario: "${smartPromptText}"`;
               <div className="flex gap-2">
                 <input 
                   type="text"
-                  placeholder='Escribe o dicta: "Cliente Juan Pérez 4421234567, 2 minisplit a 3200, 5 días de entrega, 50% anticipo..."'
+                  placeholder='Escribe o dicta: "Cotiza 60 metros cuadrados de impermeabilización acrílica"'
                   value={smartPromptText}
                   onChange={(e) => setSmartPromptText(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleProcessSmartPrompt()}
@@ -1765,7 +1801,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <label className="text-slate-400 block mb-1 font-medium">Garantía Escrita Ofrecida</label>
                   <input 
                     type="text"
-                    placeholder="Ej. 6 meses de garantía sobre mano de obra"
+                  placeholder="Garantía confirmada por el negocio, si se ofrece"
                     value={activeQuote.warrantyInfo}
                     onChange={(e) => setActiveQuote({ ...activeQuote, warrantyInfo: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
@@ -1881,7 +1917,7 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
 
               <p className="text-xs leading-5 text-slate-400">
-                Importa una lista desde PDF o foto. Las partidas reconocidas se agregan aquí manteniendo las anteriores; revisa cada descripción e importe antes de guardar.
+                {activeQuote.waterproof ? 'Ajusta las partidas del servicio desde el panel de impermeabilización. Puedes añadir detalles manuales aparte, con sus precios confirmados.' : 'Importa una lista desde PDF o foto. Las partidas reconocidas se agregan aquí manteniendo las anteriores; revisa cada descripción e importe antes de guardar.'}
               </p>
 
               {isImportingQuote && (
@@ -1902,6 +1938,7 @@ Texto del usuario: "${smartPromptText}"`;
                     <input 
                       type="number"
                       aria-label={`Cantidad de ${item.description || 'partida'}`}
+                      readOnly={Boolean(item.waterproofManaged)}
                       placeholder="1"
                       value={item.quantity}
                       onChange={(e) => setActiveQuote({
@@ -1916,6 +1953,7 @@ Texto del usuario: "${smartPromptText}"`;
                     <select
                       value={item.unit}
                       aria-label={`Unidad de ${item.description || 'partida'}`}
+                      disabled={Boolean(item.waterproofManaged)}
                       onChange={(e) => setActiveQuote({
                         ...activeQuote,
                         items: activeQuote.items.map(i => i.id === item.id ? { ...i, unit: e.target.value } : i)
@@ -1938,6 +1976,7 @@ Texto del usuario: "${smartPromptText}"`;
                     <input 
                       type="text"
                       aria-label="Descripción de partida"
+                      readOnly={Boolean(item.waterproofManaged)}
                       placeholder="Ej. Suministro y montaje de Minisplit 1.5 Ton"
                       value={item.description}
                       onChange={(e) => setActiveQuote({
@@ -1952,6 +1991,7 @@ Texto del usuario: "${smartPromptText}"`;
                     <input 
                       type="number"
                       aria-label={`Precio unitario de ${item.description || 'partida'}`}
+                      readOnly={Boolean(item.waterproofManaged)}
                       placeholder="$ 0.00"
                       value={item.unitPrice}
                       onChange={(e) => setActiveQuote({
@@ -1966,6 +2006,7 @@ Texto del usuario: "${smartPromptText}"`;
                     {(activeQuote.items || []).length > 1 && (
                       <button 
                         aria-label={`Quitar partida ${item.description || ''}`}
+                        disabled={Boolean(item.waterproofManaged)}
                         onClick={() => setActiveQuote({
                           ...activeQuote,
                           items: activeQuote.items.filter(i => i.id !== item.id)
@@ -2067,6 +2108,7 @@ Texto del usuario: "${smartPromptText}"`;
                   />
                 </div>
                 <div className="flex items-center gap-2 pt-3">
+                  {activeQuote.waterproof ? <span>Impuesto configurado: {taxPercent}%</span> : <>
                   <input 
                     type="checkbox"
                     id="ivaToggle"
@@ -2075,13 +2117,14 @@ Texto del usuario: "${smartPromptText}"`;
                     className="rounded border-slate-800 text-slate-100 focus:ring-0"
                   />
                   <label htmlFor="ivaToggle" className="text-slate-300">Incluir IVA (16%)</label>
+                  </>}
                 </div>
               </div>
 
               <div className="text-right">
                 <span className="text-slate-400 block text-[10px]">Total Final</span>
                 <span className="text-lg font-bold text-slate-100">
-                  ${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} <span className="text-xs font-normal text-slate-400">MXN</span>
+                  {totals.invalid ? 'Revisa los importes' : `$${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`} <span className="text-xs font-normal text-slate-400">MXN</span>
                 </span>
               </div>
             </div>
@@ -2105,6 +2148,7 @@ Texto del usuario: "${smartPromptText}"`;
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 text-slate-100 shadow-2xl">
+              {activeQuote.waterproof?.preliminary && <p className="cotiq-waterproof-label"><strong>Estimación preliminar · requiere inspección.</strong> El importe no es definitivo.</p>}
               <div className="flex justify-between items-start border-b border-slate-800 pb-4">
                 <div>
                   <h2 className="text-xl font-bold text-slate-100">{company.name || 'Empresa Emisora'}</h2>
@@ -2135,7 +2179,7 @@ Texto del usuario: "${smartPromptText}"`;
                         <p className="font-semibold text-slate-200">{item.description}</p>
                         <span className="text-[10px] text-slate-500">{item.quantity} {item.unit} x ${Number(item.unitPrice||0).toLocaleString('es-MX')}</span>
                       </div>
-                      <span className="font-bold text-emerald-400">${(item.surfacePriced ? quoteLineAmount(item) : ((item.quantity||1) * (item.unitPrice||0))).toLocaleString('es-MX')}</span>
+                      <span className="font-bold text-emerald-400">${(activeQuote.waterproof ? documentLineAmount(activeQuote, item) : (item.surfacePriced ? quoteLineAmount(item) : ((item.quantity||1) * (item.unitPrice||0)))).toLocaleString('es-MX')}</span>
                     </div>
                   ))}
                 </div>
@@ -2157,8 +2201,8 @@ Texto del usuario: "${smartPromptText}"`;
 
               <div className="bg-emerald-950/30 border border-emerald-500/30 p-4 rounded-2xl flex justify-between items-center text-xs">
                 <div>
-                  <span className="text-slate-400 block">Anticipo Requerido ({activeQuote.advancePercent}%)</span>
-                  <span className="text-lg font-black text-emerald-400">${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</span>
+                  <span className="text-slate-400 block">{activeQuote.waterproof && activeQuote.advancePercent === '' ? 'Anticipo no definido' : `Anticipo Requerido (${activeQuote.advancePercent}%)`}</span>
+                  {(!activeQuote.waterproof || activeQuote.advancePercent !== '') && <span className="text-lg font-black text-emerald-400">${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</span>}
                 </div>
                 <div className="text-right">
                   <span className="text-slate-400 block">Total Final</span>
@@ -2222,9 +2266,10 @@ Texto del usuario: "${smartPromptText}"`;
                 </button>
                 <button
                   onClick={handleDownloadPDF}
+                  disabled={isExportingPdf}
                   className="px-3.5 py-1.5 bg-slate-100 hover:bg-white text-slate-950 font-bold rounded-xl transition-colors flex items-center gap-1.5"
                 >
-                  <Printer className="w-3.5 h-3.5" /> Guardar PDF
+                  <Printer className="w-3.5 h-3.5" /> {isExportingPdf ? 'Generando PDF…' : 'Guardar PDF'}
                 </button>
                 <button
                   onClick={handleWhatsApp}
@@ -2237,6 +2282,7 @@ Texto del usuario: "${smartPromptText}"`;
 
             {/* AÑADIDO: id="pdf-content" PARA HTML2PDF */}
             <div id="pdf-content" className="bg-white text-slate-900 p-8 sm:p-12 rounded-2xl border border-slate-200 shadow-2xl max-w-3xl mx-auto print:shadow-none print:border-none print:p-0">
+              {activeQuote.waterproof?.preliminary && <p className="cotiq-waterproof-label"><strong>ESTIMACIÓN PRELIMINAR · REQUIERE INSPECCIÓN</strong><br />El importe no es definitivo. Debe revisarse el estado de la azotea antes de confirmar el trabajo.</p>}
               
               <div className="flex justify-between items-start border-b-2 border-slate-900 pb-6 mb-6">
                 <div className="space-y-1">
@@ -2253,7 +2299,7 @@ Texto del usuario: "${smartPromptText}"`;
                 </div>
 
                 <div className="text-right">
-                  <h2 className="text-2xl font-black text-slate-900 tracking-wider uppercase">{activeQuote.type}</h2>
+                  <h2 className="text-2xl font-black text-slate-900 tracking-wider uppercase">{activeQuote.waterproof?.preliminary ? 'Estimación preliminar' : activeQuote.type}</h2>
                   <div className="mt-2 border border-slate-300 rounded overflow-hidden text-xs">
                     <div className="grid grid-cols-2 bg-slate-100 font-bold border-b border-slate-300 text-center py-1 px-2">
                       <span>FOLIO</span>
@@ -2303,7 +2349,7 @@ Texto del usuario: "${smartPromptText}"`;
                       <td className="border-r border-slate-200 p-2 text-center text-slate-600">{item.unit}</td>
                       <td className="border-r border-slate-200 p-2 text-slate-800">{item.description || '—'}</td>
                       <td className="border-r border-slate-200 p-2 text-right">${Number(item.unitPrice || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
-                      <td className="p-2 text-right font-semibold">${quoteLineAmount(item).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
+                      <td className="p-2 text-right font-semibold">${documentLineAmount(activeQuote, item).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -2345,10 +2391,10 @@ Texto del usuario: "${smartPromptText}"`;
                     </div>
                   )}
 
-                  {company.defaultTerms && (
+                  {(activeQuote.waterproof ? activeQuote.waterproof.generalTerms : company.defaultTerms) && (
                     <div className="text-[10px] text-slate-500 pt-1 border-t border-slate-200">
                       <span className="font-bold block">Términos Generales:</span>
-                      <p>{company.defaultTerms}</p>
+                      <p>{activeQuote.waterproof ? activeQuote.waterproof.generalTerms : company.defaultTerms}</p>
                     </div>
                   )}
                 </div>
@@ -2372,7 +2418,7 @@ Texto del usuario: "${smartPromptText}"`;
                       </tr>
                       {activeQuote.includeIVA && (
                         <tr className="border-b border-slate-200">
-                          <td className="p-1.5 font-bold bg-slate-50 border-r border-slate-200">IVA (16%)</td>
+                          <td className="p-1.5 font-bold bg-slate-50 border-r border-slate-200">{activeQuote.waterproof ? `Impuesto (${taxPercent}%)` : 'IVA (16%)'}</td>
                           <td className="p-1.5 text-right font-medium">${ivaVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
                         </tr>
                       )}
@@ -2380,10 +2426,10 @@ Texto del usuario: "${smartPromptText}"`;
                         <td className="p-1.5 border-r border-slate-300">TOTAL</td>
                         <td className="p-1.5 text-right text-slate-900">${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</td>
                       </tr>
-                      <tr className="bg-emerald-50 text-emerald-900 font-bold border-t border-slate-300">
+                      {(!activeQuote.waterproof || activeQuote.advancePercent !== '') && <tr className="bg-emerald-50 text-emerald-900 font-bold border-t border-slate-300">
                         <td className="p-1.5 border-r border-slate-300">Anticipo ({activeQuote.advancePercent}%)</td>
                         <td className="p-1.5 text-right">${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</td>
-                      </tr>
+                      </tr>}
                     </tbody>
                   </table>
                 </div>
@@ -2619,8 +2665,9 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
+            <WaterproofLibrary catalog={catalog || []} onSave={handleSaveTemplate} />
             <p className="text-xs text-slate-400">
-              Sube una lista de servicios o materiales. Cotiq la lee en este dispositivo y propone una categoría para cada concepto; podrás revisar todo antes de guardarlo.
+              La lectura de PDF o foto requiere la integración externa configurada. Revisa los conceptos y precios; importarlos no los convierte en tarifas confirmadas.
             </p>
 
             {isImportingCatalog && (
@@ -2799,7 +2846,7 @@ Texto del usuario: "${smartPromptText}"`;
             {showCatalogModal && (
               <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
                 <div role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title" onKeyDown={(event) => {
-                  if (event.key === 'Escape') { setShowCatalogModal(false); if (catalogReturnToEditor) { setActiveTab('quotes'); setCatalogReturnToEditor(false); } }
+                  if (event.key === 'Escape') setShowCatalogModal(false);
                   if (event.key === 'Tab') {
                     const controls = [...event.currentTarget.querySelectorAll('button,input,select,textarea')].filter(el => !el.disabled && el.offsetParent !== null);
                     const first = controls[0], last = controls[controls.length - 1];
@@ -2808,8 +2855,8 @@ Texto del usuario: "${smartPromptText}"`;
                   }
                 }} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <h3 id="catalog-modal-title" className="font-bold text-sm text-slate-100">{catalogReturnToEditor ? 'Configurar tarifa por m²' : 'Agregar Concepto al Catálogo'}</h3>
-                    <button aria-label="Cerrar formulario de catálogo" onClick={() => { setShowCatalogModal(false); if (catalogReturnToEditor) { setActiveTab('quotes'); setCatalogReturnToEditor(false); } }} className="text-slate-400 hover:text-slate-200">
+                    <h3 id="catalog-modal-title" className="font-bold text-sm text-slate-100">Agregar Concepto al Catálogo</h3>
+                    <button aria-label="Cerrar formulario de catálogo" onClick={() => setShowCatalogModal(false)} className="text-slate-400 hover:text-slate-200">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
@@ -2818,7 +2865,6 @@ Texto del usuario: "${smartPromptText}"`;
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!newCatalogItem.concept.trim()) return;
-                      if (catalogReturnToEditor && !(Number(newCatalogItem.price) > 0)) { notify('Introduce una tarifa por m² mayor que cero.'); return; }
                       const created = {
                         id: Date.now(),
                         concept: newCatalogItem.concept,
@@ -2831,7 +2877,6 @@ Texto del usuario: "${smartPromptText}"`;
                       localStorage.setItem('cotiq_catalog', JSON.stringify(updated));
                       setNewCatalogItem({ concept: '', unit: 'Servicio', price: '', category: 'Otros' });
                       setShowCatalogModal(false);
-                      if (catalogReturnToEditor) { setActiveTab('quotes'); setCatalogReturnToEditor(false); }
                       notify('Concepto guardado');
                     }} 
                     className="space-y-3 text-xs"
@@ -2849,7 +2894,7 @@ Texto del usuario: "${smartPromptText}"`;
                       />
                     </div>
 
-                    <div hidden={catalogReturnToEditor}>
+                    <div>
                       <label className="text-slate-400 block mb-1">Unidad de Medida</label>
                       <select
                         value={newCatalogItem.unit}
@@ -2865,7 +2910,7 @@ Texto del usuario: "${smartPromptText}"`;
                       </select>
                     </div>
 
-                    <div hidden={catalogReturnToEditor}>
+                    <div>
                       <label className="text-slate-400 block mb-1">Categoría</label>
                       <select
                         value={newCatalogItem.category}
@@ -2880,8 +2925,6 @@ Texto del usuario: "${smartPromptText}"`;
                       <label htmlFor="catalog-rate" className="text-slate-400 block mb-1">Precio Unitario ($ MXN)</label>
                       <input 
                         id="catalog-rate"
-                        autoFocus={catalogReturnToEditor}
-                        min={catalogReturnToEditor ? '0.01' : undefined}
                         type="number" 
                         step="0.01"
                         required
@@ -2895,7 +2938,7 @@ Texto del usuario: "${smartPromptText}"`;
                     <div className="flex gap-2 pt-2">
                       <button 
                         type="button" 
-                        onClick={() => { setShowCatalogModal(false); if (catalogReturnToEditor) { setActiveTab('quotes'); setCatalogReturnToEditor(false); } }}
+                        onClick={() => setShowCatalogModal(false)}
                         className="w-1/2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl"
                       >
                         Cancelar

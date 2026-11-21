@@ -25,6 +25,20 @@ No uses la configuración remota de `.env` para probar el backend: el arranque o
 
 ## Recuperación del cotizador original
 
+### Especialización integrada actual
+
+Rama `feature/cotiq-impermeabilizacion-integrada`, nacida de `49a8d59` (incluye la recuperación `770d741` y el inicio local aislado). Se conserva la aplicación original; no se recuperó la interfaz separada de `50552e0`.
+
+1. En **Catálogo → Servicios de impermeabilización**, configura acrílica, prefabricada, mantenimiento, mano de obra o preparación/reparación superficial. También puedes prepararlas desde el selector del editor.
+2. Confirma tarifa por m², qué incluye, impuesto y vigencia. Alcance, condiciones, garantía, anticipo y trabajos adicionales están en desplegables opcionales. No hay precios comerciales precargados. Escribe impuesto 0 únicamente cuando corresponda a tu negocio.
+3. En el editor original, selecciona **Servicio habitual**, introduce superficie y pulsa **Preparar cotización**. Después de cambiar superficie o adicionales, pulsa **Aplicar cambios al documento**. El total del panel corresponde al servicio; el total final del editor incluye también las partidas manuales y descuentos.
+4. Revisa cliente y condiciones; guarda, abre el PDF o usa la opción original de compartir. Para daños o condiciones desconocidas, activa **Requiere inspección**: el PDF y el mensaje compartido lo identifican como estimación preliminar.
+5. Actualizar una plantilla solo afecta nuevas aplicaciones. Los documentos y sus duplicados conservan su copia; **Usar la tarifa actual del catálogo** es explícito y advierte que también sustituye las condiciones. Cambiar solo superficie conserva los detalles particulares ya editados.
+
+La instrucción «Cotiza 60 metros cuadrados de impermeabilización acrílica» funciona localmente con una tarifa confirmada; no consulta precios ni necesita IA externa. El dictado depende del reconocimiento del navegador. Fotografías e importación originales siguen presentes; los servicios externos permanecen bloqueados en el entorno local seguro.
+
+Pruebas actuales: `npm test`, `npm run lint`, `npm run build`. Con API/Vite locales activos y Playwright instalado: define `COTIQ_PLAYWRIGHT_MODULE` con la ruta a `playwright/index.mjs` y ejecuta `node scripts/check-waterproof-editor.mjs`. Usa un contexto de navegador desechable con documentos sintéticos, sin simular autenticación ni conceder permisos. Evidencia y limitaciones: [WATERPROOF-VALIDATION.md](WATERPROOF-VALIDATION.md). Las instrucciones de recuperación que siguen describen la entrega anterior, no el panel actual.
+
 Rama actual: `refine/cotiq-original-superficie`. Original conservado: `2f5c936`. Versión especializada anterior completa: `50552e0`, en `redesign/cotiq-impermeabilizacion`. No se utilizó un restablecimiento destructivo.
 
 Abre esta carpeta en VS Code y usa los comandos de inicio local seguro descritos arriba. Para revisar exclusivamente la interfaz puede usarse `npm run dev:web`, pero no inicia autenticación por sí solo.

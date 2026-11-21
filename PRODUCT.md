@@ -28,19 +28,23 @@ Los usuarios preparan cotizaciones en pesos mexicanos, con RFC e IVA, selecciona
 - Administrar clientes, catálogo, datos de empresa, planes y licencias.
 - Exportar cotizaciones a PDF, compartirlas por WhatsApp y guardar borradores sin conexión.
 - Usar el dictado o texto para generar partidas de cotización.
-- Manejar precios en MXN, RFC e IVA del 16 %.
+- Manejar precios en MXN y RFC; impuestos confirmados por plantilla. Los documentos anteriores conservan su opción de IVA del 16 % y su aritmética original.
 - Cotiq es un cotizador; no debe presentarse como sistema de facturación electrónica.
 - El cotizador original vuelve a ser la experiencia principal, conservando sus cinco secciones y el editor completo. `?classic=1` abre la misma aplicación.
 - El trabajo especializado anterior permanece en Git y sus documentos `cotiq_roof_v1` se consultan sin escritura ni migración desde la lista original.
 - Exportar PDF y compartir son operaciones locales; no crean un portal público ni garantizan la entrega por WhatsApp.
-- Las bases acrílica y prefabricada solo preparan nombre y unidad; el negocio introduce la tarifa mediante el catálogo existente. La primera recuperación no añade condiciones técnicas ni garantías por servicio. Los campos actuales del documento y las condiciones de Mi Empresa siguen disponibles.
+- Cinco bases sin precios comerciales: acrílica, prefabricada, mantenimiento, mano de obra y preparación/reparación superficial. El negocio confirma tarifa por m², inclusiones, impuesto y vigencia; alcance y condiciones se ajustan opcionalmente. No se inventan garantías, anticipos ni especificaciones.
+- Plantillas reutilizables en el catálogo existente. El editor conserva una copia de tarifa, adicionales, condiciones y fecha de confirmación. Actualizar el catálogo no modifica documentos anteriores; usar una nueva revisión requiere una acción explícita y advierte que sustituye condiciones.
+- Adicionales configurados y elegidos expresamente: m², metro lineal, pieza o importe fijo. Los materiales/mano de obra principales no pueden cobrarse otra vez como adicionales si ya están incluidos. Los detalles manuales del editor siguen disponibles y deben revisarse para evitar duplicaciones comerciales.
+- Redondeo de cada partida a centavos, después descuento, impuesto y anticipo. La superficie debe ser positiva, sin exponentes ni más de dos decimales; se admite coma decimal.
+- Una instrucción local como «Cotiza 60 metros cuadrados de impermeabilización acrílica» prepara el panel usando exclusivamente tarifas confirmadas. No necesita IA externa. Micrófono opcional con el reconocimiento existente del navegador.
 - Los trabajos con condiciones desconocidas se identifican como estimaciones preliminares que requieren inspección.
 - Se conservan los controles de sesión, licencia, créditos y pagos originales. No se agrega una ruta gratuita paralela ni se modifican las reglas del backend.
 - Respaldo JSON de claves `cotiq_` y `pf_`, huella SHA-256 y comparación de valores exactos. Verificar no restaura ni sobrescribe. El respaldo contiene información privada del negocio.
 
 ## Funciones anteriores conservadas
 
-El editor principal conserva clientes, catálogo, voz, fotografías, importación con Gemini, firmas, anticipos, PDF, autenticación, licencias y pagos. Sus datos se mantienen en las mismas claves. La aplicación de una superficie agrega una partida con valores propios y una marca opcional `surfacePriced` para mantener el redondeo comprobado; las partidas históricas conservan su aritmética. No cambia el mecanismo de persistencia ni se transforma ningún documento al leerlo.
+El editor principal conserva clientes, catálogo, voz, fotografías, importación con Gemini, firmas, anticipos, PDF, autenticación, licencias y pagos. Las integraciones externas permanecen desactivadas en el entorno local aislado. Sus datos se mantienen en las mismas claves. El nuevo grupo lleva `waterproofManaged` y el documento guarda un snapshot `waterproof`; no convierte documentos al leerlos. Los documentos de la primera recuperación con `surfacePriced` y los históricos conservan su aritmética. El guardado verifica la escritura antes de anunciar éxito; no cambia el almacenamiento a servidor ni asigna propietarios.
 
 ## Brand Commitments
 
