@@ -1,0 +1,27 @@
+import React from 'react';
+import { documentLineAmount } from './quote-totals.js';
+import { commercialDocumentData } from './commercial-document.js';
+import './commercial-document.css';
+
+const currency = amount => Number(amount).toLocaleString('es-MX', {style:'currency',currency:'MXN',minimumFractionDigits:2});
+export default function CommercialQuoteDocument({quote,company,quotes=[],qrUrl}) {
+  const {ready,missing,preliminary,folio,issuer,totals,conditions,financialValid,inclusions}=commercialDocumentData(quote,company,quotes);
+  const amount=financialValid?currency:()=> 'Pendiente';
+  return <article id="pdf-content" className="commercial-document">
+    {!ready && <section className="commercial-status"><strong>BORRADOR · NO LISTO PARA EMITIR</strong><p>Pendiente: {missing.join('; ')}.</p></section>}
+    {preliminary && <section className="commercial-status commercial-preliminary"><strong>ESTIMACIÓN PRELIMINAR · REQUIERE INSPECCIÓN</strong><p>El importe no es definitivo. Las condiciones pendientes deben revisarse antes de confirmar el trabajo.</p></section>}
+    <header className="commercial-heading">
+      <div className="commercial-issuer">{issuer.logo && <img src={issuer.logo} width="160" height="64" alt="Logotipo del negocio emisor" />}<h1>{issuer.name || 'Emisor pendiente de confirmar'}</h1>{issuer.tagline && <p>{issuer.tagline}</p>}{issuer.phone && <p>Tel. {issuer.phone}</p>}{issuer.email && <p>{issuer.email}</p>}{issuer.address && <p>{issuer.address}</p>}{issuer.rfc && <p>RFC: {issuer.rfc}</p>}</div>
+      <div className="commercial-reference"><h2>{preliminary?'Estimación preliminar':quote.type||'Cotización'}</h2><dl><div><dt>Folio</dt><dd>{folio || 'Pendiente'}</dd></div><div><dt>Fecha</dt><dd>{quote.date || 'Pendiente'}</dd></div>{quote.validityDays && <div><dt>Vigencia</dt><dd>{quote.validityDays} días naturales</dd></div>}</dl></div>
+    </header>
+    <section className="commercial-customer"><h3>Preparada para</h3><strong>{quote.clientName || 'Cliente pendiente de confirmar'}</strong>{quote.clientContact && <p>Contacto: {quote.clientContact}</p>}{quote.clientPhone && <p>{quote.clientPhone}</p>}{quote.clientEmail && <p>{quote.clientEmail}</p>}{quote.clientRfc && <p>RFC: {quote.clientRfc}</p>}{quote.projectLocation && <p>Trabajo: {quote.projectLocation}</p>}</section>
+    <table className="commercial-lines"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Precio unitario</th><th>Importe</th></tr></thead><tbody>{(quote.items||[]).map((item,index)=><tr key={item.id||index}><td>{item.description || 'Concepto pendiente'}</td><td>{item.quantity} {item.unit}</td><td>{amount(item.unitPrice||0)}</td><td>{amount(documentLineAmount(quote,item))}</td></tr>)}</tbody></table>
+    <section className="commercial-summary"><dl><div><dt>Subtotal</dt><dd>{amount(totals.grossSubtotal)}</dd></div>{totals.discountVal>0 && <><div><dt>Descuento ({quote.discount}%)</dt><dd>−{amount(totals.discountVal)}</dd></div><div><dt>Subtotal con descuento</dt><dd>{amount(totals.netSubtotal)}</dd></div></>}{totals.taxPercent>0 && <div><dt>Impuesto ({totals.taxPercent}%)</dt><dd>{amount(totals.ivaVal)}</dd></div>}<div className="commercial-total"><dt>Total · MXN</dt><dd>{amount(totals.totalVal)}</dd></div>{Number(quote.advancePercent)>0 && <div><dt>Anticipo ({quote.advancePercent}%)</dt><dd>{amount(totals.advanceVal)}</dd></div>}</dl></section>
+    {inclusions && <p className="commercial-inclusions">{inclusions}</p>}
+    {conditions.map(([title,value])=><section className="commercial-condition" key={title}><h3>{title}</h3><p>{value}</p></section>)}
+    {issuer.clabe && <section className="commercial-condition"><h3>Datos de pago confirmados</h3>{issuer.bankHolder && <p>Titular: {issuer.bankHolder}</p>}{issuer.bank && <p>Banco: {issuer.bank}</p>}<p>CLABE: {issuer.clabe}</p>{quote.includePaymentQr && qrUrl && <img src={qrUrl} width="96" height="96" alt="QR de CLABE, servicio externo" />}</section>}
+    {quote.photos?.length>0 && <section className="commercial-photos"><h3>Evidencia fotográfica</h3><div>{quote.photos.map((src,index)=><figure key={index}><img src={src} width="300" height="190" alt={`Evidencia ${index+1}`} /><figcaption>Fotografía {index+1}</figcaption></figure>)}</div></section>}
+    {(quote.signatureIssuer||quote.signatureClient||quote.requestAcceptance) && <section className="commercial-signatures">{[['Emisor',quote.signatureIssuer,issuer.name],['Aceptación del cliente',quote.signatureClient,quote.clientName]].filter(([,signature])=>signature||quote.requestAcceptance).map(([label,signature,name])=><div key={label}>{signature ? <img src={signature} width="180" height="70" alt={label} /> : <div className="commercial-signature-space" />}<strong>{name}</strong><p>{label}</p></div>)}</section>}
+    <footer className="commercial-footer">{folio || 'Borrador sin folio'} · {issuer.name || 'Emisor pendiente'}{!ready?' · Borrador':preliminary?' · Importe sujeto a inspección':''}</footer>
+  </article>;
+}

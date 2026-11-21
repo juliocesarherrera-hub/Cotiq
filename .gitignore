@@ -30,3 +30,4 @@ lerna-debug.log*
 *.zip
 test-results/
 .local-dev/
+output/pdf/

@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import html2pdf from 'html2pdf.js'; // AÑADIDO: Librería para exportar a PDF
+import CommercialQuoteDocument from './CommercialQuoteDocument.jsx';
+import ModalSurface from './ModalSurface.jsx';
+import { downloadCommercialPdf } from './commercial-pdf.js';
+import { documentReadiness, documentIssuer, documentFolio, nextDocumentFolio } from './commercial-document.js';
 import { LEGAL_TERMS_VERSION } from '../legal-config.js';
 import { 
   FileText, 
@@ -25,12 +28,10 @@ import {
   ArrowRightLeft,
   Check,
   ShieldCheck,
-  Lock,
   Calculator,
   ExternalLink, 
   CreditCard,
   Award,
-  Zap,
   WifiOff,
   Wifi,
   ArrowLeft,
@@ -51,6 +52,7 @@ import { quoteLineAmount } from './surface-quote.js';
 import './surface-quote.css';
 import './waterproofing.css';
 import './editor-continuous.css';
+import './product-system.css';
 import PreservedRoofDocuments from './PreservedRoofDocuments.jsx';
 
 // OpenRouter elige un modelo gratuito disponible; así se evita depender de IDs retirados.
@@ -389,8 +391,12 @@ export default function App() {
 
   const saveCompanyData = (newCompany) => {
     setCompany(newCompany);
-    localStorage.setItem('cotiq_company', JSON.stringify(newCompany));
-    notify('Perfil de empresa guardado');
+    try {
+      const serialized=JSON.stringify(newCompany);
+      localStorage.setItem('cotiq_company',serialized);
+      if(localStorage.getItem('cotiq_company')!==serialized)throw new Error('Escritura no verificada.');
+      notify('Perfil de empresa guardado');
+    } catch { notify('Los cambios de empresa siguen visibles, pero no se guardaron. Revisa el espacio del navegador antes de salir.'); }
   };
 
   const saveQuotesList = (newQuotes) => {
@@ -422,6 +428,8 @@ export default function App() {
     setWaterproofPending(false);
     setActiveQuote({
       id: createQuoteId(),
+      folio: nextDocumentFolio(quotes),
+      issuerSnapshot: structuredClone(company),
       type: 'Cotización',
       status: 'Borrador',
       date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
@@ -992,6 +1000,7 @@ Texto del usuario: "${smartPromptText}"`;
     const cloned = {
       ...structuredClone(quoteToDuplicate),
       id: createQuoteId(),
+      folio: nextDocumentFolio(quotes),
       date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
       status: 'Borrador'
     };
@@ -1206,16 +1215,15 @@ Texto del usuario: "${smartPromptText}"`;
     const element = document.getElementById('pdf-content');
     if (!element) return;
     
-    const opt = {
-      margin:       [10, 10, 10, 10],
-      filename:     `${activeQuote.id}_${activeQuote.clientName || 'Cotizacion'}.pdf`,
-      image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { scale: 2, useCORS: true, logging: false },
-      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-
     setIsExportingPdf(true);
-    try { await html2pdf().set(opt).from(element).save(); notify('PDF generado.'); }
+    try {
+      const latestQuotes=JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+      if (!Array.isArray(latestQuotes)) throw new Error('Lista de documentos no disponible.');
+      const readiness=documentReadiness(activeQuote,company,latestQuotes);
+      if (readiness.duplicateFolio) { notify('Ese folio ya está en uso. Cámbialo antes de exportar.'); return; }
+      const filename=`${readiness.ready?'':'BORRADOR_'}${readiness.folio || 'Cotizacion'}.pdf`.replace(/[/\\]/g,'-');
+      await downloadCommercialPdf(activeQuote,company,latestQuotes,filename,activeQuote.includePaymentQr?qrUrl:null);notify(readiness.ready?'PDF generado.':'PDF de borrador generado; revisa sus datos pendientes.');
+    }
     catch { notify('No se pudo generar el PDF. El documento sigue abierto; vuelve a intentar.'); }
     finally { setIsExportingPdf(false); }
   };
@@ -1232,15 +1240,18 @@ Texto del usuario: "${smartPromptText}"`;
   const totalCotizadoSum = (quotes || []).reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
 
   const totalAprobadoSum = (quotes || []).filter(q => q?.status === 'Aprobado').reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
+  const visibleClients=(clients || []).filter(c=>[c?.name,c?.contact,c?.phone,c?.email].some(value=>String(value || '').toLowerCase().includes((clientSearch || '').toLowerCase())));
+  const visibleCatalog=(catalog || []).filter(cat=>`${cat?.concept || ''} ${cat?.category || suggestCatalogCategory(cat?.concept || '')}`.toLowerCase().includes((catalogSearch || '').toLowerCase())).filter(cat=>catalogCategoryFilter==='Todas' || (cat?.category || suggestCatalogCategory(cat?.concept || ''))===catalogCategoryFilter);
 
   const handleWhatsApp = () => {
     if (!canUseQuote()) return;
+    const readiness=documentReadiness(activeQuote,company,quotes);
     const itemsFormatted = (activeQuote.items || [])
       .map(i => `• *${i?.description || 'Partida'}*: ${i?.quantity || 1} ${i?.unit || 'Servicio'} x $${Number(i?.unitPrice || 0).toLocaleString('es-MX')} = *$${(activeQuote.waterproof ? documentLineAmount(activeQuote, i) : (i.surfacePriced ? quoteLineAmount(i) : ((i?.quantity||1) * (i?.unitPrice||0)))).toLocaleString('es-MX')}*`)
       .join('\n');
 
-    const text = `${activeQuote.waterproof?.preliminary ? '*ESTIMACIÓN PRELIMINAR: requiere inspección. No es un precio definitivo.*\n' : ''}` + `📋 *${(activeQuote.type || 'Cotización').toUpperCase()} NO. ${activeQuote.id}*\n` +
-      `🏢 *Emisor:* ${company.name || 'Servicios Especializados'}\n` +
+    const text = `${readiness.ready?'':'*BORRADOR: datos pendientes de confirmar.*\n'}${activeQuote.waterproof?.preliminary ? '*ESTIMACIÓN PRELIMINAR: requiere inspección. No es un precio definitivo.*\n' : ''}` + `📋 *${(activeQuote.type || 'Cotización').toUpperCase()} ${readiness.folio || 'SIN FOLIO CONFIRMADO'}*\n` +
+      `🏢 *Emisor:* ${readiness.issuer.name || 'Emisor pendiente de confirmar'}\n` +
       `👤 *Cliente:* ${activeQuote.clientName || 'Cliente'}\n` +
       `-----------------------------------\n` +
       `${itemsFormatted}\n` +
@@ -1258,10 +1269,11 @@ Texto del usuario: "${smartPromptText}"`;
     window.open(url, '_blank');
   };
 
-  const qrUrl = company.clabe && isOnline ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CLABE:${company.clabe}` : null;
+  const paymentIssuer=documentIssuer(activeQuote,company);
+  const qrUrl = paymentIssuer.clabe && isOnline ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CLABE:${encodeURIComponent(paymentIssuer.clabe)}` : null;
 
   return (
-    <div className="cotiq-light min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans antialiased selection:bg-slate-800 pb-12">
+    <div data-section={activeTab} className="cotiq-product cotiq-light min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans antialiased selection:bg-slate-800 pb-12">
       
       {toast && (
         <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 bg-slate-100 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
@@ -1311,7 +1323,7 @@ Texto del usuario: "${smartPromptText}"`;
                 </span>
               </div>
               <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                <Lock className="w-2.5 h-2.5 text-emerald-500" /> Cifrado SSL 256-bit
+                Cotizaciones de impermeabilización
               </span>
             </div>
           </div>
@@ -1440,7 +1452,7 @@ Texto del usuario: "${smartPromptText}"`;
                   </div>
                   <h2 className="mt-5 text-xl sm:text-2xl font-bold tracking-tight text-slate-100">Tu próxima cotización empieza aquí</h2>
                   <p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">
-                    Reúne partidas, precios y condiciones en una propuesta clara para tu cliente. Puedes guardarla y compartirla como PDF o enlace interactivo.
+                    Elige un servicio confirmado, introduce los metros cuadrados y revisa tu cotización. Guarda el documento y comparte su PDF.
                   </p>
                   <div className="mt-6">
                     <button
@@ -1457,22 +1469,22 @@ Texto del usuario: "${smartPromptText}"`;
                     <li className="flex gap-3">
                       <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">1</span>
                       <div>
-                        <p className="text-sm font-semibold text-slate-200">Elige a tu cliente</p>
-                        <p className="mt-0.5 text-xs leading-5 text-slate-400">Selecciona uno guardado o agrega sus datos al crear la cotización.</p>
+                        <p className="text-sm font-semibold text-slate-200">Elige tu servicio</p>
+                        <p className="mt-0.5 text-xs leading-5 text-slate-400">Reutiliza una tarifa confirmada de tu catálogo.</p>
                       </div>
                     </li>
                     <li className="flex gap-3">
                       <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">2</span>
                       <div>
-                        <p className="text-sm font-semibold text-slate-200">Agrega servicios y precios</p>
-                        <p className="mt-0.5 text-xs leading-5 text-slate-400">Usa tu catálogo, dicta conceptos o captura las partidas manualmente.</p>
+                        <p className="text-sm font-semibold text-slate-200">Introduce la superficie</p>
+                        <p className="mt-0.5 text-xs leading-5 text-slate-400">Escribe los metros cuadrados y agrega solo los trabajos necesarios.</p>
                       </div>
                     </li>
                     <li className="flex gap-3">
                       <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">3</span>
                       <div>
                         <p className="text-sm font-semibold text-slate-200">Revisa y comparte</p>
-                        <p className="mt-0.5 text-xs leading-5 text-slate-400">Prepara el PDF y envíalo a tu cliente por WhatsApp o web.</p>
+                        <p className="mt-0.5 text-xs leading-5 text-slate-400">Confirma los datos del documento y descarga el PDF para enviarlo.</p>
                       </div>
                     </li>
                   </ol>
@@ -1564,13 +1576,14 @@ Texto del usuario: "${smartPromptText}"`;
                   onClick={() => setViewMode('list')}
                   className="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl text-xs font-semibold flex items-center gap-1"
                   title="Volver a la lista"
+                  aria-label="Volver a cotizaciones"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
                 <div>
                   <div className="flex items-center gap-2">
                     <h1 className="text-base font-bold text-slate-100">Editor de {activeQuote.type}</h1>
-                    <span className="text-xs text-slate-400 font-mono">({activeQuote.id})</span>
+                    <span className="text-xs text-slate-400">{documentFolio(activeQuote) || 'Folio pendiente'}</span>
                   </div>
                   <p className="text-xs text-slate-400">Prepara el trabajo. Cotiq hace las cuentas.</p>
                 </div>
@@ -1588,6 +1601,8 @@ Texto del usuario: "${smartPromptText}"`;
               quote={activeQuote}
               generalTerms={company.defaultTerms}
               companyName={company.name}
+              company={company}
+              quotes={quotes}
               tool={editorTool}
               onTool={tool => { if (tool === 'voice') setVoiceFeedback(''); setEditorTool(tool); }}
               onPhotoUpload={handlePhotoUpload}
@@ -1598,7 +1613,7 @@ Texto del usuario: "${smartPromptText}"`;
               onVoiceHandled={setWaterproofVoiceRequest}
               onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setReviewOpen(true); }}
             />
-            {reviewOpen && <QuoteReview quote={activeQuote} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); } }} onShare={handleWhatsApp} />}
+            {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={quotes} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); } }} onShare={handleWhatsApp} />}
             {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
@@ -2045,7 +2060,7 @@ Texto del usuario: "${smartPromptText}"`;
           <div className="space-y-4 max-w-2xl mx-auto">
             <div className="flex items-center justify-between bg-slate-900 p-3 rounded-2xl border border-slate-800 text-xs">
               <span className="text-emerald-400 font-bold flex items-center gap-1">
-                <ExternalLink className="w-3.5 h-3.5" /> Portal Web Interactivo para el Cliente
+                <ExternalLink className="w-3.5 h-3.5" /> Presentación local del documento
               </span>
               <button
                 onClick={() => setViewMode('editor')}
@@ -2056,89 +2071,7 @@ Texto del usuario: "${smartPromptText}"`;
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 text-slate-100 shadow-2xl">
-              {activeQuote.waterproof?.preliminary && <p className="cotiq-waterproof-label"><strong>Estimación preliminar · requiere inspección.</strong> El importe no es definitivo.</p>}
-              <div className="flex justify-between items-start border-b border-slate-800 pb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-100">{company.name || 'Empresa Emisora'}</h2>
-                  <p className="text-xs text-slate-400">{company.tagline || 'Servicios Especializados'}</p>
-                </div>
-                <div className="text-right">
-                  <span className="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full font-bold text-xs border border-emerald-500/20">
-                    {activeQuote.type} #{activeQuote.id}
-                  </span>
-                  <p className="text-[10px] text-slate-500 mt-1">{activeQuote.date}</p>
-                </div>
-              </div>
-
-              <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-xs space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase font-bold">Cliente:</span>
-                <p className="font-bold text-slate-200">{activeQuote.clientName || 'Cliente'}</p>
-                {activeQuote.projectLocation && <p className="text-slate-400">Ubicación: {activeQuote.projectLocation}</p>}
-                {activeQuote.executionDays && <p className="text-slate-400">Plazo de ejecución: {activeQuote.executionDays}</p>}
-                {activeQuote.warrantyInfo && <p className="text-emerald-400 font-medium">Garantía: {activeQuote.warrantyInfo}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-slate-300">Conceptos Presupuestados:</span>
-                <div className="space-y-1.5">
-                  {(activeQuote.items || []).map((item, idx) => (
-                    <div key={idx} className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center text-xs">
-                      <div>
-                        <p className="font-semibold text-slate-200">{item.description}</p>
-                        <span className="text-[10px] text-slate-500">{item.quantity} {item.unit} x ${Number(item.unitPrice||0).toLocaleString('es-MX')}</span>
-                      </div>
-                      <span className="font-bold text-emerald-400">${(activeQuote.waterproof ? documentLineAmount(activeQuote, item) : (item.surfacePriced ? quoteLineAmount(item) : ((item.quantity||1) * (item.unitPrice||0)))).toLocaleString('es-MX')}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {activeQuote.scope && (
-                <div className="space-y-1 text-xs">
-                  <span className="font-bold text-slate-300">Alcance del Trabajo:</span>
-                  <p className="text-slate-400 bg-slate-950 p-3 rounded-xl border border-slate-800">{activeQuote.scope}</p>
-                </div>
-              )}
-
-              {activeQuote.projectNote && <div><p className="font-bold text-slate-200 text-xs mb-1">Nota del trabajo</p><p className="text-slate-400 whitespace-pre-wrap">{activeQuote.projectNote}</p></div>}
-              {activeQuote.exclusions && (
-                <div className="space-y-1 text-xs">
-                  <span className="font-bold text-rose-300">Exclusiones:</span>
-                  <p className="text-slate-400 bg-slate-950 p-3 rounded-xl border border-rose-950/40">{activeQuote.exclusions}</p>
-                </div>
-              )}
-
-              <div className="bg-emerald-950/30 border border-emerald-500/30 p-4 rounded-2xl flex justify-between items-center text-xs">
-                <div>
-                  <span className="text-slate-400 block">{activeQuote.waterproof && activeQuote.advancePercent === '' ? 'Anticipo no definido' : `Anticipo Requerido (${activeQuote.advancePercent}%)`}</span>
-                  {(!activeQuote.waterproof || activeQuote.advancePercent !== '') && <span className="text-lg font-black text-emerald-400">${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</span>}
-                </div>
-                <div className="text-right">
-                  <span className="text-slate-400 block">Total Final</span>
-                  <span className="text-base font-bold text-slate-200">${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</span>
-                </div>
-              </div>
-
-              {company.clabe && (
-                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-xs space-y-2">
-                  <span className="font-bold text-slate-200 block">💳 Transferencia Interbancaria (SPEI):</span>
-                  {company.bankHolder && <p className="text-slate-400">Titular: {company.bankHolder}</p>}
-                  <p className="font-mono text-emerald-400 font-bold">{company.bank ? `${company.bank} • ` : ''}CLABE: {company.clabe}</p>
-                  {qrUrl && <img src={qrUrl} alt="QR SPEI" className="w-24 h-24 rounded border border-slate-800 mt-2" />}
-                </div>
-              )}
-
-              {(activeQuote.photos || []).length > 0 && (
-                <div className="space-y-2">
-                  <span className="text-xs font-bold text-slate-300">Anexo Fotográfico de Obra:</span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {activeQuote.photos.map((p, idx) => (
-                      <img key={idx} src={p} alt="Foto de obra" className="rounded-xl border border-slate-800 object-cover aspect-square" />
-                    ))}
-                  </div>
-                </div>
-              )}
-
+              <CommercialQuoteDocument quote={activeQuote} company={company} quotes={quotes} qrUrl={qrUrl} />
               <div className="space-y-3 pt-2">
                 {activeQuote.signatureClient ? (
                   <div className="bg-slate-950 p-4 rounded-2xl border border-emerald-500/30 text-center space-y-2">
@@ -2164,8 +2097,8 @@ Texto del usuario: "${smartPromptText}"`;
         {activeTab === 'quotes' && viewMode === 'preview' && (
           <div className="space-y-4">
             
-            <div className="print:hidden flex items-center justify-between bg-slate-900 p-3 rounded-2xl border border-slate-800 text-xs">
-              <span className="text-slate-400 font-medium">Documento Formal A4 Membretado Pro</span>
+            <div className="cotiq-document-toolbar print:hidden">
+              <span>Documento A4 · revisa los datos antes de enviarlo</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setViewMode('editor')}
@@ -2190,195 +2123,7 @@ Texto del usuario: "${smartPromptText}"`;
             </div>
 
             {/* AÑADIDO: id="pdf-content" PARA HTML2PDF */}
-            <div id="pdf-content" className="bg-white text-slate-900 p-8 sm:p-12 rounded-2xl border border-slate-200 shadow-2xl max-w-3xl mx-auto print:shadow-none print:border-none print:p-0">
-              {activeQuote.waterproof?.preliminary && <p className="cotiq-waterproof-label"><strong>ESTIMACIÓN PRELIMINAR · REQUIERE INSPECCIÓN</strong><br />El importe no es definitivo. Debe revisarse el estado de la azotea antes de confirmar el trabajo.</p>}
-              
-              <div className="flex justify-between items-start border-b-2 border-slate-900 pb-6 mb-6">
-                <div className="space-y-1">
-                  {company.logo && (
-                    <img src={company.logo} alt="Logo Empresa" className="max-h-14 max-w-xs object-contain mb-2" />
-                  )}
-                  <h1 className="font-extrabold text-xl text-slate-900 uppercase tracking-tight">
-                    {company.name || 'NOMBRE DE TU EMPRESA'}
-                  </h1>
-                  <p className="text-xs text-slate-600 font-medium">{company.tagline || 'Servicios Profesionales de Obra'}</p>
-                  {company.rfc && <p className="text-xs text-slate-500 font-mono">RFC: {company.rfc}</p>}
-                  <p className="text-xs text-slate-500">Tel: {company.phone || '—'} {company.email ? `• ${company.email}` : ''}</p>
-                  {company.address && <p className="text-xs text-slate-500">{company.address}</p>}
-                </div>
-
-                <div className="text-right">
-                  <h2 className="text-2xl font-black text-slate-900 tracking-wider uppercase">{activeQuote.waterproof?.preliminary ? 'Estimación preliminar' : activeQuote.type}</h2>
-                  <div className="mt-2 border border-slate-300 rounded overflow-hidden text-xs">
-                    <div className="grid grid-cols-2 bg-slate-100 font-bold border-b border-slate-300 text-center py-1 px-2">
-                      <span>FOLIO</span>
-                      <span>FECHA</span>
-                    </div>
-                    <div className="grid grid-cols-2 text-center py-1 px-2 font-medium">
-                      <span>{activeQuote.id}</span>
-                      <span>{activeQuote.date}</span>
-                    </div>
-                  </div>
-                  {activeQuote.validityDays && <p className="text-[10px] text-slate-500 mt-1">Vigencia: {activeQuote.validityDays} días naturales</p>}
-                </div>
-              </div>
-
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6 text-xs grid grid-cols-2 gap-4">
-                <div>
-                  <span className="font-bold text-slate-700 block mb-1 uppercase tracking-wider text-[10px]">Preparado para:</span>
-                  <p className="font-bold text-slate-900 text-sm">{activeQuote.clientName || 'Cliente no especificado'}</p>
-                  {activeQuote.clientContact && <p className="text-slate-600">At'n: {activeQuote.clientContact}</p>}
-                  {activeQuote.clientPhone && <p className="text-slate-600">Teléfono: {activeQuote.clientPhone}</p>}
-                  {activeQuote.clientEmail && <p className="text-slate-600">Email: {activeQuote.clientEmail}</p>}
-                  {activeQuote.clientRfc && <p className="text-slate-600 font-mono">RFC: {activeQuote.clientRfc}</p>}
-                </div>
-                <div className="text-right space-y-1">
-                  <span className="font-bold text-slate-700 block mb-1 uppercase tracking-wider text-[10px]">Ubicación y Condiciones:</span>
-                  <p className="text-slate-700 font-medium">{activeQuote.projectLocation || 'En sitio'}</p>
-                  {activeQuote.executionDays && <p className="text-[11px] text-slate-600 font-semibold pt-1">⏱️ Plazo: {activeQuote.executionDays}</p>}
-                  {activeQuote.warrantyInfo && <p className="text-[11px] text-emerald-700 font-semibold">🛡️ Garantía: {activeQuote.warrantyInfo}</p>}
-                  {activeQuote.paymentMilestones && <p className="text-[10px] text-slate-500">💳 Pagos: {activeQuote.paymentMilestones}</p>}
-                </div>
-              </div>
-
-              <table className="w-full text-xs border-collapse border border-slate-300 mb-6">
-                <thead>
-                  <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-800">
-                    <th className="border-r border-slate-300 p-2 text-center w-12">CANT.</th>
-                    <th className="border-r border-slate-300 p-2 text-center w-16">UNIDAD</th>
-                    <th className="border-r border-slate-300 p-2 text-left">DESCRIPCIÓN DEL CONCEPTO</th>
-                    <th className="border-r border-slate-300 p-2 text-right w-24">PRECIO U.</th>
-                    <th className="p-2 text-right w-24">TOTAL</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(activeQuote.items || []).map((item, idx) => (
-                    <tr key={idx} className="border-b border-slate-200">
-                      <td className="border-r border-slate-200 p-2 text-center font-medium">{item.quantity}</td>
-                      <td className="border-r border-slate-200 p-2 text-center text-slate-600">{item.unit}</td>
-                      <td className="border-r border-slate-200 p-2 text-slate-800">{item.description || '—'}</td>
-                      <td className="border-r border-slate-200 p-2 text-right">${Number(item.unitPrice || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
-                      <td className="p-2 text-right font-semibold">${documentLineAmount(activeQuote, item).toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              <div className="grid grid-cols-12 gap-4 items-start mb-6 text-xs">
-                <div className="col-span-7 space-y-2 text-slate-600">
-                  {company.clabe && (
-                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-bold text-slate-900 text-[11px] mb-1">💳 Datos para Pago de Anticipo (SPEI):</p>
-                        {company.bankHolder && <p className="text-slate-700 text-[11px]">Titular: {company.bankHolder}</p>}
-                        <p className="font-mono text-slate-900 font-bold text-xs">{company.bank ? `${company.bank} • ` : ''}CLABE: {company.clabe}</p>
-                      </div>
-                      
-                      {qrUrl && (
-                        <div className="text-center flex-shrink-0">
-                          <img src={qrUrl} alt="QR SPEI" className="w-16 h-16 rounded border border-slate-300" />
-                          <span className="text-[8px] text-slate-500 font-bold block mt-0.5">Escanea y Paga</span>
-                        </div>
-                      )}
-                      {company.clabe && !isOnline && (
-                        <p className="text-[9px] text-slate-500">El QR requiere conexión; la CLABE aparece a la izquierda.</p>
-                      )}
-                    </div>
-                  )}
-
-                  {activeQuote.scope && (
-                    <div className="text-[11px] pt-1">
-                      <span className="font-bold text-slate-800 block">Alcance del trabajo:</span>
-                      <p className="text-slate-600 leading-snug">{activeQuote.scope}</p>
-                    </div>
-                  )}
-
-                  {activeQuote.projectNote && <div className="text-[11px] pt-1"><span className="font-bold text-slate-800 block">Nota del trabajo:</span><p className="text-slate-600 leading-snug whitespace-pre-wrap">{activeQuote.projectNote}</p></div>}
-                  {activeQuote.exclusions && (
-                    <div className="text-[11px] pt-1">
-                      <span className="font-bold text-rose-800 block">Exclusiones:</span>
-                      <p className="text-slate-600 leading-snug">{activeQuote.exclusions}</p>
-                    </div>
-                  )}
-
-                  {(activeQuote.waterproof ? activeQuote.waterproof.generalTerms : company.defaultTerms) && (
-                    <div className="text-[10px] text-slate-500 pt-1 border-t border-slate-200">
-                      <span className="font-bold block">Términos Generales:</span>
-                      <p>{activeQuote.waterproof ? activeQuote.waterproof.generalTerms : company.defaultTerms}</p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="col-span-5">
-                  <table className="w-full text-xs border border-slate-300">
-                    <tbody>
-                      <tr className="border-b border-slate-200">
-                        <td className="p-1.5 font-bold bg-slate-50 border-r border-slate-200">Subtotal Bruto</td>
-                        <td className="p-1.5 text-right font-medium">${grossSubtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
-                      </tr>
-                      {Number(activeQuote.discount) > 0 && (
-                        <tr className="border-b border-slate-200 text-rose-700">
-                          <td className="p-1.5 font-bold bg-slate-50 border-r border-slate-200">Descuento ({activeQuote.discount}%)</td>
-                          <td className="p-1.5 text-right font-medium">-${discountVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
-                        </tr>
-                      )}
-                      <tr className="border-b border-slate-200">
-                        <td className="p-1.5 font-bold bg-slate-50 border-r border-slate-200">Subtotal Neto</td>
-                        <td className="p-1.5 text-right font-medium">${netSubtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
-                      </tr>
-                      {activeQuote.includeIVA && (
-                        <tr className="border-b border-slate-200">
-                          <td className="p-1.5 font-bold bg-slate-50 border-r border-slate-200">{activeQuote.waterproof ? `Impuesto (${taxPercent}%)` : 'IVA (16%)'}</td>
-                          <td className="p-1.5 text-right font-medium">${ivaVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}</td>
-                        </tr>
-                      )}
-                      <tr className="bg-slate-100 font-bold">
-                        <td className="p-1.5 border-r border-slate-300">TOTAL</td>
-                        <td className="p-1.5 text-right text-slate-900">${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</td>
-                      </tr>
-                      {(!activeQuote.waterproof || activeQuote.advancePercent !== '') && <tr className="bg-emerald-50 text-emerald-900 font-bold border-t border-slate-300">
-                        <td className="p-1.5 border-r border-slate-300">Anticipo ({activeQuote.advancePercent}%)</td>
-                        <td className="p-1.5 text-right">${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN</td>
-                      </tr>}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {(activeQuote.photos || []).length > 0 && (
-                <div className="mb-6 pt-4 border-t border-slate-200 break-inside-avoid">
-                  <span className="font-bold text-xs text-slate-800 uppercase tracking-wider block mb-2">Anexo Fotográfico de Obra</span>
-                  <div className="grid grid-cols-4 gap-2">
-                    {activeQuote.photos.map((p, idx) => (
-                      <img key={idx} src={p} alt={`Evidencia ${idx+1}`} className="w-full h-24 object-cover rounded border border-slate-300" />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-8 pt-8 border-t border-slate-300 text-center text-xs break-inside-avoid">
-                <div>
-                  {activeQuote.signatureIssuer ? (
-                    <img src={activeQuote.signatureIssuer} alt="Firma Emisor" className="h-16 mx-auto object-contain mb-1" />
-                  ) : (
-                    <div className="h-16 border-b border-dashed border-slate-400 mb-1" />
-                  )}
-                  <p className="font-bold text-slate-800">{company.name || 'EMISOR / CONTRATISTA'}</p>
-                  <p className="text-[10px] text-slate-500">Firma Autorizada</p>
-                </div>
-
-                <div>
-                  {activeQuote.signatureClient ? (
-                    <img src={activeQuote.signatureClient} alt="Firma Cliente" className="h-16 mx-auto object-contain mb-1" />
-                  ) : (
-                    <div className="h-16 border-b border-dashed border-slate-400 mb-1" />
-                  )}
-                  <p className="font-bold text-slate-800">{activeQuote.clientName || 'CLIENTE'}</p>
-                  <p className="text-[10px] text-slate-500">Firma de Conformidad</p>
-                </div>
-              </div>
-
-            </div>
+            <CommercialQuoteDocument quote={activeQuote} company={company} quotes={quotes} qrUrl={qrUrl} />
           </div>
         )}
 
@@ -2403,6 +2148,7 @@ Texto del usuario: "${smartPromptText}"`;
               <input 
                 type="text"
                 placeholder="Buscar cliente por nombre o contacto..."
+                aria-label="Buscar en clientes"
                 value={clientSearch}
                 onChange={(e) => setClientSearch(e.target.value)}
                 className="w-full bg-slate-900/60 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-slate-500"
@@ -2410,12 +2156,8 @@ Texto del usuario: "${smartPromptText}"`;
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {(clients || [])
-                .filter(c => 
-                  (c?.name || '').toLowerCase().includes((clientSearch || '').toLowerCase()) || 
-                  (c?.contact || '').toLowerCase().includes((clientSearch || '').toLowerCase())
-                )
-                .map((c, idx) => (
+              {visibleClients.length===0 && <p role="status" className="cotiq-module-empty">{clients.length?'No hay clientes que coincidan con tu búsqueda.':'Tu directorio está listo. Registra un cliente para reutilizar sus datos al cotizar.'}</p>}
+              {visibleClients.map((c, idx) => (
                   <div key={c.id ?? `client-card-${idx}`} className="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-start">
                     <div className="space-y-1">
                       <p className="font-bold text-sm text-slate-100">{c?.name || 'Sin nombre'}</p>
@@ -2426,6 +2168,7 @@ Texto del usuario: "${smartPromptText}"`;
 
                     <div className="flex items-center gap-1">
                       <button
+                        aria-label={`Eliminar cliente ${c.name}`}
                         onClick={() => {
                           handleSelectClient(c);
                           setActiveTab('quotes');
@@ -2454,10 +2197,10 @@ Texto del usuario: "${smartPromptText}"`;
             {/* Modal Crear Cliente */}
             {showClientModal && (
               <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+                <ModalSurface labelledBy="client-modal-title" onClose={()=>setShowClientModal(false)} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <h3 className="font-bold text-sm text-slate-100">Registrar Nuevo Cliente</h3>
-                    <button onClick={() => setShowClientModal(false)} className="text-slate-400 hover:text-slate-200">
+                    <h3 id="client-modal-title" className="font-bold text-sm text-slate-100">Registrar Nuevo Cliente</h3>
+                    <button aria-label="Cerrar formulario de cliente" onClick={() => setShowClientModal(false)} className="text-slate-400 hover:text-slate-200">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
@@ -2468,8 +2211,11 @@ Texto del usuario: "${smartPromptText}"`;
                       if (!newClient.name.trim()) return;
                       const created = { id: Date.now(), ...newClient };
                       const updated = [created, ...(clients || [])];
+                      try {
+                        const serialized=JSON.stringify(updated);localStorage.setItem('cotiq_clients',serialized);
+                        if(localStorage.getItem('cotiq_clients')!==serialized)throw new Error('Guardado no verificado.');
+                      } catch { notify('No se guardó el cliente. Sus datos siguen en el formulario; revisa el espacio disponible.');return; }
                       setClients(updated);
-                      localStorage.setItem('cotiq_clients', JSON.stringify(updated));
                       setNewClient({ name: '', contact: '', phone: '', email: '', rfc: '', location: '' });
                       setShowClientModal(false);
                       notify('Cliente guardado');
@@ -2477,8 +2223,8 @@ Texto del usuario: "${smartPromptText}"`;
                     className="space-y-3 text-xs"
                   >
                     <div>
-                      <label className="text-slate-400 block mb-1">Nombre o Razón Social (*)</label>
-                      <input 
+                      <label htmlFor="newClient-name" className="text-slate-400 block mb-1">Nombre o Razón Social (*)</label>
+                      <input id="newClient-name" name="newClient-name"
                         type="text" 
                         required
                         placeholder="Ej. Juan Pérez / Obras & Mantenimiento"
@@ -2498,8 +2244,8 @@ Texto del usuario: "${smartPromptText}"`;
                       />
                     </div>
                     <div>
-                      <label className="text-slate-400 block mb-1">Teléfono WhatsApp</label>
-                      <input 
+                      <label htmlFor="newClient-phone" className="text-slate-400 block mb-1">Teléfono WhatsApp</label>
+                      <input id="newClient-phone" name="newClient-phone"
                         type="text" 
                         placeholder="Ej. 4421234567"
                         value={newClient.phone}
@@ -2508,8 +2254,8 @@ Texto del usuario: "${smartPromptText}"`;
                       />
                     </div>
                     <div>
-                      <label className="text-slate-400 block mb-1">Ubicación / Dirección de Trabajo</label>
-                      <input 
+                      <label htmlFor="newClient-location" className="text-slate-400 block mb-1">Ubicación / Dirección de Trabajo</label>
+                      <input id="newClient-location" name="newClient-location"
                         type="text" 
                         placeholder="Ej. Av. Hidalgo 456, Col. Centro, Querétaro, Qro."
                         value={newClient.location}
@@ -2534,7 +2280,7 @@ Texto del usuario: "${smartPromptText}"`;
                       </button>
                     </div>
                   </form>
-                </div>
+                </ModalSurface>
               </div>
             )}
 
@@ -2690,6 +2436,7 @@ Texto del usuario: "${smartPromptText}"`;
                 type="text"
                 placeholder="Buscar concepto o servicio directamente..."
                 value={catalogSearch}
+                aria-label="Buscar en catálogo"
                 onChange={(e) => setCatalogSearch(e.target.value)}
                 className="w-full bg-slate-900/60 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-slate-500"
               />
@@ -2708,10 +2455,8 @@ Texto del usuario: "${smartPromptText}"`;
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {(catalog || [])
-                .filter((cat) => `${cat?.concept || ''} ${cat?.category || suggestCatalogCategory(cat?.concept || '')}`.toLowerCase().includes((catalogSearch || '').toLowerCase()))
-                .filter((cat) => catalogCategoryFilter === 'Todas' || (cat?.category || suggestCatalogCategory(cat?.concept || '')) === catalogCategoryFilter)
-                .map((cat, idx) => (
+              {visibleCatalog.length===0 && <p role="status" className="cotiq-module-empty">{catalog.length?'No hay conceptos para estos filtros.':'Configura un servicio habitual arriba o agrega un concepto con su precio confirmado.'}</p>}
+              {visibleCatalog.map((cat, idx) => (
                   <div key={cat.id ?? `catalog-card-${idx}`} className="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-center hover:border-slate-700 transition-colors">
                     <div className="space-y-1">
                       <p className="font-bold text-xs text-slate-100">{cat?.concept || 'Sin descripción'}</p>
@@ -2737,6 +2482,7 @@ Texto del usuario: "${smartPromptText}"`;
                         + Usar
                       </button>
                       <button
+                        aria-label={`Eliminar concepto ${cat.concept}`}
                         onClick={() => {
                           const updated = (catalog || []).filter(x => x.id !== cat.id);
                           setCatalog(updated);
@@ -2783,8 +2529,11 @@ Texto del usuario: "${smartPromptText}"`;
                         category: newCatalogItem.category
                       };
                       const updated = [created, ...(catalog || [])];
+                      try {
+                        const serialized=JSON.stringify(updated);localStorage.setItem('cotiq_catalog',serialized);
+                        if(localStorage.getItem('cotiq_catalog')!==serialized)throw new Error('Guardado no verificado.');
+                      } catch { notify('No se guardó el concepto. Sus datos siguen en el formulario; revisa el espacio disponible.');return; }
                       setCatalog(updated);
-                      localStorage.setItem('cotiq_catalog', JSON.stringify(updated));
                       setNewCatalogItem({ concept: '', unit: 'Servicio', price: '', category: 'Otros' });
                       setShowCatalogModal(false);
                       notify('Concepto guardado');
@@ -2797,7 +2546,7 @@ Texto del usuario: "${smartPromptText}"`;
                         id="catalog-concept"
                         type="text" 
                         required
-                        placeholder="Ej. Suministro e instalación de Minisplit 1.5 Ton"
+                        placeholder="Ej. Sellado de puntos críticos…"
                         value={newCatalogItem.concept}
                         onChange={(e) => setNewCatalogItem({ ...newCatalogItem, concept: e.target.value })}
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 focus:outline-none"
@@ -2873,7 +2622,8 @@ Texto del usuario: "${smartPromptText}"`;
           <div className="space-y-4 max-w-2xl mx-auto bg-slate-900/60 border border-slate-800 p-6 rounded-3xl">
             
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h1 className="text-base font-bold text-slate-100">Perfil de Tu Empresa (Emisor)</h1>
+              <h1 className="text-base font-bold text-slate-100">Mi Empresa</h1>
+              <details className="cotiq-maintenance"><summary>Datos locales</summary><p>Restablecer borra los datos de este navegador. Conserva una copia antes de continuar.</p>
               <button
                 type="button"
                 onClick={handleClearAllStorage}
@@ -2881,25 +2631,10 @@ Texto del usuario: "${smartPromptText}"`;
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Restablecer Memoria
               </button>
+              </details>
             </div>
 
-            {/* Panel de Seguridad */}
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
-              <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" /> Estado del Cifrado y Seguridad COTIQ
-              </span>
-              <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-300">
-                <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
-                  <span className="text-slate-500 block text-[9px]">Cifrado en Tránsito</span>
-                  <span className="font-bold text-emerald-400">SSL / TLS 256-bit Activo</span>
-                </div>
-                <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
-                  <span className="text-slate-500 block text-[9px]">Seguridad de Datos</span>
-                  <span className="font-bold text-emerald-400">RLS Tenant Isolating Activo</span>
-                </div>
-              </div>
-            </div>
-
+            <section className="cotiq-company-security"><strong>Información guardada en este navegador</strong><p>Tu perfil se reutiliza al preparar documentos. Revisa los datos de contacto antes de emitir y conserva una copia de tus cotizaciones.</p></section>
             {/* Carga de Logo */}
             <div className="flex items-center gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
               <div className="w-16 h-16 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-center overflow-hidden">
@@ -2921,8 +2656,8 @@ Texto del usuario: "${smartPromptText}"`;
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-slate-400 block mb-1">Nombre Comercial / Tu Nombre</label>
-                <input 
+                <label htmlFor="company-name" className="text-slate-400 block mb-1">Nombre Comercial / Tu Nombre</label>
+                <input id="company-name" name="company-name"
                   type="text"
                   value={company.name}
                   onChange={(e) => saveCompanyData({ ...company, name: e.target.value })}
@@ -2933,19 +2668,19 @@ Texto del usuario: "${smartPromptText}"`;
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-slate-400 block mb-1">Especialidad / Giro del Negocio</label>
-                  <input 
+                  <label htmlFor="company-tagline" className="text-slate-400 block mb-1">Especialidad / Giro del Negocio</label>
+                  <input id="company-tagline" name="company-tagline"
                     type="text"
                     value={company.tagline}
                     onChange={(e) => saveCompanyData({ ...company, tagline: e.target.value })}
-                    placeholder="Ej. Instalaciones Eléctricas y Remodelaciones"
+                  placeholder="Ej. Impermeabilización residencial"
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-slate-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-slate-400 block mb-1">RFC / ID Fiscal (Opcional)</label>
-                  <input 
+                  <label htmlFor="company-rfc" className="text-slate-400 block mb-1">RFC / ID Fiscal (Opcional)</label>
+                  <input id="company-rfc" name="company-rfc"
                     type="text"
                     value={company.rfc}
                     onChange={(e) => saveCompanyData({ ...company, rfc: e.target.value })}
@@ -2957,8 +2692,8 @@ Texto del usuario: "${smartPromptText}"`;
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-slate-400 block mb-1">Teléfono WhatsApp</label>
-                  <input 
+                  <label htmlFor="company-phone" className="text-slate-400 block mb-1">Teléfono WhatsApp</label>
+                  <input id="company-phone" name="company-phone"
                     type="text"
                     value={company.phone}
                     onChange={(e) => saveCompanyData({ ...company, phone: e.target.value })}
@@ -2968,8 +2703,8 @@ Texto del usuario: "${smartPromptText}"`;
                 </div>
 
                 <div>
-                  <label className="text-slate-400 block mb-1">Correo Electrónico Oficial</label>
-                  <input 
+                  <label htmlFor="company-email" className="text-slate-400 block mb-1">Correo Electrónico Oficial</label>
+                  <input id="company-email" name="company-email"
                     type="text"
                     value={company.email}
                     onChange={(e) => saveCompanyData({ ...company, email: e.target.value })}
@@ -2980,8 +2715,8 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1">Dirección Fiscal / Comercial</label>
-                <input 
+                <label htmlFor="company-address" className="text-slate-400 block mb-1">Dirección Fiscal / Comercial</label>
+                <input id="company-address" name="company-address"
                   type="text"
                   value={company.address}
                   onChange={(e) => saveCompanyData({ ...company, address: e.target.value })}
@@ -2990,13 +2725,13 @@ Texto del usuario: "${smartPromptText}"`;
                 />
               </div>
 
-              <div className="border-t border-slate-800 pt-3">
-                <span className="text-xs font-bold text-emerald-400 block mb-2">Datos para Cobro SPEI / Transferencia</span>
+              <details className="border-t border-slate-800 pt-3">
+                <summary className="text-sm font-semibold">Datos para cobro · opcionales</summary>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
-                    <label className="text-slate-400 block mb-1">Banco</label>
-                    <input 
+                    <label htmlFor="company-bank" className="text-slate-400 block mb-1">Banco</label>
+                    <input id="company-bank" name="company-bank"
                       type="text"
                       value={company.bank}
                       onChange={(e) => saveCompanyData({ ...company, bank: e.target.value })}
@@ -3006,8 +2741,8 @@ Texto del usuario: "${smartPromptText}"`;
                   </div>
 
                   <div>
-                    <label className="text-slate-400 block mb-1">Titular de Cuenta</label>
-                    <input 
+                    <label htmlFor="company-bankHolder" className="text-slate-400 block mb-1">Titular de Cuenta</label>
+                    <input id="company-bankHolder" name="company-bankHolder"
                       type="text"
                       value={company.bankHolder}
                       onChange={(e) => saveCompanyData({ ...company, bankHolder: e.target.value })}
@@ -3017,8 +2752,8 @@ Texto del usuario: "${smartPromptText}"`;
                   </div>
 
                   <div>
-                    <label className="text-slate-400 block mb-1">CLABE Interbancaria</label>
-                    <input 
+                    <label htmlFor="company-clabe" className="text-slate-400 block mb-1">CLABE Interbancaria</label>
+                    <input id="company-clabe" name="company-clabe"
                       type="text"
                       value={company.clabe}
                       onChange={(e) => saveCompanyData({ ...company, clabe: e.target.value })}
@@ -3027,7 +2762,7 @@ Texto del usuario: "${smartPromptText}"`;
                     />
                   </div>
                 </div>
-              </div>
+              </details>
 
               <div className="border-t border-slate-800 pt-3">
                 <label className="text-slate-400 block mb-1">Condiciones Comerciales y Garantía por Defecto</label>
@@ -3035,7 +2770,7 @@ Texto del usuario: "${smartPromptText}"`;
                   rows={2}
                   value={company.defaultTerms}
                   onChange={(e) => saveCompanyData({ ...company, defaultTerms: e.target.value })}
-                  placeholder="Ej. Se requiere 50% de anticipo al autorizar el presupuesto y 50% restante contra entrega de obra."
+                  placeholder="Escribe únicamente las condiciones confirmadas por tu negocio…"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-slate-500"
                 />
               </div>
@@ -3049,7 +2784,7 @@ Texto del usuario: "${smartPromptText}"`;
           <div className="space-y-6">
             <div className="text-center max-w-xl mx-auto space-y-2">
               <h1 className="text-xl font-black text-slate-100">Sistema de Licencias COTIQ</h1>
-              <p className="text-xs text-slate-400">Pagas una sola vez. Sin rentas ni suscripciones mensuales que te agobien.</p>
+              <p className="text-xs text-slate-400">Elige créditos por cotización o una licencia de por vida. La activación se verifica en tu cuenta.</p>
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 max-w-xl mx-auto space-y-3 shadow-2xl">
@@ -3081,23 +2816,20 @@ Texto del usuario: "${smartPromptText}"`;
                   }}
                   className="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold py-2.5 rounded-xl text-xs transition-colors flex items-center justify-center gap-2"
                 >
-                  <Zap className="w-3.5 h-3.5 text-amber-400" /> Activar Paquete 50 Docs
+                  <FileText className="w-3.5 h-3.5" /> Activar Paquete 50 Docs
                 </button>
               </div>
 
               {/* Licencia Vitalicia PRO */}
               <div className="bg-gradient-to-b from-emerald-950/60 to-slate-900 border-2 border-emerald-500 rounded-3xl p-6 space-y-4 relative flex flex-col justify-between shadow-2xl shadow-emerald-500/10">
-                <span className="absolute -top-3 right-6 bg-emerald-500 text-emerald-950 text-[10px] font-black px-3 py-0.5 rounded-full uppercase">
-                  MÁS POPULAR
-                </span>
                 <div className="space-y-3">
                   <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">ACCESO DE POR VIDA</span>
                   <h3 className="text-lg font-bold text-slate-100">Licencia Vitalicia COTIQ PRO</h3>
                   <div className="text-2xl font-black text-emerald-400">$699 <span className="text-xs font-normal text-slate-400">MXN / Pago Único</span></div>
                   <ul className="text-xs text-slate-200 space-y-2 pt-2 border-t border-emerald-500/20">
                     <li className="flex items-center gap-2 font-semibold"><Check className="w-4 h-4 text-emerald-400" /> Cotizaciones e Historial ILIMITADO</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Encriptación SSL 256-bit</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Link Web Interactivo para el Cliente</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Gestión de documentos y clientes</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Presentación local para el cliente</li>
                     <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Calculadora Privada de Utilidad</li>
                     <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Anexo Fotográfico y QR SPEI</li>
                   </ul>
@@ -3120,10 +2852,9 @@ Texto del usuario: "${smartPromptText}"`;
 
         {showAuthModal && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-sm sm:items-center">
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="quote-auth-title"
+            <ModalSurface
+              labelledBy="quote-auth-title"
+              onClose={() => { if(!isAuthenticating)setShowAuthModal(false); }}
               className="my-auto w-full max-w-md space-y-4 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
@@ -3207,7 +2938,7 @@ Texto del usuario: "${smartPromptText}"`;
               >
                 {authMode === 'register' ? '¿Ya tienes cuenta? Inicia sesión' : '¿Aún no tienes cuenta? Regístrate'}
               </button>
-            </section>
+            </ModalSurface>
           </div>
         )}
 

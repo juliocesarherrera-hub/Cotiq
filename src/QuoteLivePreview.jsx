@@ -3,7 +3,7 @@ import { documentLineAmount } from './quote-totals.js';
 
 const currency = amount => Number(amount).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 
-export default function QuoteLivePreview({ quote, totals, companyName, pending, onReview, onClient, extrasEditor, attachments }) {
+export default function QuoteLivePreview({ quote, totals, companyName, readiness, pending, onReview, onClient, extrasEditor, attachments }) {
   const documentRef = useRef(null);
   const [fitsViewport, setFitsViewport] = useState(false);
   useEffect(()=>{
@@ -15,10 +15,10 @@ export default function QuoteLivePreview({ quote, totals, companyName, pending, 
   },[]);
   const lines = quote.items || [];
   const visibleLines = extrasEditor ? lines.filter(item=>!item.waterproofManaged || item.id===`${quote.waterproof?.groupId}:base`) : lines;
-  const ready = !pending && !totals.invalid && lines.some(item => String(item.description || '').trim() || Number(item.unitPrice) > 0);
+  const ready = !pending && !totals.invalid && readiness?.financialValid !== false && lines.some(item => String(item.description || '').trim() || Number(item.unitPrice) > 0);
   return <aside ref={documentRef} className={`cotiq-live-preview${fitsViewport?' cotiq-preview-pinned':''}`} aria-labelledby="live-preview-title">
-    <div className="cotiq-document-top"><span>Vista previa</span><span>{quote.waterproof?.preliminary ? 'Preliminar' : quote.status || 'Borrador'}</span></div>
-    <div className="cotiq-document-heading"><p>{companyName || 'Tu negocio'}</p><h2 id="live-preview-title">{quote.type || 'Cotización'}</h2><span>{quote.id}</span></div>
+    <div className="cotiq-document-top"><span>Documento en preparación</span><span>{quote.waterproof?.preliminary ? 'Preliminar' : readiness?.ready?'Datos completos':'Borrador'}</span></div>
+    <div className="cotiq-document-heading"><p>{companyName || 'Tu negocio'}</p><h2 id="live-preview-title">{quote.type || 'Cotización'}</h2><span>{readiness?.folio || 'Folio pendiente'}</span></div>
     <button type="button" className="cotiq-document-client" onClick={onClient}><span>Preparada para</span><strong>{quote.clientName || 'Agregar cliente'}</strong></button>
     {quote.waterproof?.preliminary && <p className="cotiq-document-warning">Sujeta a inspección. El importe no es definitivo.</p>}
     {!ready && <p className="cotiq-document-empty" role="status">{pending ? 'Completa la superficie y las cantidades para actualizar el documento.' : totals.invalid || 'Elige un servicio y escribe los m². Aquí verás tu cotización.'}</p>}

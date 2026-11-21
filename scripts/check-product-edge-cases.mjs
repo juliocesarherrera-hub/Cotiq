@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {company,client,template,quote,historical} from './product-fixtures.mjs';
+const {chromium}=await import(pathToFileURL(process.env.COTIQ_PLAYWRIGHT_MODULE).href);
+const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:950},acceptDownloads:true});const page=await context.newPage();page.setDefaultTimeout(12000);
+try{
+ await page.goto('http://127.0.0.1:5173/');await page.getByRole('heading',{name:'Cotizaciones',exact:true}).waitFor();
+ await page.evaluate(({company,client,template,quote,historical})=>{for(const[key,value]of Object.entries({company,catalog:[{id:template.id,concept:template.name,unit:'m²',price:100,waterproofTemplate:template}],clients:[client],quotes:[quote,historical]}))localStorage.setItem(`cotiq_${key}`,JSON.stringify(value));},{company,client,template,quote,historical});await page.reload();
+ const nav=name=>page.getByRole('navigation').getByRole('button',{name,exact:true}),button=name=>page.getByRole('button',{name,exact:true}),field=name=>page.getByLabel(name,{exact:true});
+ const fail=async key=>page.evaluate(key=>{window.restoreStorage=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===key)throw new DOMException('Test quota','QuotaExceededError');return window.restoreStorage.call(this,k,v);};},key);
+ const restore=async()=>page.evaluate(()=>{Storage.prototype.setItem=window.restoreStorage;});
+ await nav('Clientes').click();await button('Registrar Cliente').click();const modal=page.getByRole('dialog',{name:'Registrar Nuevo Cliente',exact:true});await modal.waitFor();
+ await field('Nombre o Razón Social (*)').fill('Cliente nuevo de prueba');await fail('cotiq_clients');await modal.getByRole('button',{name:'Guardar',exact:true}).click();assert.equal(await field('Nombre o Razón Social (*)').inputValue(),'Cliente nuevo de prueba');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cotiq_clients')).length),1);await restore();await modal.getByRole('button',{name:'Guardar',exact:true}).click();await modal.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cotiq_clients')).length),2);
+ await field('Buscar en clientes').fill(client.phone);assert.equal(await page.getByText(client.name,{exact:true}).count(),1);
+ await nav('Catálogo').click();await button('Agregar Concepto').click();const catalogModal=page.getByRole('dialog',{name:'Agregar Concepto al Catálogo',exact:true});await catalogModal.waitFor();await field('Descripción del Servicio / Material (*)').fill('Concepto sintético');await field('Precio Unitario ($ MXN)').fill('15');await fail('cotiq_catalog');await catalogModal.getByRole('button',{name:'Guardar',exact:true}).click();assert.equal(await field('Descripción del Servicio / Material (*)').inputValue(),'Concepto sintético');await restore();await page.keyboard.press('Escape');await catalogModal.waitFor({state:'hidden'});
+ await nav('Mi Empresa').click();const beforeCompany=await page.evaluate(()=>localStorage.getItem('cotiq_company'));await fail('cotiq_company');await field('Nombre Comercial / Tu Nombre').fill('Cambio no guardado');assert.equal(await page.evaluate(()=>localStorage.getItem('cotiq_company')),beforeCompany);assert.equal(await field('Nombre Comercial / Tu Nombre').inputValue(),'Cambio no guardado');await restore();await field('Nombre Comercial / Tu Nombre').fill(company.name);
+ const svg='data:image/svg+xml;base64,'+Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="60"><rect width="180" height="60" fill="#173c2b"/><text x="12" y="38" fill="white" font-size="24">PRUEBA SVG</text></svg>').toString('base64');
+ await page.evaluate(({quote,svg,historical})=>{localStorage.setItem('cotiq_quotes',JSON.stringify([{...quote,issuerSnapshot:{...quote.issuerSnapshot,logo:svg}},historical]));},{quote,svg,historical});await page.reload();await nav('Cotizaciones').click();await page.locator('main div.rounded-2xl').filter({has:page.getByText(quote.id,{exact:true})}).last().getByRole('button',{name:'Editar',exact:true}).click();await button('Revisar cotización').last().click();await button('Ver PDF').click();let download=page.waitForEvent('download');await button('Guardar PDF').click();await(await download).saveAs('test-results/product-svg-logo.pdf');
+ const savedLogo=await page.evaluate(id=>JSON.parse(localStorage.getItem('cotiq_quotes')).find(q=>q.id===id).issuerSnapshot.logo,quote.id);assert.equal(savedLogo,svg);
+ // Isolated Review component test: deferred local callback, no account or API mocked.
+ await page.evaluate(async({quote,company})=>{
+  const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
+  const React=(await import(resources.find(url=>/\/react\.js\?/.test(url)))).default;
+  const {createRoot}=(await import(resources.find(url=>/\/react-dom_client\.js\?/.test(url)))).default;
+  const Review=(await import('/src/QuoteReview.jsx')).default;
+  const host=document.createElement('div');document.body.appendChild(host);const root=createRoot(host);
+  function Harness(){const[q,setQ]=React.useState(quote);return React.createElement(Review,{quote:q,company,quotes:[quote],onChange:setQ,onClose:()=>{},onSave:()=>new Promise(resolve=>{window.finishReviewTest=()=>resolve(true);}),onPdf:()=>{},onClient:()=>{},onShare:()=>{}});}
+  root.render(React.createElement(Harness));window.unmountReviewTest=()=>{root.unmount();host.remove();};
+ },{quote,company});
+ const review=page.getByRole('dialog',{name:'Revisar cotización',exact:true});await review.waitFor();await review.getByText('Datos de emisión y contacto',{exact:true}).click();await review.getByRole('button',{name:'Guardar',exact:true}).click();assert.equal(await field('Folio comercial').isDisabled(),true);await page.evaluate(()=>window.finishReviewTest());await review.getByText('Documento guardado en este dispositivo.',{exact:true}).waitFor();await field('Folio comercial').fill('COT-TEST-EDIT');assert.equal(await review.getByText('Documento guardado en este dispositivo.',{exact:true}).count(),0);await page.evaluate(()=>window.unmountReviewTest());
+ console.log(JSON.stringify({status:'PASS',storageFailures:['clients','catalog','company'],svgLogo:true,originalLogoPreserved:true,deferredReviewDisabled:true,staleSaveMessageCleared:true,authMocks:false}));
+}finally{await context.close();await browser.close();}
