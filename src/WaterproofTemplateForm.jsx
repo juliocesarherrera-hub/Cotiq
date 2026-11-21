@@ -38,14 +38,13 @@ export default function WaterproofTemplateForm({ initial, onSave, onClose }) {
         <label htmlFor="waterproof-price">Tarifa por m² (MXN)<input id="waterproof-price" name="price" inputMode="decimal" required value={template.price} onChange={e => change('price', e.target.value)} /></label>
         <div><label htmlFor="waterproof-includes">La tarifa incluye</label><select id="waterproof-includes" required value={template.includes} onChange={e => change('includes', e.target.value)}><option value="">Selecciona</option><option value="materials-labor">Materiales y mano de obra</option><option value="labor">Solo mano de obra</option><option value="materials">Solo materiales</option><option value="scope">Lo descrito en el alcance</option></select></div>
         <div><label htmlFor="waterproof-tax">Impuesto (%)</label><input id="waterproof-tax" name="taxPercent" inputMode="decimal" aria-describedby="waterproof-tax-hint" required value={template.taxPercent} onChange={e => change('taxPercent', e.target.value)} /><small id="waterproof-tax-hint">Escribe 0 solo si corresponde.</small></div>
-        <label htmlFor="waterproof-validity">Vigencia (días)<input id="waterproof-validity" name="validityDays" inputMode="numeric" required value={template.validityDays} onChange={e => change('validityDays', e.target.value)} /></label>
       </div>
-      <details><summary>Alcance y condiciones</summary>
+      <details className="cotiq-template-more"><summary>Más opciones</summary>
+        <label htmlFor="waterproof-validity">Vigencia (días), si se define<input id="waterproof-validity" name="validityDays" inputMode="numeric" value={template.validityDays} onChange={e => change('validityDays', e.target.value)} /></label>
         <label>Nombre del servicio<input value={template.name} onChange={e => change('name', e.target.value)} /></label>
         {[['scope', 'Alcance incluido'], ['terms', 'Condiciones de pago y del servicio'], ['warranty', 'Garantía confirmada, si se ofrece'], ['exclusions', 'Exclusiones']].map(([key, title]) => <div key={key}><label htmlFor={`waterproof-${key}`}>{title}</label><textarea id={`waterproof-${key}`} name={key} autoComplete="off" rows={2} value={template[key]} onChange={e => change(key, e.target.value)} /></div>)}
         <label>Anticipo (%), si se solicita<input inputMode="decimal" value={template.advancePercent} onChange={e => change('advancePercent', e.target.value)} /></label>
         <p>No se agregarán garantías ni anticipos que dejes sin definir.</p>
-      </details>
       <details><summary>Trabajos adicionales ({template.extras.length})</summary><p>Configura solo trabajos que ofreces y que no estén incluidos en la tarifa.</p>
         <datalist id="waterproof-extra-names">{EXTRA_NAMES.map(name => <option value={name} key={name} />)}</datalist>
         {template.extras.map((extra, index) => <fieldset key={extra.id}><legend>Adicional {index + 1}</legend>
@@ -57,6 +56,7 @@ export default function WaterproofTemplateForm({ initial, onSave, onClose }) {
           <button type="button" className="cotiq-template-link" onClick={() => change('extras', template.extras.filter((_, i) => i !== index))}>Quitar adicional {index + 1}</button>
         </fieldset>)}
         <button type="button" onClick={() => change('extras', [...template.extras, { id: crypto.randomUUID(), name: '', unit: 'm²', price: '', component: 'work', separate: false }])}>Agregar adicional</button>
+      </details>
       </details>
       <label className="cotiq-template-check"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Confirmo las tarifas, inclusiones, impuestos y condiciones de mi negocio.</label>
       {error && <p role="alert" className="cotiq-template-error">{error}</p>}

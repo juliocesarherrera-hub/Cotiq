@@ -7,7 +7,6 @@ import {
   Trash2, 
   Mic, 
   Printer, 
-  Eye, 
   Send, 
   Users, 
   Package, 
@@ -20,7 +19,6 @@ import {
   Upload, 
   Image as ImageIcon, 
   RotateCcw,
-  Sparkles,
   AlertTriangle,
   Camera,
   Copy,
@@ -42,6 +40,8 @@ import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } 
 import { parseSmartQuoteDraft } from './quote-ai-draft-parser.js';
 import WaterproofQuotePanel from './WaterproofQuotePanel.jsx';
 import WaterproofLibrary from './WaterproofLibrary.jsx';
+import QuoteClientFields from './QuoteClientFields.jsx';
+import QuoteReview from './QuoteReview.jsx';
 import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
 import { saveWaterproofTemplate } from './waterproof-storage.js';
 import { documentLineAmount, quoteTotals } from './quote-totals.js';
@@ -52,7 +52,7 @@ import PreservedRoofDocuments from './PreservedRoofDocuments.jsx';
 
 // OpenRouter elige un modelo gratuito disponible; así se evita depender de IDs retirados.
 const AI_MODELS = [
-  { id: 'openrouter-free', name: 'IA gratuita (automática)' }
+  { id: 'openrouter-free', name: 'IA externa · disponibilidad no verificada' }
 ];
 
 function createQuoteId() {
@@ -151,6 +151,7 @@ export default function App() {
   const [showClientModal, setShowClientModal] = useState(false);
   const [showCatalogModal, setShowCatalogModal] = useState(false);
   const [waterproofPending, setWaterproofPending] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [waterproofVoiceRequest, setWaterproofVoiceRequest] = useState(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
@@ -686,7 +687,7 @@ export default function App() {
   };
 
   const handleSaveActiveQuote = async () => {
-    if (!canUseQuote()) return;
+    if (!canUseQuote()) return false;
     try {
     const existingIdx = quotes.findIndex(q => q.id === activeQuote.id);
     let updated = [];
@@ -728,11 +729,12 @@ export default function App() {
       }
       updated = [activeQuote, ...quotes];
     }
-    if (!saveQuotesList(updated)) return;
+    if (!saveQuotesList(updated)) return false;
     notify(existingIdx === -1 && !isOnline
       ? `Borrador ${activeQuote.id} guardado en este dispositivo. El crédito se validará al reconectar.`
       : `Documento ${activeQuote.id} guardado con éxito`);
-    } catch { notify('No se pudo guardar el documento en este navegador. Mantén esta ventana abierta y vuelve a intentar.'); }
+    return true;
+    } catch { notify('No se pudo guardar el documento en este navegador. Mantén esta ventana abierta y vuelve a intentar.'); return false; }
   };
 
   const handleCreateNewQuote = () => {
@@ -785,7 +787,7 @@ export default function App() {
       if (command.error) { notify(command.error); return; }
       setWaterproofVoiceRequest({ ...command, quoteId: activeQuote.id, requestId: crypto.randomUUID() });
       setSmartPromptText('');
-      notify('Superficie y servicio preparados con la tarifa confirmada. Aplica los cambios en el editor.');
+      notify('Revisa la interpretación antes de usarla en la cotización.');
       return;
     }
     if (activeQuote.waterproof || activeQuote.residentialDraft) { notify('Para proteger las tarifas, usa el servicio configurado y los campos del editor. Puedes dictar: Cotiza 60 metros cuadrados de impermeabilización acrílica.'); return; }
@@ -1161,7 +1163,7 @@ Texto del usuario: "${smartPromptText}"`;
 
   // FUNCIÓN AÑADIDA: Exportación de PDF nativa usando html2pdf.js
   const canUseQuote = () => {
-    const issue = waterproofPending ? 'Aplica los cambios del servicio antes de guardar o enviar.' : waterproofIssue(activeQuote) || quoteTotals(activeQuote).invalid;
+    const issue = waterproofPending ? 'Completa el servicio, la superficie y las cantidades indicadas antes de revisar o guardar.' : waterproofIssue(activeQuote) || quoteTotals(activeQuote).invalid;
     if (issue) { notify(issue); return false; }
     return true;
   };
@@ -1235,7 +1237,7 @@ Texto del usuario: "${smartPromptText}"`;
     <div className="cotiq-light min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans antialiased selection:bg-slate-800 pb-12">
       
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-100 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
+        <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 bg-slate-100 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
           <Check className="w-4 h-4 text-emerald-600" /> {toast}
         </div>
       )}
@@ -1543,12 +1545,14 @@ Texto del usuario: "${smartPromptText}"`;
                     <h1 className="text-base font-bold text-slate-100">Editor de {activeQuote.type}</h1>
                     <span className="text-xs text-slate-400 font-mono">({activeQuote.id})</span>
                   </div>
-                  <p className="text-xs text-slate-400">Ingresa o autocompleta los datos del proyecto.</p>
+                  <p className="text-xs text-slate-400">Servicio, metros cuadrados y revisión.</p>
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-2 items-center">
+                <details className="cotiq-editor-tools"><summary>Herramientas avanzadas</summary><div className="cotiq-editor-tool-actions">
                 <select
+                  aria-label="Estado del documento"
                   value={activeQuote.status || 'Borrador'}
                   onChange={(e) => setActiveQuote({ ...activeQuote, status: e.target.value })}
                   className="bg-slate-900 border border-slate-800 text-xs rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-slate-600 font-semibold"
@@ -1578,26 +1582,7 @@ Texto del usuario: "${smartPromptText}"`;
                   {activeQuote.type === 'Cotización' ? 'Convertir a Recibo' : 'Convertir a Cotización'}
                 </button>
 
-                <button
-                  onClick={handleSaveActiveQuote}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs rounded-xl font-semibold"
-                >
-                  Guardar
-                </button>
-
-                <button
-                  onClick={() => { if (canUseQuote()) setViewMode('client_web'); }}
-                  className="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs rounded-xl font-bold flex items-center gap-1"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" /> Portal Cliente
-                </button>
-
-                <button
-                  onClick={() => { if (canUseQuote()) setViewMode('preview'); }}
-                  className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-xs rounded-xl font-bold flex items-center gap-1 shadow-lg shadow-emerald-500/20"
-                >
-                  <Eye className="w-3.5 h-3.5" /> Ver PDF
-                </button>
+                </div></details>
               </div>
             </div>
 
@@ -1611,7 +1596,9 @@ Texto del usuario: "${smartPromptText}"`;
               onPendingChange={setWaterproofPending}
               voiceRequest={waterproofVoiceRequest}
               onVoiceHandled={setWaterproofVoiceRequest}
+              onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setReviewOpen(true); }}
             />
+            {reviewOpen && <QuoteReview quote={activeQuote} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); } }} onShare={handleWhatsApp} />}
             {/* CALCULADORA PRIVADA DE MARGEN */}
             {showCalculator && (
               <div className="bg-amber-950/20 border border-amber-500/40 p-4 rounded-2xl space-y-3">
@@ -1659,15 +1646,16 @@ Texto del usuario: "${smartPromptText}"`;
             )}
 
             {/* Generador Express por Texto / Dictado Mágico */}
-            <div className="cotiq-express bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
+            <details className="cotiq-editor-section cotiq-express-disclosure"><summary>Escribir o dictar una instrucción <span>Opcional</span></summary><div className="cotiq-express bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-emerald-400" /> Generador Express por Texto o Voz
+                  <Mic className="w-4 h-4 text-emerald-400" /> Texto o voz
                 </span>
                 
                 {/* Selector de IA y botón de dictado con lógica de toggle */}
                 <div className="flex items-center gap-2">
-                  <select
+                  {!(activeQuote.waterproof || activeQuote.residentialDraft) && <select
+                    aria-label="Proveedor de IA externa"
                     value={selectedAiModel}
                     onChange={(e) => setSelectedAiModel(e.target.value)}
                     className="text-[11px] bg-slate-950 border border-slate-700 text-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:border-emerald-500"
@@ -1675,7 +1663,7 @@ Texto del usuario: "${smartPromptText}"`;
                     {AI_MODELS.map(m => (
                       <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
-                  </select>
+                  </select>}
                   <button
                     type="button"
                     onClick={toggleVoice}
@@ -1694,7 +1682,8 @@ Texto del usuario: "${smartPromptText}"`;
               <div className="flex gap-2">
                 <input 
                   type="text"
-                  placeholder='Escribe o dicta: "Cotiza 60 metros cuadrados de impermeabilización acrílica"'
+                  aria-label="Instrucción para cotizar"
+                  placeholder='Ej. Cotiza 50 m² de impermeabilización acrílica'
                   value={smartPromptText}
                   onChange={(e) => setSmartPromptText(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleProcessSmartPrompt()}
@@ -1704,92 +1693,23 @@ Texto del usuario: "${smartPromptText}"`;
                   onClick={handleProcessSmartPrompt}
                   className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-xs font-bold px-4 py-2 rounded-xl transition-colors shadow-lg shadow-emerald-500/20 flex-shrink-0"
                 >
-                  Generar
+                  Interpretar
                 </button>
               </div>
-            </div>
+              <p className="cotiq-ai-status">Las instrucciones de superficie usan tu catálogo local, sin IA externa. Los demás servicios de IA no están verificados; en desarrollo aislado están desactivados. El dictado depende del navegador.</p>
+            </div></details>
 
-            {(clients || []).length > 0 && (
-              <div className="bg-slate-900/50 border border-slate-800 p-3 rounded-2xl flex items-center justify-between gap-2 overflow-x-auto">
-                <span className="text-xs font-semibold text-slate-400 flex items-center gap-1 flex-shrink-0">
-                  <Users className="w-3.5 h-3.5 text-emerald-400" /> Cargar Cliente:
-                </span>
-                <div className="flex gap-2">
-                  {clients.map((c, idx) => (
-                    <button
-                      key={c.id ?? `client-select-${idx}`}
-                      onClick={() => handleSelectClient(c)}
-                      className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 rounded-lg border border-slate-700 transition-colors flex-shrink-0"
-                    >
-                      {c.name || 'Cliente'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Datos del Cliente */}
-            <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 space-y-3">
-              <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase block">
-                1. Datos del Cliente (Receptor)
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <input 
-                  type="text"
-                  placeholder="Ej. Juan Pérez / Obras & Mantenimiento"
-                  value={activeQuote.clientName}
-                  onChange={(e) => setActiveQuote({ ...activeQuote, clientName: e.target.value })}
-                  className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
-                />
-                <input 
-                  type="text"
-                  placeholder="Ej. Arq. Carlos Mendoza"
-                  value={activeQuote.clientContact}
-                  onChange={(e) => setActiveQuote({ ...activeQuote, clientContact: e.target.value })}
-                  className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
-                />
-                <input 
-                  type="text"
-                  placeholder="Ej. 4421234567"
-                  value={activeQuote.clientPhone}
-                  onChange={(e) => setActiveQuote({ ...activeQuote, clientPhone: e.target.value })}
-                  className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
-                />
-                <input 
-                  type="text"
-                  placeholder="Ej. contacto@cliente.com"
-                  value={activeQuote.clientEmail}
-                  onChange={(e) => setActiveQuote({ ...activeQuote, clientEmail: e.target.value })}
-                  className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
-                />
-                <input 
-                  type="text"
-                  placeholder="Ej. RFC del Cliente (Opcional)"
-                  value={activeQuote.clientRfc}
-                  onChange={(e) => setActiveQuote({ ...activeQuote, clientRfc: e.target.value })}
-                  className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
-                />
-                <input 
-                  type="text"
-                  placeholder="Ej. Av. Hidalgo 456, Col. Centro, Querétaro, Qro."
-                  value={activeQuote.projectLocation}
-                  onChange={(e) => setActiveQuote({ ...activeQuote, projectLocation: e.target.value })}
-                  className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
-                />
-              </div>
-            </div>
+            <QuoteClientFields key={activeQuote.id} quote={activeQuote} clients={clients || []} onChange={setActiveQuote} onSelect={handleSelectClient} />
 
             {/* Condiciones */}
-            <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 space-y-3">
-              <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase block">
-                2. Alcance, Plazo, Esquema de Pagos y Exclusiones
-              </span>
+            <details className="cotiq-editor-section cotiq-conditions"><summary>Alcance y condiciones <span>{activeQuote.waterproof ? 'Cargados del servicio · ajustar para este trabajo' : 'Revisar o completar'}</span></summary>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                   <label className="text-slate-400 block mb-1 font-medium">Plazo de Ejecución (Días Hábiles)</label>
                   <input 
                     type="text"
+                    aria-label="Plazo de ejecución"
                     placeholder="Ej. 8 días hábiles a partir del anticipo"
                     value={activeQuote.executionDays}
                     onChange={(e) => setActiveQuote({ ...activeQuote, executionDays: e.target.value })}
@@ -1801,6 +1721,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <label className="text-slate-400 block mb-1 font-medium">Garantía Escrita Ofrecida</label>
                   <input 
                     type="text"
+                    aria-label="Garantía del documento"
                   placeholder="Garantía confirmada por el negocio, si se ofrece"
                     value={activeQuote.warrantyInfo}
                     onChange={(e) => setActiveQuote({ ...activeQuote, warrantyInfo: e.target.value })}
@@ -1812,6 +1733,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <label className="text-slate-400 block mb-1 font-medium">Esquema de Pagos por Hitos</label>
                   <input 
                     type="text"
+                    aria-label="Condiciones de pago del documento"
                     placeholder="Ej. 50% Anticipo, 30% Avance, 20% Finiquito"
                     value={activeQuote.paymentMilestones}
                     onChange={(e) => setActiveQuote({ ...activeQuote, paymentMilestones: e.target.value })}
@@ -1837,6 +1759,7 @@ Texto del usuario: "${smartPromptText}"`;
                 <label className="text-slate-400 block mb-1 text-xs font-medium">Alcance Incluido del Trabajo</label>
                 <textarea 
                   rows={2}
+                  aria-label="Alcance del documento"
                   placeholder="Ej. Suministro, traslado, instalación y pruebas operativas..."
                   value={activeQuote.scope}
                   onChange={(e) => setActiveQuote({ ...activeQuote, scope: e.target.value })}
@@ -1850,14 +1773,16 @@ Texto del usuario: "${smartPromptText}"`;
                 </label>
                 <textarea 
                   rows={2}
+                  aria-label="Exclusiones del documento"
                   placeholder="Ej. No incluye licencias municipales, retiro de escombro fuera de obra..."
                   value={activeQuote.exclusions}
                   onChange={(e) => setActiveQuote({ ...activeQuote, exclusions: e.target.value })}
                   className="w-full bg-slate-950 border border-rose-950/60 rounded-xl p-2.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-rose-500/50"
                 />
               </div>
-            </div>
+            </details>
 
+            <details className="cotiq-editor-section cotiq-manual"><summary>Edición manual y ajustes <span>{(activeQuote.items || []).filter(i => !i.waterproofManaged && i.description).length} partidas especiales</span></summary>
             {/* Catálogo en 1 clic */}
             {(catalog || []).length > 0 && (
               <div className="bg-slate-900/50 border border-slate-800 p-3 rounded-2xl flex items-center justify-between gap-2 overflow-x-auto">
@@ -1932,7 +1857,7 @@ Texto del usuario: "${smartPromptText}"`;
                 </div>
               )}
 
-              {(activeQuote.items || []).map((item) => (
+              {(activeQuote.items || []).filter(item => !item.waterproofManaged).map((item) => (
                 <div key={item.id} className="cotiq-item-row grid grid-cols-12 gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 items-center">
                   <div className="col-span-2 sm:col-span-1">
                     <input 
@@ -2021,8 +1946,10 @@ Texto del usuario: "${smartPromptText}"`;
               ))}
             </div>
 
+            </details>
+
             {/* Anexo Fotográfico */}
-            <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <details className="cotiq-editor-section cotiq-photos"><summary>Fotografías <span>{(activeQuote.photos || []).length ? `${activeQuote.photos.length} adjuntas` : 'Opcional · evidencia del trabajo'}</span></summary>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1.5">
                   <Camera className="w-3.5 h-3.5 text-emerald-400" /> 4. Anexo Fotográfico del Sitio
@@ -2050,13 +1977,11 @@ Texto del usuario: "${smartPromptText}"`;
               ) : (
                 <p className="text-[11px] text-slate-500 italic">No has adjuntado fotos del área de trabajo aún.</p>
               )}
-            </div>
+
+            </details>
 
             {/* Firmas Digitales */}
-            <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 space-y-3">
-              <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase block">
-                5. Firmas Digitales
-              </span>
+            <details className="cotiq-editor-section cotiq-signatures"><summary>Firmas <span>{activeQuote.signatureIssuer || activeQuote.signatureClient ? 'Con firmas guardadas' : 'Herramienta avanzada'}</span></summary>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
                   <div>
@@ -2084,15 +2009,17 @@ Texto del usuario: "${smartPromptText}"`;
                   </button>
                 </div>
               </div>
-            </div>
+            </details>
 
             {/* Resumen */}
+            <details className="cotiq-editor-section cotiq-financial"><summary>Anticipo, descuento e impuestos <span>Ajustes avanzados</span></summary>
             <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-900/30 border border-slate-800 rounded-2xl text-xs">
               <div className="flex flex-wrap items-center gap-4">
                 <div>
                   <span className="text-slate-400 block text-[10px]">Anticipo Requerido (%)</span>
                   <input 
                     type="number"
+                    aria-label="Anticipo del documento (%)"
                     value={activeQuote.advancePercent}
                     onChange={(e) => setActiveQuote({ ...activeQuote, advancePercent: e.target.value })}
                     className="w-20 bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-xs text-slate-100 focus:outline-none"
@@ -2102,6 +2029,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <span className="text-slate-400 block text-[10px]">Descuento (%)</span>
                   <input 
                     type="number"
+                    aria-label="Descuento del documento (%)"
                     value={activeQuote.discount || '0'}
                     onChange={(e) => setActiveQuote({ ...activeQuote, discount: e.target.value })}
                     className="w-20 bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-xs text-slate-100 focus:outline-none"
@@ -2129,6 +2057,7 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
+            </details>
           </div>
         )}
 
@@ -2310,7 +2239,7 @@ Texto del usuario: "${smartPromptText}"`;
                       <span>{activeQuote.date}</span>
                     </div>
                   </div>
-                  <p className="text-[10px] text-slate-500 mt-1">Vigencia: {activeQuote.validityDays} días naturales</p>
+                  {activeQuote.validityDays && <p className="text-[10px] text-slate-500 mt-1">Vigencia: {activeQuote.validityDays} días naturales</p>}
                 </div>
               </div>
 

@@ -123,3 +123,23 @@ test('manual lines display the same cent rounding used in waterproof totals', ()
   assert.equal(quoteTotals(quote).totalVal, 214.29);
   assert.equal(documentLineAmount({}, manual), 1.14 * 100.25);
 });
+
+test('minimal configuration permits undefined validity without inventing it, but rejects invalid explicit days', () => {
+  const t = { ...template(), validityDays: '' };
+  assert.doesNotThrow(() => validateWaterproofTemplate(t));
+  const quote = applyWaterproofTemplate({ items: [], discount: '0' }, t, '50', {}, false);
+  assert.equal(quote.validityDays, ''); assert.equal(waterproofIssue(quote), '');
+  for (const days of ['0', '-1', '1.5', '5000']) {
+    assert.throws(() => validateWaterproofTemplate({ ...t, validityDays: days }));
+    assert.ok(waterproofIssue({ ...quote, validityDays: days }));
+  }
+});
+
+test('materials-only and labor-only scopes never imply a full installation', () => {
+  for (const includes of ['materials', 'labor']) {
+    const t = { ...template(), includes, extras: [] };
+    const quote = applyWaterproofTemplate({ items: [], discount: '0' }, t, '50', {}, false);
+    assert.match(quote.scope, includes === 'materials' ? /no incluye mano de obra/ : /no incluye materiales/);
+    assert.equal(quote.items.length, 1); assert.equal(quoteTotals(quote).totalVal, 5425);
+  }
+});

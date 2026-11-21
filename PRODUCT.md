@@ -12,6 +12,8 @@ Trabajadores de impermeabilización de azoteas residenciales en Querétaro que c
 
 ## Product Purpose
 
+Current interaction: choose a confirmed service, enter area, review. The editor automatically updates its linked lines, quantities, scope and prices for valid manual changes; no separate Prepare/Apply action is required. Optional details reuse saved conditions. Voice/text interpretation requires acceptance before modifying the document. Initial template setup does not require validity; omitted validity stays undefined and is not printed as an empty promise.
+
 Cotiq mejora el cotizador original: abrir el editor conocido, reutilizar conceptos del catálogo, introducir metros cuadrados y revisar/enviar con las herramientas existentes. No obliga a seguir tres pantallas. La meta de menos de 30 segundos sigue pendiente de medir con trabajadores.
 
 ## Positioning

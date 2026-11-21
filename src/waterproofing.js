@@ -18,8 +18,10 @@ export function validateWaterproofTemplate(t) {
   if (!t || t.version !== 1 || typeof t.id !== 'string' || typeof t.name !== 'string' || !t.name.trim()) throw new Error('Escribe el nombre del servicio.');
   decimal(t.price, 'Tarifa por m²', { positive: true });
   decimal(t.taxPercent, 'Impuesto', { max: 100 });
-  const validity = decimal(t.validityDays, 'Vigencia', { positive: true, max: 3650 });
-  if (!Number.isInteger(validity)) throw new Error('La vigencia se expresa en días enteros.');
+  if (t.validityDays !== '') {
+    const validity = decimal(t.validityDays, 'Vigencia', { positive: true, max: 3650 });
+    if (!Number.isInteger(validity)) throw new Error('La vigencia se expresa en días enteros.');
+  }
   if (!['materials-labor', 'labor', 'materials', 'scope'].includes(t.includes)) throw new Error('Indica qué incluye la tarifa.');
   for (const field of ['scope', 'terms', 'warranty', 'exclusions', 'advancePercent']) if (typeof t[field] !== 'string') throw new Error('Las condiciones del servicio tienen un formato inválido.');
   if (!t.scope.trim()) throw new Error('Indica el alcance del servicio.');
@@ -108,6 +110,10 @@ export function waterproofIssue(quote) {
     }
     decimal(quote.discount || '0', 'Descuento', { max: 100 });
     if (quote.advancePercent !== '') decimal(quote.advancePercent, 'Anticipo', { max: 100 });
+    if (quote.validityDays !== '') {
+      const days = decimal(quote.validityDays, 'Vigencia', { positive: true, max: 3650 });
+      if (!Number.isInteger(days)) throw new Error('La vigencia se expresa en días enteros.');
+    }
     return '';
   } catch (error) { return error.message; }
 }

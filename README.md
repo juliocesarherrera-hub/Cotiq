@@ -25,6 +25,21 @@ No uses la configuración remota de `.env` para probar el backend: el arranque o
 
 ## Recuperación del cotizador original
 
+### Flujo rápido actual
+
+Rama `refine/cotiq-cotizacion-rapida`, basada en `291ca74`. Recuperación verificable de la versión previa: `checkpoint/cotiq-integrada-291ca74`.
+
+1. Elige **Servicio habitual**. Si aún no tiene tarifa, confirma precio por m², inclusiones e impuesto. El nombre ya está preparado; vigencia y condiciones están en **Más opciones** y no se inventan cuando quedan vacías.
+2. Escribe los m²: el importe y la partida vinculada se actualizan automáticamente, sin **Preparar cotización**. Los adicionales configurados se eligen bajo demanda y respetan sus unidades.
+3. Agrega cliente solo si lo necesitas. Un cliente guardado completa todos sus datos. Las condiciones ya se cargan del servicio; puedes ajustarlas para el trabajo sin repetirlas.
+4. Pulsa **Revisar cotización** para guardar, abrir PDF, ver la presentación de cliente o compartir un resumen por WhatsApp. Adjuntar el PDF requiere descargarlo y enviarlo por tu medio habitual. No se crea una URL pública.
+
+Las herramientas de margen/recibos/estado, edición manual, firmas y ajustes financieros siguen accesibles como opciones avanzadas. Las partidas vinculadas al servicio solo se editan desde superficie/adicionales; las manuales quedan separadas para evitar duplicar su configuración. Marcar daños, filtraciones o condiciones desconocidas convierte el documento en preliminar; por defecto no se marca ninguna condición.
+
+Texto y dictado son opcionales. «Cotiza 50 metros cuadrados de impermeabilización acrílica» genera una interpretación que debes aceptar. Usa exclusivamente el catálogo local confirmado. No se anuncia IA externa gratuita ni disponible; el entorno local seguro mantiene esas integraciones desactivadas. Las reglas de sesión, créditos y licencia siguen siendo las originales.
+
+Inicio seguro: comandos al principio de este README. Validación actual: [QUICK-QUOTE-VALIDATION.md](QUICK-QUOTE-VALIDATION.md), `npm test`, `npm run lint`, `npm run build`. El recorrido vigente de navegador es `node scripts/check-quick-editor.mjs`, con `COTIQ_PLAYWRIGHT_MODULE` apuntando a un Playwright ya instalado y API/Vite locales activos. Los scripts/reportes de entregas anteriores describen sus interfaces históricas.
+
 ### Especialización integrada actual
 
 Rama `feature/cotiq-impermeabilizacion-integrada`, nacida de `49a8d59` (incluye la recuperación `770d741` y el inicio local aislado). Se conserva la aplicación original; no se recuperó la interfaz separada de `50552e0`.

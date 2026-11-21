@@ -2,6 +2,14 @@
 
 ## Direction
 
+Current refinement: `refine/cotiq-cotizacion-rapida`, based on `291ca74`. The editor's single job is now service → area → total → review. ENERGY 1 / RHYTHM 1 / MOTION 1 remain unchanged. Preserve evergreen header `#173C2B`, workspace `#F3F6F4`, paper `#FFFFFF`, ink `#1B2B22`, action `#087348` and amber `#FFF2D6` for inspection. No new fonts, assets, animation or navigation. Existing system type and compact green components keep Cotiq recognizable.
+
+Desktop: `[service | area − 50 + | total] → Review`, then optional client/conditions/photos and advanced tools. Phone: `[service] [area | total] [Review]`, with a full-width area row at 320px. Input and button targets are at least 44px in the new flow. Secondary disclosures now sit 10px apart to avoid unused space. The focal point is the live monetary total tied to the same document lines used by the PDF.
+
+Interaction replaces repetition: valid manual area/extras changes synchronously update the linked group without an Apply button. Invalid text stays editable and blocks document use. The selected template is a frozen copy independent of catalog edits. Changing template revision requires confirmation. Voice/text produces an explicit interpretation preview. A short review dialog shows the document's actual lines and conditions with local save feedback; no invented public portal. Client selection populates existing fields, while only name/phone are initially exposed when adding details.
+
+Template setup starts with prepared name, rate, inclusions and tax confirmation. Optional validity and commercial details sit under More options. Missing validity is honestly undefined, not fabricated. Inspection depends on the user's stated damage/leaks/unknown conditions, never a default. These choices apply Apple's entering-data/visual-hierarchy principles to the existing web UI; they do not copy a native interface. The previous delivery details below remain historical context where they describe explicit Apply.
+
 Cotiq's original quote editor, refined conservatively for roof waterproofing workers in Querétaro. The deployed reference is https://cotiq-alpha.vercel.app/; its public quote list was inspected in a real browser. The repository original is checkpoint `2f5c936`. ENERGY 1 / RHYTHM 1 / MOTION 1: clarity within the existing product, not a new visual identity.
 
 Preserve the evergreen header, COTIQ mark, five navigation sections, quote list and filters, compact editor, express voice/text tool and document controls. One surface panel selects a confirmed service, area and live service total. Extras and breakdown are disclosures; no mandatory wizard. The local reference is recovered commit `770d741` plus safe-local-auth base `49a8d59`; implementation branch `feature/cotiq-impermeabilizacion-integrada`.
