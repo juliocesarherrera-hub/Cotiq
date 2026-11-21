@@ -98,6 +98,8 @@ Se puede crear un borrador de muestra, escribir superficie, elegir cliente, edit
 
 **No es otra aplicación como destino final.** Es un artefacto de aprobación que no importa App.jsx, no llama a `/api`, no escribe almacenamiento, no migra documentos y no se incluye en la compilación principal. La adopción posterior debe usar componentes compartidos y conservar las capacidades actuales; no copiar este prototipo como un segundo producto.
 
+La propuesta inicial de este informe no fue aprobada. La revisión posterior del espacio de trabajo, con documento de solo lectura y recorrido de firma en memoria, está en [WORKSPACE-REVIEW.md](design-proposal/WORKSPACE-REVIEW.md). Las capturas siguientes se conservan como evidencia anterior.
+
 ## Capturas para decidir
 
 | Pantalla | Escritorio | Celular |
