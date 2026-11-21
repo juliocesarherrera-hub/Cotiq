@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { documentLineAmount, quoteTotals } from './quote-totals.js';
 import { waterproofIssue } from './waterproofing.js';
+import { trapDialogTab } from './dialog-focus.js';
 
 const currency = value => Number(value).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 
@@ -23,7 +24,7 @@ export default function QuoteReview({ quote, generalTerms, onClose, onSave, onPd
     catch { setSaveResult('error'); }
     finally { setSaving(false); }
   };
-  return <dialog ref={dialog} className="cotiq-review" aria-labelledby="quote-review-title" onCancel={e => { e.preventDefault(); if (!saving) onClose(); }}>
+  return <dialog ref={dialog} tabIndex={-1} className="cotiq-review" aria-labelledby="quote-review-title" onKeyDown={trapDialogTab} onCancel={e => { e.preventDefault(); if (!saving) onClose(); }}>
     <header><div><h2 id="quote-review-title">Revisar cotización</h2><p>{quote.clientName || 'Sin cliente asignado'} · {quote.id}</p></div><button type="button" disabled={saving} onClick={onClose}>Volver al editor</button></header>
     {quote.waterproof?.preliminary && <p className="cotiq-waterproof-warning">Estimación preliminar. Requiere inspección; el importe no es definitivo.</p>}
     <div className="cotiq-review-customer"><strong>{quote.clientName || 'Sin cliente asignado'}</strong>{quote.clientPhone && <span>{quote.clientPhone}</span>}{quote.projectLocation && <span>{quote.projectLocation}</span>}</div>

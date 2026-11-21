@@ -27,6 +27,10 @@ No uses la configuración remota de `.env` para probar el backend: el arranque o
 
 ### Editor visual actual
 
+Entrega actual: rama `refine/cotiq-editor-continuo`, referencia `a81ca2f`, recuperación `checkpoint/cotiq-documento-vivo-a81ca2f`. Abre el editor, selecciona un servicio confirmado e introduce m². Busca clientes directamente, edita el alcance visible y marca condiciones pendientes sin abrir ventanas. Agrega adicionales en el documento y fotografías junto al editor. Revisa antes de guardar o exportar. Herramientas conserva las funciones avanzadas.
+
+Para abrirlo desde VS Code: `code .`; con el entorno local ya preparado, `npm run dev` y abre `http://127.0.0.1:5173/` (o conserva tu alias habitual para acceder a los mismos datos locales). No ejecutes un segundo servidor si ya está activo. Resultados, límites y capturas: [CONTINUOUS-EDITOR-VALIDATION.md](CONTINUOUS-EDITOR-VALIDATION.md). Las descripciones de ramas anteriores que siguen son históricas.
+
 Rama `design/cotiq-editor-documento-vivo`, base `8a6ec05`; punto de recuperación `checkpoint/cotiq-rapida-8a6ec05`.
 
 El editor ya no muestra siete acordeones. Elige **Servicio habitual**, escribe los m² y consulta el documento que se forma a su lado. En celular aparecen el importe y **Revisar cotización** junto al área de trabajo, sin botones fijos sobre el teclado. Las acciones **Cliente**, **Trabajo adicional**, **Fotografía** y **Nota** actúan sobre la misma cotización. Las miniaturas aparecen al adjuntar imágenes. La nota es visible para el cliente y se incluye en el PDF.

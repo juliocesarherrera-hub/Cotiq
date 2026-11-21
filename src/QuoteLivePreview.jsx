@@ -3,8 +3,9 @@ import { documentLineAmount } from './quote-totals.js';
 
 const currency = amount => Number(amount).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 
-export default function QuoteLivePreview({ quote, totals, companyName, pending, onReview, onClient }) {
+export default function QuoteLivePreview({ quote, totals, companyName, pending, onReview, onClient, extrasEditor }) {
   const lines = quote.items || [];
+  const visibleLines = extrasEditor ? lines.filter(item=>!item.waterproofManaged || item.id===`${quote.waterproof?.groupId}:base`) : lines;
   const ready = !pending && !totals.invalid && lines.some(item => String(item.description || '').trim() || Number(item.unitPrice) > 0);
   return <aside className="cotiq-live-preview" aria-labelledby="live-preview-title">
     <div className="cotiq-document-top"><span>Vista previa</span><span>{quote.waterproof?.preliminary ? 'Preliminar' : quote.status || 'Borrador'}</span></div>
@@ -13,7 +14,10 @@ export default function QuoteLivePreview({ quote, totals, companyName, pending, 
     {quote.waterproof?.preliminary && <p className="cotiq-document-warning">Sujeta a inspección. El importe no es definitivo.</p>}
     {!ready && <p className="cotiq-document-empty" role="status">{pending ? 'Completa la superficie y las cantidades para actualizar el documento.' : totals.invalid || 'Elige un servicio y escribe los m². Aquí verás tu cotización.'}</p>}
     {ready && <>
-      <div className="cotiq-document-lines">{lines.map(item => <div key={item.id}><span><strong>{item.description || 'Partida sin descripción'}</strong><small>{item.quantity} {item.unit} × {currency(item.unitPrice)}</small></span><strong>{currency(documentLineAmount(quote, item))}</strong></div>)}</div>
+      <div className="cotiq-document-lines">{visibleLines.map(item => <div key={item.id}><span><strong>{item.description || 'Partida sin descripción'}</strong><small>{item.quantity} {item.unit} × {currency(item.unitPrice)}</small></span><strong>{currency(documentLineAmount(quote, item))}</strong></div>)}</div>
+    </>}
+    {extrasEditor}
+    {ready && <>
       {quote.scope && <div className="cotiq-document-scope"><h3>Alcance incluido</h3><p>{quote.scope}</p></div>}
       {quote.projectNote && <div className="cotiq-document-scope"><h3>Nota del trabajo</h3><p>{quote.projectNote}</p></div>}
     </>}

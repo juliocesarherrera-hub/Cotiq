@@ -1,22 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { UserRound, Plus, Camera, StickyNote, SlidersHorizontal, Mic, ShieldCheck, AlertTriangle, X } from 'lucide-react';
+import { Camera, Mic, ShieldCheck, X } from 'lucide-react';
 import { applyWaterproofTemplate, calculateWaterproof, configuredTemplates, templateDraft, WATERPROOF_PRESETS } from './waterproofing.js';
 import { decimal, money, scaledDecimal } from './roof-model.js';
 import WaterproofTemplateForm from './WaterproofTemplateForm.jsx';
-import EditorToolDialog from './EditorToolDialog.jsx';
+import QuoteClientFields from './QuoteClientFields.jsx';
+import QuoteExtrasInline from './QuoteExtrasInline.jsx';
+import QuoteJobContext from './QuoteJobContext.jsx';
 import QuoteLivePreview from './QuoteLivePreview.jsx';
 import { quoteTotals } from './quote-totals.js';
 
-const inspectionOptions = [['damage', 'Daños o reparación por evaluar'], ['leaks', 'Filtraciones importantes'], ['unknown', 'Condiciones o superficie por confirmar']];
 const signature = (template, area, extras, reasons) => JSON.stringify([template?.id, template?.confirmedAt, String(area), extras, reasons]);
 
-export default function WaterproofQuotePanel({ quote, catalog, generalTerms, companyName, onApply, onSaveTemplate, onPendingChange, voiceRequest, onVoiceHandled, onReview, tool, onTool, onPhotoUpload }) {
+export default function WaterproofQuotePanel({ quote, catalog, clients, generalTerms, companyName, onApply, onSelectClient, onSaveClient, onSaveTemplate, onPendingChange, voiceRequest, onVoiceHandled, onReview, onTool, onPhotoUpload }) {
   const [selected, setSelected] = useState(quote.waterproof?.template.id || '');
   const [area, setArea] = useState(String(quote.waterproof?.area || ''));
   const [extras, setExtras] = useState(() => structuredClone(quote.waterproof?.selections || {}));
   const [reasons, setReasons] = useState(() => quote.waterproof?.inspectionReasons || (quote.waterproof?.preliminary ? ['legacy'] : []));
   const [chosenTemplate, setChosenTemplate] = useState(() => quote.waterproof ? structuredClone(quote.waterproof.template) : null);
   const [editing, setEditing] = useState(null);
+  const [clientSearching, setClientSearching] = useState(false);
   const photoInput = useRef(null);
   const templates = configuredTemplates(catalog);
   const template = chosenTemplate;
@@ -80,21 +82,13 @@ export default function WaterproofQuotePanel({ quote, catalog, generalTerms, com
       {template ? <div className="cotiq-rate-confirmation"><div><ShieldCheck size={18} aria-hidden="true" /><span><strong>{money(scaledDecimal(template.price))} <small>/ m²</small></strong><small>Confirmada {new Date(template.confirmedAt).toLocaleDateString('es-MX')}</small></span></div><button type="button" onClick={() => setEditing(structuredClone(latest || template))}>Editar plantilla</button><p>{({ 'materials-labor': 'Materiales y mano de obra', materials: 'Solo materiales · no incluye instalación', labor: 'Solo mano de obra · materiales no incluidos', scope: 'Incluye el alcance definido por tu negocio' })[template.includes]}</p>{latest && latest.confirmedAt !== template.confirmedAt && <button type="button" onClick={() => selectTemplate(latest)}>Usar la tarifa actual del catálogo</button>}</div> : <p className="cotiq-composer-help">Configura una tarifa una vez. Reutilízala en tus siguientes cotizaciones.</p>}
       {(issue || (pending && !area)) && <p id="waterproof-error" role="alert" className="cotiq-surface-error">{issue || 'Introduce una superficie mayor que cero para calcular.'}</p>}
       <div className="cotiq-mobile-summary"><div><span>Importe actual · MXN</span><strong aria-live="polite">{mobileTotal ? money(Math.round(totals.totalVal * 100)) : 'Sin calcular'}</strong></div><button type="button" onClick={onReview}>Revisar cotización</button></div>
-      <div className="cotiq-context-heading"><h3>Hazla tuya</h3><span>Solo lo que necesita este trabajo</span></div>
-      <div className="cotiq-context-actions">
-        <button type="button" onClick={() => onTool('client')}><UserRound size={18} aria-hidden="true" /><span>{quote.clientName || 'Cliente'}</span>{quote.clientName && <span className="cotiq-action-dot" aria-label="Con cliente" />}</button>
-        <button type="button" onClick={() => onTool('extras')}><Plus size={18} aria-hidden="true" /><span>Trabajo adicional</span>{Object.keys(extras).length > 0 && <b>{Object.keys(extras).length}</b>}</button>
-        <button type="button" onClick={() => photoInput.current?.click()}><Camera size={18} aria-hidden="true" /><span>Fotografía</span></button>
-        <button type="button" onClick={() => onTool('note')}><StickyNote size={18} aria-hidden="true" /><span>{quote.projectNote ? 'Editar nota' : 'Nota'}</span></button>
-      </div>
-      <input ref={photoInput} type="file" accept="image/*" multiple onChange={onPhotoUpload} className="cotiq-file-input" tabIndex={-1} aria-label="Adjuntar fotografías del trabajo" />
+      <QuoteClientFields quote={quote} clients={clients || []} onChange={onApply} onSelect={onSelectClient} onSave={onSaveClient} searching={clientSearching} onSearchingChange={setClientSearching} />
+      <QuoteJobContext quote={quote} onChange={onApply} reasons={reasons} onReasons={changeReasons} onConditions={()=>onTool('conditions')} />
+      <div className="cotiq-photo-inline-heading"><h3>Fotografías del trabajo</h3><button type="button" className="cotiq-inline-secondary" onClick={() => photoInput.current?.click()}><Camera size={18} aria-hidden="true" />Fotografía</button></div>
+      <input ref={photoInput} type="file" accept="image/*" multiple onChange={event=>{onPhotoUpload(event);event.currentTarget.value='';}} className="cotiq-file-input" tabIndex={-1} aria-label="Adjuntar fotografías del trabajo" />
       {quote.photos?.length > 0 && <div className="cotiq-photo-strip" aria-label="Fotografías adjuntas">{quote.photos.map((photo, index) => <div key={index}><img src={photo} width="96" height="80" alt={`Evidencia ${index + 1}`} /><button type="button" aria-label={`Quitar fotografía ${index + 1}`} onClick={() => onApply(current => ({ ...current, photos: current.photos.filter((_, i) => i !== index) }))}><X size={14} aria-hidden="true" /></button></div>)}</div>}
-      <div className="cotiq-composer-options"><button type="button" onClick={() => onTool('conditions')}><SlidersHorizontal size={16} aria-hidden="true" />Alcance y condiciones</button><button type="button" onClick={() => onTool('inspection')}><AlertTriangle size={16} aria-hidden="true" />{reasons.length ? 'Requiere inspección' : 'Indicar daños o dudas'}</button></div>
-      {reasons.length > 0 && <p className="cotiq-waterproof-warning">Estimación preliminar. El importe está sujeto a inspección.</p>}
     </div>
-    <QuoteLivePreview quote={quote} totals={totals} companyName={companyName} pending={pending} onReview={onReview} onClient={() => onTool('client')} />
-    {tool === 'extras' && <EditorToolDialog title="Trabajos adicionales" description="Elige solo trabajos que no estén incluidos en el servicio." onClose={() => onTool(null)}>{template?.extras.length ? template.extras.map(extra => <div className="cotiq-extra-choice" key={extra.id}><label><input type="checkbox" checked={Object.hasOwn(extras, extra.id)} onChange={e => { const next = { ...extras }; if (e.target.checked) next[extra.id] = ['m²', 'fijo'].includes(extra.unit) ? '1' : ''; else delete next[extra.id]; changeExtras(next); }} /><span><strong>{extra.name}</strong><small>{money(scaledDecimal(extra.price))} / {extra.unit}</small></span></label>{Object.hasOwn(extras, extra.id) && !['m²', 'fijo'].includes(extra.unit) && <label className="cotiq-extra-quantity">Cantidad de {extra.name}<input name={`extra-${extra.id}`} autoComplete="off" inputMode="decimal" value={extras[extra.id]} onChange={e => changeExtras({ ...extras, [extra.id]: e.target.value })} /></label>}</div>) : <p>No hay adicionales confirmados para este servicio. Puedes configurarlos en su plantilla, sin añadir cargos de ejemplo.</p>}{issue && <p role="alert" className="cotiq-surface-error">{issue}</p>}</EditorToolDialog>}
-    {tool === 'inspection' && <EditorToolDialog title="Estado de la azotea" description="Marca únicamente lo que observaste o todavía no conoces." onClose={() => onTool(null)}>{inspectionOptions.concat(reasons.includes('legacy') ? [['legacy', 'Inspección pendiente del documento anterior']] : []).map(([id, label]) => <label className="cotiq-inspection-choice" key={id}><input type="checkbox" checked={reasons.includes(id)} onChange={e => changeReasons(e.target.checked ? [...reasons, id] : reasons.filter(r => r !== id))} />{label}</label>)}</EditorToolDialog>}
+    <QuoteLivePreview quote={quote} totals={totals} companyName={companyName} pending={pending} onReview={onReview} onClient={() => setClientSearching(true)} extrasEditor={template ? <QuoteExtrasInline template={template} selections={extras} calculation={calculated} onChange={changeExtras} /> : null} />
     {editing && <WaterproofTemplateForm initial={editing} onClose={() => setEditing(null)} onSave={(t, previous) => { onSaveTemplate(t, previous); setEditing(null); selectTemplate(t); }} />}
   </section>;
 }

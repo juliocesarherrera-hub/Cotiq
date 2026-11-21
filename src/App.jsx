@@ -40,16 +40,17 @@ import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } 
 import { parseSmartQuoteDraft } from './quote-ai-draft-parser.js';
 import WaterproofQuotePanel from './WaterproofQuotePanel.jsx';
 import WaterproofLibrary from './WaterproofLibrary.jsx';
-import QuoteClientFields from './QuoteClientFields.jsx';
 import QuoteReview from './QuoteReview.jsx';
 import EditorToolDialog from './EditorToolDialog.jsx';
 import './editor-workbench.css';
 import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
 import { saveWaterproofTemplate } from './waterproof-storage.js';
+import { saveQuoteClient } from './quote-client-storage.js';
 import { documentLineAmount, quoteTotals } from './quote-totals.js';
 import { quoteLineAmount } from './surface-quote.js';
 import './surface-quote.css';
 import './waterproofing.css';
+import './editor-continuous.css';
 import PreservedRoofDocuments from './PreservedRoofDocuments.jsx';
 
 // OpenRouter elige un modelo gratuito disponible; así se evita depender de IDs retirados.
@@ -1041,6 +1042,12 @@ Texto del usuario: "${smartPromptText}"`;
     notify(`Cliente ${c?.name || 'Cargado'} seleccionado`);
   };
 
+  const handleSaveQuoteClient = quote => {
+    const saved = saveQuoteClient(localStorage, quote);
+    setClients(saved.clients);
+    return saved.client;
+  };
+
   const handleSelectCatalogItem = (item) => {
     if (item.waterproofTemplate) {
       setWaterproofVoiceRequest({ templateId: item.waterproofTemplate.id, area: String(activeQuote.waterproof?.area || ''), quoteId: activeQuote.id, requestId: crypto.randomUUID() });
@@ -1575,6 +1582,9 @@ Texto del usuario: "${smartPromptText}"`;
             <WaterproofQuotePanel
               key={activeQuote.id}
               catalog={catalog || []}
+              clients={clients || []}
+              onSelectClient={handleSelectClient}
+              onSaveClient={handleSaveQuoteClient}
               quote={activeQuote}
               generalTerms={company.defaultTerms}
               companyName={company.name}
@@ -1589,7 +1599,7 @@ Texto del usuario: "${smartPromptText}"`;
               onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setReviewOpen(true); }}
             />
             {reviewOpen && <QuoteReview quote={activeQuote} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); } }} onShare={handleWhatsApp} />}
-            {editorTool && !['extras', 'inspection'].includes(editorTool) && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',client:'Cliente de la cotización',voice:'Cotizar por texto o voz',conditions:'Alcance y condiciones',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado',note:'Nota del trabajo'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
+            {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
               <button type="button" onClick={() => setEditorTool('margin')}><Calculator size={18} aria-hidden="true" />Calculadora de margen</button>
@@ -1598,7 +1608,6 @@ Texto del usuario: "${smartPromptText}"`;
               <button type="button" onClick={handleConvertType}><ArrowRightLeft size={18} aria-hidden="true" />{activeQuote.type === 'Cotización' ? 'Convertir a Recibo' : 'Convertir a Cotización'}</button>
               <label>Estado del documento<select aria-label="Estado del documento" value={activeQuote.status || 'Borrador'} onChange={e => setActiveQuote({ ...activeQuote, status:e.target.value })}><option>Borrador</option><option>Enviado</option><option>Aprobado</option></select></label>
             </div>}
-            {editorTool === 'note' && <div><label htmlFor="quote-project-note">Nota para el cliente</label><textarea id="quote-project-note" name="projectNote" rows={4} value={activeQuote.projectNote || ''} onChange={e => setActiveQuote({ ...activeQuote, projectNote:e.target.value })} placeholder="Detalles particulares de este trabajo…" /><p>Se incluirá en la vista previa y en el PDF.</p></div>}
             {/* CALCULADORA PRIVADA DE MARGEN */}
             {editorTool === 'margin' && (
               <div className="bg-amber-950/20 border border-amber-500/40 p-4 rounded-2xl space-y-3">
@@ -1701,7 +1710,6 @@ Texto del usuario: "${smartPromptText}"`;
               {voiceFeedback && <p role="status" className="cotiq-voice-feedback">{voiceFeedback}</p>}
             </div>}
 
-            {editorTool === 'client' && <QuoteClientFields key={activeQuote.id} quote={activeQuote} clients={clients || []} onChange={setActiveQuote} onSelect={client => { handleSelectClient(client); setEditorTool(null); }} />}
 
             {/* Condiciones */}
             {editorTool === 'conditions' && <section className="cotiq-conditions space-y-3">

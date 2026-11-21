@@ -12,6 +12,8 @@ Trabajadores de impermeabilización de azoteas residenciales en Querétaro que c
 
 ## Product Purpose
 
+Latest interaction (`refine/cotiq-editor-continuo`): client search and selection, scope editing, inspection conditions, photographs and configured extras work directly in the editor/document. New clients initially need only a name; phone and other details remain optional. Saving a client to the library is explicit, verifies storage, preserves the latest list and creates a new record rather than guessing an existing identity. Inspection starts as unrecorded, not confirmed good. The same quote lines and totals feed preview, review and the unchanged PDF. Advanced tools remain accessible in one contextual panel.
+
 The current editor presents a live quotation beside service/area controls, with a mobile amount and review action in normal document flow. Client, configured extras, photography and a client-facing note are direct contextual actions. Conditions and inspection are optional focused tasks; manual editing, margin, signatures, receipts and financial adjustments remain under Tools. There are no seven accordion rows or replacement seven tabs. A note is optional `projectNote` metadata in the existing quote, rendered in preview/review/PDF/share without a new storage key or migration.
 
 Current interaction: choose a confirmed service, enter area, review. The editor automatically updates its linked lines, quantities, scope and prices for valid manual changes; no separate Prepare/Apply action is required. Optional details reuse saved conditions. Voice/text interpretation requires acceptance before modifying the document. Initial template setup does not require validity; omitted validity stays undefined and is not printed as an empty promise.
