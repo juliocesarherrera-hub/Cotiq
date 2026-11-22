@@ -123,7 +123,10 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
   };
   tableHeader();
   for(const item of lines){
-    const rows=[...(item.offering?wrapped(item.offering,descriptionWidth,10.5,true).map(text=>({text,bold:true})):[]),...wrapped(item.description||'Concepto pendiente',descriptionWidth).map(text=>({text,bold:false})),...(item.offeringNote?wrapped(item.offeringNote,descriptionWidth).map(text=>({text,bold:false})):[])];
+    const descRows = wrapped(item.description||'Concepto pendiente',descriptionWidth,10.5,true).map(text=>({text,bold:true,size:10.5,color:ink}));
+    const offeringRows = item.offering ? wrapped(item.offering,descriptionWidth,9,false).map(text=>({text,bold:false,size:9,color:muted})) : [];
+    const noteRows = item.offeringNote ? wrapped(item.offeringNote,descriptionWidth,8.5,false).map(text=>({text,bold:false,size:8.5,color:muted})) : [];
+    const rows=[...descRows, ...offeringRows, ...noteRows];
     const quantity=wrapped(String(item.quantity)+' '+(item.unit||''),quantityWidth,9.5);
     const unitPrice=data.financialValid?currency(item.unitPrice):'Pendiente';
     const amount=data.financialValid?currency(documentLineAmount(quote,item)):'Pendiente';
@@ -135,7 +138,7 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
       if(y+Math.max(12,offset===0?numericHeight+4:0)>bottom){nextPage();tableHeader();}
       const count=Math.min(rows.length-offset,Math.max(1,Math.floor((bottom-y-5)/leading)));
       const startY=y;
-      for(const row of rows.slice(offset,offset+count)){font(10.5,row.bold);pdf.text(row.text,left+2,y);y+=leading;}
+      for(const row of rows.slice(offset,offset+count)){font(row.size||10.5,row.bold,row.color||ink);pdf.text(row.text,left+2,y);y+=leading;}
       if(offset===0){
         font(9.5);pdf.text(quantity,quantityX,startY);pdf.text(unitPrice,priceRight,startY,{align:'right'});
         font(9.5,true);pdf.text(amount,amountRight,startY,{align:'right'});
@@ -147,15 +150,7 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
   }
 
   const summaryRows=commercialSummaryRows(quote,totals);
-  const summaryPhoto=quote.photos?.length===1;
-  const photoBlockHeight=summaryPhoto?imageSize(quote.photos[0],78,26).height+13:0;
-  ensure(Math.max(summaryRows.length*8+14,photoBlockHeight));y+=3;
-  const summaryTop=y;
-  if(summaryPhoto){
-    font(9,true);pdf.text('Evidencia fotográfica',left,y);
-    const size=image(quote.photos[0],left,y+3,78,26);
-    font(9,false,muted);pdf.text('Fotografía 1',left,y+size.height+8);
-  }
+  ensure(summaryRows.length*8+18);y+=4;
   for(const row of summaryRows){
     const total=row.key==='total';
     if(total){pdf.setFillColor(229,238,232);pdf.rect(108,y-5,86,12,'F');y+=2;}
@@ -164,7 +159,7 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
     pdf.text(label,111,y);pdf.text(data.financialValid?currency(row.value):'Pendiente',right-3,y,{align:'right'});
     y+=Math.max(total?13:8,label.length*leading+3);
   }
-  y=Math.max(y,summaryTop+photoBlockHeight)+5;
+  y+=6;
   const compactWidth=(width-12)/2;
   const conditionBlock=([title,value])=>({
     title:wrapped(title,compactWidth,10.5,true),
@@ -189,7 +184,7 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
     if(qrData){ensure(36);image(qrData,left,y,28,28);y+=34;}
   }
 
-  if(quote.photos?.length && !summaryPhoto){
+  if(quote.photos?.length){
     const photoHeight=48;
     const firstRowHeight=Math.max(...quote.photos.slice(0,2).map(source=>imageSize(source,(width-10)/2,photoHeight).height));
     ensure(firstRowHeight+20);paragraph('Evidencia fotográfica',{bold:true,gap:3});
