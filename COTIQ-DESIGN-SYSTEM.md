@@ -1,82 +1,79 @@
 # Sistema de diseño de Cotiq
 
-Dirección aplicada en `polish/cotiq-producto-documentos`, desde `9378e30`. Producto: cotizaciones de impermeabilización residencial en Querétaro. La marca, cabecera verde y cinco secciones se conservan. El centro del producto es medir, revisar y entregar un documento confiable.
+Dirección integrada en `design/cotiq-producto-integrado`, base `97ce31e`, punto funcional `5bfdfcc`. La aplicación real se abre en **http://127.0.0.1:5173/**. Las propuestas anteriores permanecen en Git y no son una segunda aplicación que el usuario deba elegir.
 
-## Criterio visual
+## Tesis de producto
 
-ENERGY 1 / RHYTHM 2 / MOTION 1. Una superficie de trabajo tranquila junto a un documento con jerarquía editorial. La personalidad procede del verde original, la medición grande y la regla del documento. Sin tipografías descargadas, ilustraciones, gradientes decorativos ni nuevas bibliotecas de diseño.
+Cotiq transforma una medición en un documento comercial. Su identidad procede de la cabecera verde, una franja de servicio/superficie/importe y una hoja de cotización legible. Las herramientas sirven para preparar; el documento sirve para leer. No se colocan buscadores, partidas editables o botones dentro de la hoja.
 
-## Tokens y proporciones
+ENERGY 2 / RHYTHM 2 / MOTION 1. La intensidad se concentra en la medición y el importe; las herramientas son compactas y la lectura tiene pausas. No se añaden ilustraciones, fuentes externas, efectos de cristal ni decoración para aparentar calidad.
 
-Implementación compartida: `src/product-system.css`, sobre los componentes originales. Los estilos del documento están aislados en `src/commercial-document.css`; el PDF vectorial tiene medidas físicas propias en `src/commercial-pdf.js`.
+## Tokens compartidos
 
-| Rol | Valor | Uso |
+Fuente vigente: `src/cotiq-direction.css`. `src/cotiq-legacy.css` carga el sistema anterior en una capa CSS de respaldo, evitando que su especificidad oculte controles o anule componentes nuevos. Los estilos documentales continúan en `src/commercial-document.css`; el PDF vectorial conserva su generador y medidas físicas en `src/commercial-pdf.js`.
+
+| Rol | Valor | Función |
 |---|---|---|
-| Marca | `#173C2B` | Cabecera, regla del documento, selección |
-| Acción | `#087348` | Acción principal, foco y confirmación |
-| Tinta | `#20352A` | Texto principal |
-| Secundario | `#52665E` | Apoyo legible, no texto gris tenue |
-| Fondo | `#F3F6F4` | Espacio de trabajo |
-| Papel | `#FFFFFF` | Documento y formularios |
-| Medición | `#E5EEE8` | Superficie y cantidades |
-| Borde de campo | `#708879` | Reconocimiento de controles |
-| Separador | `#C7D8CD` | Agrupación de contenido, no borde de input |
-| Aviso | `#68420B` / `#FFF2D6` | Inspección o datos pendientes |
-| Error | `#932B2B` | Error que requiere intervención |
+| Marca | #173c2b | Cabecera, referencia documental, selección |
+| Acción | #087348 | Revisar, guardar y foco |
+| Tinta | #20352a | Lectura principal |
+| Secundario | #52665e | Ayuda y metadatos legibles |
+| Fondo | #f2f5f1 | Área de trabajo |
+| Papel | #ffffff | Documento y campos |
+| Medición | #e0eadf | Franja principal |
+| Control | #708879 | Borde reconocible de campos/botones |
+| Separación | #c7d3c9 | Líneas que agrupan información |
+| Advertencia | #68420b / #fff2d6 | Inspección o datos pendientes |
+| Error | #932b2b / #ffeded | Fallo con siguiente acción |
 
-Contraste ejecutado: tinta/papel 13.09:1, secundario/papel 6.14:1, secundario/fondo 5.64:1 y blanco/acción 5.91:1. Los iconos de navegación seleccionada heredan el verde oscuro, incluida Licencia.
+Contraste calculado: tinta/papel 13.09:1, secundario/papel 6.14:1, secundario/fondo 5.59:1, blanco/acción 5.91:1 y borde/medición 3.10:1. No se estiman esos valores a partir de imágenes.
 
-Tipografía de interfaz: sistema operativo, con Segoe UI en Windows, sin una nueva identidad tipográfica. Texto de trabajo 15px; apoyo y etiquetas 13–14px; inputs 16px para legibilidad y evitar zoom automático por tamaño; medición 44px; importe 23–30px; encabezados 23–26px. Cifras monetarias tabulares.
+La familia de sistema conserva la identidad de Cotiq y evita descargar fuentes durante el trabajo en campo. Cuerpo 15px, campos 16px, apoyo 13–14px, títulos 23–26px, medición 46px e importe 34px en escritorio/30px en móvil. Cifras tabulares. El documento usa su escala propia legible y no se reduce a una miniatura en celular.
 
-Ritmo: 4/8/12/16/24/32px como referencias de agrupación. Controles de al menos 44px; campos de 46px. Radios de 8–10px para controles y 14px para superficies mayores. Una sombra leve distingue el papel; se retiraron sombras grandes de paneles administrativos. Los tamaños existentes del logotipo se conservan.
+Ritmo de 4/8/12/16/24/32px según agrupación. Controles de al menos 44px, inputs de 46px, CTA de 48px. Radios de 8–10px en controles y 2px en el papel. Sombra leve solo para separar el documento. No hay una tarjeta elevada alrededor de cada dato.
 
-## Componentes e interacción
+## Composición e interacción
 
-- **Principal:** verde sólido con texto blanco, etiqueta concreta y feedback de carga. No dos revisiones simultáneas sin necesidad: en escritorio se revisa desde el documento; en móvil el acceso final aparece cuando el de superficie sale de vista.
-- **Secundario:** borde visible, icono relacionado y texto. Alcance, condiciones, estado, cliente y fotografía comparten esta jerarquía.
-- **Campo:** etiqueta asociada, borde reconocible, foco de 3px, tipo/teclado apropiado y texto conservado cuando falla el guardado.
-- **Selector:** nativo, con nombre accesible; solo servicios y adicionales configurados pueden aportar precios.
-- **Cliente:** búsqueda y selección directa; nombre/teléfono compactos después de elegir. Editar no obliga a entrar en otro módulo.
-- **Estado de azotea:** resumen neutral desconocido o pendiente. La edición ocurre en el lugar; no marcar daños no confirma buen estado.
-- **Documento vivo:** partidas y adicionales con cantidades editables, nota y miniaturas en el documento. El modelo sigue siendo la cotización original.
-- **Panel:** una tarea temporal; Escape, foco contenido y restaurado. Formularios de acceso y directorio comparten ModalSurface; herramientas usan el diálogo existente.
-- **Estado vacío:** explica la siguiente acción real. Búsquedas sin resultados no dejan un área inexplicable.
-- **Error:** explica qué no se guardó y conserva la entrada; no anuncia éxito antes de verificar escritura.
-- **Confirmación:** explícita para eliminar datos o restablecer. No se ejecutaron eliminaciones en datos del usuario.
-- **Movimiento:** feedback de color de 120ms. Sin animación en cálculos y con `prefers-reduced-motion` respetado.
+- Editor: servicio, m² e importe en una franja; una sola acción Revisar. Datos complementarios separados de la hoja. No existe una segunda partida editable dentro de la vista previa.
+- Cliente: búsqueda en el área de trabajo; tras seleccionar, nombre/teléfono compactos, Cambiar y edición particular. Nombre canónico en `activeQuote.clientName`, sin otro nombre de revisión.
+- Alcance: una edición contextual; el resumen completo se lee en el documento. Condiciones, exclusiones, pagos y garantía mantienen sus campos propios.
+- Estado: sin evaluación registrada o pendiente de inspección; la ausencia de marcas no confirma buen estado. Alcance e inspección comparten un único modo de edición en su componente, sin dos paneles abiertos allí.
+- Adicionales: selector nativo de trabajos confirmados; cantidad y acción de retirar junto al concepto elegido. La hoja muestra el desglose de solo lectura del mismo cálculo.
+- Fotografías: adjuntar, miniatura y retirar en herramientas; evidencia incorporada al documento automáticamente. No se analiza el daño ni se simula IA.
+- Texto/voz: interpretación local con tarifas confirmadas y aceptación explícita antes de aplicar. Dictado y servicios externos conservan su disponibilidad real.
+- Revisión: superficie dedicada de pantalla completa; documento a un lado y preparación de emisión al otro. Los datos particulares solo se abren cuando falta información o se solicita editar. Guarda, PDF y presentación para firma mantienen sus controles comerciales.
+- Cliente: documento completo antes de la aceptación, evidencia local ligada a la versión y formulario de firma existente. No se presenta un portal remoto.
+- Avanzado: editor manual, recibos, margen, firmas, descuentos, anticipos y ajustes comerciales conservan sus herramientas reales.
 
-## Composición por sección
+## Secciones
 
 | Sección | Composición |
 |---|---|
-| Cotizaciones | Lista, filtros y resúmenes existentes, con acción de crear reconocible |
-| Editor | Servicio, m² e importe; detalles contextuales y documento vivo |
-| Clientes | Búsqueda por nombre, contacto, teléfono o correo y directorio reutilizable |
-| Catálogo | Cinco servicios preparados, tarifas confirmadas y lista filtrable de conceptos |
-| Mi Empresa | Identidad y contacto primero; datos bancarios opcionales; mantenimiento separado |
-| Licencia | Comparación de opciones y activación existente, sin popularidad o seguridad inventadas |
-| Acceso/registro | Formulario enfocado, restricciones originales, sin cambiar autenticación |
+| Cotizaciones | Seguimiento compacto y lista de documentos; cliente, folio e importe legibles; funciones existentes de duplicar, editar, presentar y exportar |
+| Clientes | Directorio en filas, búsqueda y captura; misma jerarquía de acciones |
+| Catálogo | Biblioteca de cinco servicios en lista, tarifa confirmada o acción de configurar; conceptos e importación existentes |
+| Mi Empresa | Perfil comercial legible; cobro opcional y mantenimiento local separados |
+| Licencia | Dos ofertas existentes sin gradiente de popularidad, con precios y reglas originales |
+| Acceso/registro | Formulario enfocado con la validación, textos de consentimiento y controles de sesión existentes |
 
-No se añadió un ERP, navegación nueva ni una segunda aplicación.
+## Responsive, foco y estados
 
-## Responsive y entrada
+Escritorio: franja de tres partes; detalles y documento en columnas asimétricas. Entre 801–1100px el selector ocupa una fila y medición/importe la siguiente. A 800px o menos, navegación inferior de cinco destinos y composición vertical. El botón de revisión queda en la primera pantalla comprobada a 844px de alto. No se fija un CTA sobre los campos.
 
-La navegación conserva sus cinco destinos y desplazamiento horizontal en pantallas pequeñas. El editor usa dos columnas cuando caben y una composición vertical en anchos intermedios/pequeños. No hay un pie fijo sobre el teclado. El documento solo permanece fijo si cabe entero bajo la cabecera. Diálogos limitan altura y contienen desplazamiento. En dispositivos táctiles no se enfoca automáticamente un campo al abrir acceso, evitando abrir el teclado sin una acción de entrada.
+La navegación mantiene saldo/licencia visibles incluso a 320px. El cierre de sesión se representa con un icono de 44px en compacto conservando nombre accesible. “Cotiza” está incluido en el nombre completo “Cotizaciones”. La selección de sección es inmediata, sin un fundido que aparente dos destinos activos.
 
-Se probaron viewport/táctil emulados de 320/390 y escritorio/intermedio de 768/1440; también altura reducida de 430px con superficie enfocada. Teclado virtual físico y zonas seguras de hardware requieren validación en dispositivos reales.
+En el documento móvil cada concepto muestra descripción, cantidad, unidad, tarifa e importe sin partir cifras. Se mantienen semántica de tabla e índices de columna. El PDF sigue siendo A4 vectorial independiente del ancho de pantalla.
 
-## Documento comercial
+Foco de 3px; Escape conserva edición y devuelve foco; enlace para saltar al contenido. Un viewport reducido con campo activo retira temporalmente la navegación inferior. No se ha probado un teclado físico de celular.
 
-Datos y condiciones compartidos por revisión, presentación y PDF mediante `commercialDocumentData`; filas financieras compartidas mediante `commercialSummaryRows`. Los importes proceden de `quoteTotals` y `documentLineAmount`, sin fórmulas nuevas ni alteración de redondeos históricos.
+Campos inválidos no emiten el último importe válido como si fuera actual: la hoja indica completar los datos y la revisión conserva sus guardas. Fallos de almacenamiento mantienen el contenido visible y no anuncian éxito. Hay estados vacíos, carga, error y guardado reales. Movimiento de color/borde de 140ms, sin animación del cálculo y respetando reduced motion.
 
-PDF A4 vectorial: márgenes de 14mm, cuerpo de 10–10.5pt, títulos de 15–17pt y folio/página de 9pt. El encabezado mide nombres largos. Los conceptos continúan con cabecera de tabla; los textos se paginan sin convertir el documento en una captura de pantalla. Una foto puede acompañar condiciones cortas, y los anexos se incorporan cuando el contenido lo requiere. No se estrechan páginas posteriores por una foto anterior.
+## Documento y límites comerciales
 
-Sin subtotales duplicados cuando no hay ajustes, sin firmas vacías salvo solicitud explícita y sin garantías por defecto. El PDF conserva alcance, inclusiones, condiciones, exclusiones, vigencia, inspección y datos disponibles. Los datos desconocidos no se convierten en afirmaciones.
+`CommercialQuoteDocument` es la representación compartida por editor, revisión, presentación al cliente y vista PDF. Sus datos proceden de `commercialDocumentData`; importes de `quoteTotals`, `documentLineAmount` y `commercialSummaryRows`. El PDF reutiliza los mismos helpers; no se mantiene una calculadora visual paralela.
 
-## Skills aplicadas
+Las tarifas y condiciones se congelan por documento. Las actualizaciones de empresa/catálogo no cambian históricos. Borradores incompletos y estimaciones preliminares siguen identificándose. La firma requiere versión guardada, consentimiento y evidencia; cambiar contenido relevante exige renovar aceptación y conserva evidencia anterior.
 
-- Frontend Design: composición de medición/documento, jerarquía por tarea y revisión visual de capturas.
-- Apple Design: `layout.md` › Visual hierarchy, `entering-data.md` › Best practices, `typography.md` › Ensuring legibility y `buttons.md` › Best practices. Se tradujeron a web; no se copió una interfaz nativa.
-- AntiSlop DURING, UI y Layoutmobile: menos decoración, controles reales, contraste medido, jerarquía móvil y ninguna afirmación comercial fabricada.
-- Web Design Guidelines: etiquetas, foco, objetivos táctiles, cierre de paneles, errores, estados vacíos, confirmaciones y prevención de overflow.
-- Thermos: dos revisiones explícitas del diff, con sus rúbricas y correcciones documentadas en el informe de validación. No implica carga automática ni certificación del producto completo.
+Solo la presentación monetaria de listados/resúmenes se limita a dos decimales; no se cambiaron aritmética histórica, precios, impuestos ni datos guardados. No se añadieron valores comerciales ni garantías. No se modificaron autenticación, créditos, pagos, licencias, almacenamiento, servidor o producción.
+
+Pruebas, capturas, PDF de ejemplo y límites: [INTEGRATED-PRODUCT-VALIDATION.md](INTEGRATED-PRODUCT-VALIDATION.md).

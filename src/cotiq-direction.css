@@ -82,7 +82,7 @@
 .cq-directed .cotiq-template-dialog header > div > p { font-size: 15px; margin-top: 5px; }
 .cq-directed .cotiq-template-primary { min-height: 48px; }
 .cq-directed[data-section=plans] main > div > div:first-child { text-align: left; max-width: 880px; }
-.cq-directed[data-section=plans] main > div > .max-w-xl { max-width: 880px; padding: 0; background: transparent; border: 0; }
+.cq-directed[data-section=plans] main > div > .max-w-xl { max-width: 880px; padding: 0; background: transparent; border: 0; box-shadow: none; }
 .cq-directed[data-section=plans] main > div > .grid { max-width: 880px; }
 .cq-directed[data-section=plans] .grid > div { background: #fff; border: 1px solid var(--cq-input); box-shadow: none; border-radius: 12px; padding: 28px; }
 .cq-directed[data-section=plans] .grid .uppercase { text-transform: none; letter-spacing: 0; font-size: 13px; }
@@ -91,6 +91,8 @@
 .cq-directed .cotiq-empty-main { background: white; }
 .cq-directed .cotiq-empty-guide { background: #e8efe5; border-color: var(--cq-line); }
 .cq-directed .cotiq-empty-icon { background: var(--cq-measure); border: 0; color: var(--cq-brand); }
+.cq-directed .cq-onboarding-service { background: #fff; border: 1px solid var(--cq-input); color: var(--cq-brand); min-height: 46px; }
+.cq-directed .cq-onboarding-service:hover { background: #e8efe5; }
 .cq-directed :is(.cotiq-tool-dialog,[role=dialog]) { border-radius: 14px; box-shadow: 0 20px 70px rgb(16 44 28 / 18%); }
 .cq-directed [role=dialog]:has(#quote-auth-title) { padding: 30px; }
 .cq-directed [role=dialog] #quote-auth-title { font-size: 25px; letter-spacing: -.035em; line-height: 1.2; }

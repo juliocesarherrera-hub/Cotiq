@@ -1353,10 +1353,12 @@ Texto del usuario: "${smartPromptText}"`;
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">Cotizaciones</h1>
                 <p className="mt-1 text-sm text-slate-400">Prepara tus propuestas y lleva el seguimiento de cada cliente.</p>
               </div>
-              <span className="text-xs font-semibold text-slate-500">Importes en MXN</span>
+              <button type="button" onClick={handleCreateNewQuote} className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 self-start">
+                <Plus size={18} aria-hidden="true" />Nueva Cotización
+              </button>
             </div>
 
-            <div className="cotiq-stats grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {quotes.length>0 && <div className="cotiq-stats grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="cotiq-stat bg-slate-900/60 border border-slate-800 p-4 rounded-2xl">
                 <span className="text-[11px] font-semibold text-slate-400 block mb-1">Total Cotizado</span>
                 <span className="text-xl font-bold text-slate-100">
@@ -1374,16 +1376,10 @@ Texto del usuario: "${smartPromptText}"`;
                   <span className="text-[11px] font-semibold text-slate-400 block">Total Registros</span>
                   <span className="text-xl font-bold text-slate-100">{(quotes || []).length} Docs</span>
                 </div>
-                <button
-                  onClick={handleCreateNewQuote}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition-all"
-                >
-                  <Plus className="w-4 h-4" /> Nueva Cotización
-                </button>
               </div>
-            </div>
+            </div>}
 
-            <div className="cotiq-filter-row flex items-center justify-between border-b border-slate-800 pb-3">
+            {quotes.length>0 && <div className="cotiq-filter-row flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex gap-2 overflow-x-auto">
                 {['todos', 'Borrador', 'Enviado', 'Aprobado'].map((st) => (
                   <button
@@ -1397,7 +1393,7 @@ Texto del usuario: "${smartPromptText}"`;
                   </button>
                 ))}
               </div>
-            </div>
+            </div>}
 
             <PreservedRoofDocuments />
             {(quotes || []).length === 0 ? (
@@ -1412,10 +1408,10 @@ Texto del usuario: "${smartPromptText}"`;
                   </p>
                   <div className="mt-6">
                     <button
-                      onClick={handleCreateNewQuote}
-                      className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 shadow-sm transition-colors"
+                      onClick={()=>setActiveTab('catalog')}
+                      className="cq-onboarding-service font-semibold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2"
                     >
-                      <Plus className="w-4 h-4" /> Crear cotización
+                      <Package className="w-4 h-4" aria-hidden="true" />Configurar mis servicios
                     </button>
                   </div>
                 </section>
@@ -1495,10 +1491,10 @@ Texto del usuario: "${smartPromptText}"`;
                             </button>
                             <button
                               onClick={() => { const issue = waterproofIssue(q) || quoteTotals(q).invalid; if (issue) { notify(issue); return; } setWaterproofPending(false); setActiveQuote(q); setViewMode('client_web'); }}
-                              title="Ver Link del Cliente"
+                              title="Presentar al cliente en este dispositivo"
                               className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1"
                             >
-                              <ExternalLink className="w-3 h-3" /> Web
+                              <Users className="w-3 h-3" aria-hidden="true" />Presentar
                             </button>
                             <button
                               onClick={() => { const issue = waterproofIssue(q) || quoteTotals(q).invalid; if (issue) { notify(issue); return; } setWaterproofPending(false); setActiveQuote(q); setViewMode('preview'); }}

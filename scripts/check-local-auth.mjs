@@ -61,6 +61,13 @@ try {
   assert.equal(credits.status(), 402);
   assert.equal((await context.request.post(`${base}/api/payments/checkout`, { headers, data: {} })).status(), 503);
   await mkdir('test-results', { recursive: true });
+  for(const width of [320,390,768,1440]){
+    await page.setViewportSize({width,height:1000});
+    assert.equal(await page.locator('.cotiq-credit-badge').isVisible(),true);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(width<=800){const box=await page.getByRole('button',{name:'Cerrar sesión',exact:true}).boundingBox();assert.ok(box.width>=44&&box.height>=44);}
+    await page.screenshot({path:`test-results/integrated-authenticated-${width}.png`});
+  }
   await page.screenshot({ path: 'test-results/local-auth-real-login.png', fullPage: true });
   assert.equal((await context.request.post(`${base}/api/auth/logout`, { headers })).status(), 204);
   assert.equal((await context.request.get(`${base}/api/account`)).status(), 401);

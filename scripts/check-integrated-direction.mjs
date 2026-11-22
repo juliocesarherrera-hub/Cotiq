@@ -15,10 +15,21 @@ try {
     page.on('pageerror',error=>errors.push(error.message));
     page.on('request',request=>{if(/\/api\/(generate|credits\/consume|payments)/.test(request.url()))forbidden.push(request.url());});
     await page.goto('http://127.0.0.1:5173/');
+    await page.getByRole('button',{name:'Configurar mis servicios',exact:true}).click();
+    await page.getByRole('heading',{name:'Servicios de impermeabilización',exact:true}).waitFor();
+    await page.getByRole('navigation').getByRole('button',{name:'Cotizaciones',exact:true}).click();
     await page.evaluate(({company,client,template,quote,historical})=>{
       for(const [key,value] of Object.entries({company,clients:[client],catalog:[{id:template.id,concept:template.name,price:100,unit:'m²',waterproofTemplate:template}],quotes:[quote,historical]}))localStorage.setItem('cotiq_'+key,JSON.stringify(value));
     },{company,client,template,quote,historical});
     await page.reload();
+    const skip=page.getByRole('link',{name:'Ir al contenido',exact:true});
+    await skip.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'cotiq-main');
+    await page.locator('[data-quote-id="'+quote.id+'"]').getByRole('button',{name:'Presentar',exact:true}).click();
+    await page.getByRole('heading',{name:'Aceptación del cliente',exact:true}).waitFor();
+    assert.ok((await page.locator('#pdf-content').innerText()).includes(client.name));
+    await page.getByRole('navigation').getByRole('button',{name:'Cotizaciones',exact:true}).click();
     await page.locator('[data-quote-id="'+quote.id+'"]').getByRole('button',{name:'Editar',exact:true}).click();
     assert.equal(await page.locator('#live-quote-document').locator('button,input,select,textarea,a').count(),0);
     assert.equal(await page.getByRole('button',{name:'Revisar cotización',exact:true}).count(),1);

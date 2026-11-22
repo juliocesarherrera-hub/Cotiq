@@ -15,6 +15,8 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 
 ## Cotiq: preparación y revisiones
 
+- Dirección creativa e integración local autorizadas en `design/cotiq-producto-integrado`, base `97ce31e`, recuperación `checkpoint/cotiq-antes-direccion-97ce31e`; punto funcional `checkpoint/cotiq-integrado-funcional` (`5bfdfcc`). Esta autorización posterior permite implementar la dirección en la rama aislada sin otra ronda de aprobación de detalles. Sistema en `COTIQ-DESIGN-SYSTEM.md`, pruebas en `INTEGRATED-PRODUCT-VALIDATION.md`. Mantener documento de solo lectura y fuente canónica compartida; no publicar, conceder créditos, modificar autenticación ni datos de producción.
+
 - Etapa integral autorizada: `polish/cotiq-producto-documentos`, base `9378e30`. Recuperaciones locales: `checkpoint/cotiq-equilibrado-9378e30` y `checkpoint/cotiq-documentos-a4` (`2ac3c44`). Sistema vigente en `COTIQ-DESIGN-SYSTEM.md`; evidencias y límites en `PRODUCT-QUALITY-VALIDATION.md`. No publicar ni investigar precios externos en esta etapa.
 
 - Composición actual autorizada: `refine/cotiq-editor-equilibrado`, base `8b5b484`, recuperación `checkpoint/cotiq-continuo-8b5b484`. Resúmenes compactos con edición contextual; fotos/notas dentro del documento tras adicionales. No cambiar PDF ni cálculos como parte de esta mejora. Informe `EDITOR-COMPOSITION-VALIDATION.md`.

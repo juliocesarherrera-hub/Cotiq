@@ -1,23 +1,25 @@
 # Cotiq
 
-Propuesta visual pendiente de aprobación: `design/cotiq-direccion-producto`. Abre `http://127.0.0.1:5173/design-proposal/` con Vite activo. [Dirección, auditoría y capturas](COTIQ-PRODUCT-DIRECTION.md). La aplicación de `/` conserva su diseño; solo recibió la [corrección acotada del cliente](CLIENT-CONSISTENCY-VALIDATION.md).
+Versión integrada local: **`design/cotiq-producto-integrado`**, punto funcional `5bfdfcc`. Abre **http://127.0.0.1:5173/**. La aplicación usa sus funciones reales de catálogo, clientes, empresa, revisión, guardado, PDF y aceptación. [Sistema de diseño](COTIQ-DESIGN-SYSTEM.md) · [Pruebas, capturas y límites](INTEGRATED-PRODUCT-VALIDATION.md). Con el entorno ya preparado, `npm run dev`; si ya está activo, basta con recargar. No se publicó.
+
+La propuesta aislada anterior se conserva como referencia histórica en `design/cotiq-propuesta-flujo-completo` (`97ce31e`), junto con sus [evidencias](design-proposal/WORKSPACE-REVIEW.md). La dirección integrada se prueba en `/`, no en `/design-proposal/`.
 
 Corrección local del cierre: `fix/cotiq-cierre-cotizacion`, base `a43e45a`. [Capturas y validación de folio, vigencia, casillas y acceso a firma](REVIEW-FINISH-VALIDATION.md).
 
 Revisión y aceptación local: `refine/cotiq-aceptacion-cliente`, base `cab05f0`. Consulta [pruebas, capturas, PDF y límites de la aceptación](ACCEPTANCE-VALIDATION.md).
 
-Perfeccionamiento local actual: `polish/cotiq-producto-documentos`. Consulta [sistema de diseño](COTIQ-DESIGN-SYSTEM.md) y [pruebas, capturas y PDF de ejemplo](PRODUCT-QUALITY-VALIDATION.md). Si el entorno ya está preparado, comprueba `npm run check:local` y ejecuta `npm run dev`; no necesitas repetir la preparación ni iniciar otra instancia si ya está activa.
+Etapa anterior: `polish/cotiq-producto-documentos`. Sus [pruebas, capturas y PDF de ejemplo](PRODUCT-QUALITY-VALIDATION.md) se conservan como evidencia histórica.
 
 ## Inicio local seguro (autenticación)
 
-En VS Code, abre esta carpeta y detén con Ctrl+C las terminales anteriores de Vite/Express para liberar 5173 y 3001. Ejecuta:
+En VS Code, abre esta carpeta. Si los servicios ya están activos, recarga el navegador; no abras otra instancia. Con el entorno local preparado, ejecuta:
 
 ```powershell
-npm run setup:local
+npm run check:local
 npm run dev
 ```
 
-Abre **http://127.0.0.1:5173/**. `setup:local` usa PostgreSQL 18 ya instalado en `C:/Program Files/PostgreSQL/18/bin`; si está en otra ubicación, define `COTIQ_PG_BIN` con su carpeta `bin`. No instala programas. Prepara un cluster nuevo y autenticado en `.local-dev/postgres`, escuchando solo en `127.0.0.1:55432`, base `cotiq_dev`. El usuario SQL de la aplicación no es superusuario y no puede crear roles ni bases. El arranque inicializa el esquema únicamente en esa base aislada.
+Abre **http://127.0.0.1:5173/**. Solo para una primera preparación que todavía falte, existe `npm run setup:local`: usa PostgreSQL 18 ya instalado en `C:/Program Files/PostgreSQL/18/bin`; si está en otra ubicación, define `COTIQ_PG_BIN` con su carpeta `bin`. No instala programas. Prepara un cluster nuevo y autenticado en `.local-dev/postgres`, escuchando solo en `127.0.0.1:55432`, base `cotiq_dev`. El usuario SQL de la aplicación no es superusuario y no puede crear roles ni bases. El arranque inicializa el esquema únicamente en esa base aislada. No se repitió esta preparación durante la integración visual.
 
 Para consultar documentos ya guardados, conserva el mismo alias de navegador que usabas antes (`localhost` o `127.0.0.1`): sus almacenamientos locales son distintos, aunque ambos alias estén admitidos por la API. No se trasladan documentos entre ellos.
 
