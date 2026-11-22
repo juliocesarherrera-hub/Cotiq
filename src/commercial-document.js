@@ -64,7 +64,12 @@ export function commercialDocumentData(quote, company, quotes = []) {
   const terms=quote.waterproof ? quote.waterproof.generalTerms : status.issuer.defaultTerms;
   const conditions=[['Alcance del trabajo',quote.scope],['Condiciones comerciales',quote.paymentMilestones],['Exclusiones',quote.exclusions],['Garantía confirmada',quote.warrantyInfo],['Plazo del trabajo',quote.executionDays],['Estado de la azotea',quote.waterproof ? status.preliminary?'Pendiente de inspección. El importe no es definitivo.':'Sin evaluación registrada. Este documento no confirma el estado de la azotea.' : ''],['Nota del trabajo',quote.projectNote],['Términos confirmados',terms]].filter(([,value])=>String(value||'').trim());
   const inclusions=({'materials-labor':'Materiales y mano de obra incluidos.',materials:'Solo materiales. No incluye instalación.',labor:'Solo mano de obra. No incluye materiales.',scope:'Únicamente el alcance definido por el negocio.'})[quote.waterproof?.template?.includes] || '';
-  return {...status,totals:quoteTotals(quote),conditions,inclusions};
+  const offering=({'materials-labor':'Materiales y mano de obra',materials:'Suministro de materiales',labor:'Aplicación · Solo mano de obra',scope:'Trabajo según alcance confirmado'})[quote.waterproof?.template?.includes] || '';
+  const lines=(quote.items||[]).map(item=>{
+    const base=item.waterproofManaged && item.id===`${quote.waterproof?.groupId}:base`;
+    return {...item,offering:base?offering:'',offeringNote:base && ['materials','labor'].includes(quote.waterproof?.template?.includes)?inclusions:''};
+  });
+  return {...status,totals:quoteTotals(quote),conditions,inclusions,lines};
 }
 
 export function commercialSummaryRows(quote, totals=quoteTotals(quote)) {

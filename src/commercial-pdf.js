@@ -21,105 +21,226 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
   const {jsPDF}=await import('jspdf');
   const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
   const data=commercialDocumentData(quote,company,quotes);
-  const {issuer,folio,ready,missing,preliminary,totals,conditions}=data;
-  const left=14,right=196,width=right-left,bottom=276;
-  let y=18;
-  const imageSize=(source,maxWidth,maxHeight)=>{const properties=pdf.getImageProperties(source);const scale=Math.min(maxWidth/properties.width,maxHeight/properties.height);return {width:properties.width*scale,height:properties.height*scale};};
-  const image=(source,x,top,maxWidth,maxHeight)=>{const size=imageSize(source,maxWidth,maxHeight);pdf.addImage(source,x,top,size.width,size.height);return size.height;};
-  const font=(size=10.5,bold=false,color=ink)=>{pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);};
-  const rule=()=>{pdf.setDrawColor(...line);pdf.setLineWidth(.25);pdf.line(left,y,right,y);};
-  const nextPage=()=>{pdf.addPage();y=15;font(10,true);const nameLines=pdf.splitTextToSize(issuer.name || 'Emisor pendiente',130);pdf.text(nameLines,left,y);font(9,false,muted);pdf.text(folio || 'Borrador',right,y,{align:'right'});y+=Math.max(1,nameLines.length)*5+2;rule();y+=9;};
+  const {issuer,folio,ready,missing,preliminary,totals,conditions,lines}=data;
+  const left=16,right=194,width=right-left,bottom=276,leading=4.9;
+  let y=19;
+  const font=(size=10.5,bold=false,color=ink)=>{
+    pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);pdf.setLineHeightFactor(leading*72/25.4/size);
+  };
+  const wrapped=(value,maxWidth=width,size=10.5,bold=false)=>{
+    font(size,bold);
+    return String(value??'').split(/\r?\n/).flatMap(part=>pdf.splitTextToSize(part,maxWidth));
+  };
+  const rule=(x=left,end=right)=>{
+    pdf.setDrawColor(...line);pdf.setLineWidth(.25);pdf.line(x,y,end,y);
+  };
+  const nextPage=()=>{
+    pdf.addPage();y=15;font(9,true);
+    const fullName=wrapped(issuer.name||'Emisor pendiente',120,9,true),name=fullName.slice(0,2);
+    if(fullName.length>2)name[1]=name[1].slice(0,-3)+'…';
+    pdf.text(name,left,y);font(9,false,muted);
+    pdf.text(folio.length<=32?folio||'Borrador':'Folio pendiente',right,y,{align:'right'});
+    y+=name.length*leading+3;rule();y+=9;
+  };
   const ensure=height=>{if(y+height>bottom)nextPage();};
-  const paragraph=(value,{bold=false,size=10.5,color=ink,gap=3,maxWidth=width}={})=>{
-    font(size,bold,color);
-    const groups=String(value).split(/\r?\n/).map(part=>pdf.splitTextToSize(part,maxWidth));
-    for(const lines of groups){if(lines.length<=12)ensure(lines.length*5);for(const text of lines){ensure(5);font(size,bold,color);pdf.text(text,left,y);y+=5;}}
+  const paragraph=(value,{size=10.5,bold=false,color=ink,maxWidth=width,gap=3}={})=>{
+    const parts=String(value??'').split(/\r?\n/);
+    const paragraphLeading=Math.max(leading,size*25.4/72*1.25);
+    for(const part of parts){
+      const text=wrapped(part,maxWidth,size,bold);
+      if(text.length<=8)ensure(text.length*paragraphLeading);
+      for(const row of text){ensure(paragraphLeading);font(size,bold,color);pdf.text(row,left,y);y+=paragraphLeading;}
+    }
     y+=gap;
   };
-  const notice=(title,body)=>{ensure(20);paragraph(title,{bold:true,size:11,color:preliminary?[104,66,11]:muted,gap:1});paragraph(body,{size:10,color:muted,gap:2});y+=1;};
-  if(!ready)notice('BORRADOR · NO LISTO PARA EMITIR',`Pendiente: ${missing.join('; ')}.`);
-  if(preliminary)notice('ESTIMACIÓN PRELIMINAR · REQUIERE INSPECCIÓN','El importe no es definitivo. Revisa las condiciones pendientes antes de confirmar el trabajo.');
-  ensure(48);
-  pdf.setDrawColor(...green);pdf.setLineWidth(1.2);pdf.line(left,y,right,y);y+=10;
-  if(issuer.logo)y+=image(issuer.logo,left,y,42,16)+5;
-  const headerY=y;
-  font(17,true);const issuerLines=pdf.splitTextToSize(issuer.name || 'Emisor pendiente de confirmar',96);pdf.text(issuerLines,left,y);y+=issuerLines.length*7+3;
-  for(const detail of [issuer.tagline,issuer.phone&&`Tel. ${issuer.phone}`,issuer.email,issuer.address,issuer.rfc&&`RFC: ${issuer.rfc}`].filter(Boolean)){
-    font(10,false,muted);const lines=pdf.splitTextToSize(String(detail),96);pdf.text(lines,left,y);y+=lines.length*4.8;
+  const section=(title,value)=>{
+    const first=wrapped(String(value).split(/\r?\n/)[0]);
+    ensure(8+(first.length<=8?first.length:3)*leading);
+    paragraph(title,{bold:true,gap:1});
+    paragraph(value,{color:muted,gap:5});
+  };
+  const imageSize=(source,maxWidth,maxHeight)=>{
+    const properties=pdf.getImageProperties(source),scale=Math.min(maxWidth/properties.width,maxHeight/properties.height);
+    return {width:properties.width*scale,height:properties.height*scale};
+  };
+  const image=(source,x,top,maxWidth,maxHeight)=>{
+    const size=imageSize(source,maxWidth,maxHeight);
+    pdf.addImage(source,x,top,size.width,size.height);return size;
+  };
+
+  pdf.setDrawColor(...green);pdf.setLineWidth(1.1);pdf.line(left,y,right,y);y+=10;
+  const headingTop=y;
+  const nameLines=wrapped(issuer.name||'Emisor pendiente de confirmar',103,18,true);
+  const identityDetails=[issuer.tagline,issuer.phone&&'Tel. '+issuer.phone,issuer.email,issuer.address,issuer.rfc&&'RFC: '+issuer.rfc].filter(Boolean);
+  const identityHeight=(issuer.logo?21:0)+nameLines.length*7+3+identityDetails.reduce((sum,text)=>sum+wrapped(text,103,10).length*leading,0);
+  const title=wrapped(preliminary?'Estimación preliminar':quote.type||'Cotización',65,15,true);
+  const references=[['Folio',folio||'Pendiente'],['Emisión',quote.date||'Pendiente'],['Vigencia',quote.validityDays?quote.validityDays+' días naturales':'Pendiente de confirmar']];
+  const compactReferences=title.length*6+6+references.reduce((sum,[,value])=>sum+wrapped(value,48,10.5,true).length*leading+3,0)<=80;
+  let refY=headingTop;
+  font(15,true);pdf.text(title,129,refY);refY+=title.length*6+6;
+  for(const [label,value]of compactReferences?references:[]){
+    font(9,false,muted);pdf.text(label,129,refY);
+    const values=wrapped(value,48,10.5,true);font(10.5,true);pdf.text(values,right,refY,{align:'right'});refY+=values.length*leading+3;
   }
-  font(15,true);const title=pdf.splitTextToSize(preliminary?'Estimación preliminar':quote.type || 'Cotización',73);pdf.text(title,123,headerY);let refY=headerY+title.length*6.5+4;
-  for(const [label,value]of [['Folio',folio || 'Pendiente'],['Fecha',quote.date || 'Pendiente'],['Vigencia',quote.validityDays?`${quote.validityDays} días naturales`:'']].filter(([,v])=>v)){
-    font(9,false,muted);pdf.text(label,123,refY);font(10,true);const wrapped=pdf.splitTextToSize(String(value),48);pdf.text(wrapped,right,refY,{align:'right'});refY+=wrapped.length*4.5+2;
+  if(identityHeight>bottom-headingTop){
+    y=Math.max(headingTop,refY)+3;
+    if(issuer.logo){ensure(25);y+=image(issuer.logo,left,y,40,14).height+7;}
+    paragraph(issuer.name||'Emisor pendiente de confirmar',{size:18,bold:true});
+    for(const detail of identityDetails)paragraph(detail,{size:10,color:muted,gap:0});
+  }else{
+    y=headingTop;
+    if(issuer.logo)y+=image(issuer.logo,left,y,40,14).height+7;
+    font(18,true);pdf.text(nameLines,left,y,{lineHeightFactor:7*72/25.4/18});y+=nameLines.length*7+3;
+    for(const detail of identityDetails){
+      const text=wrapped(detail,103,10);font(10,false,muted);pdf.text(text,left,y);y+=text.length*leading;
+    }
+    y=Math.max(y,refY)+3;
   }
-  y=Math.max(y,refY)+5;rule();y+=9;
-  paragraph('Preparada para',{size:10,color:muted,gap:0});paragraph(quote.clientName || 'Cliente pendiente de confirmar',{bold:true,gap:1});
-  for(const detail of [quote.clientContact&&`Contacto: ${quote.clientContact}`,quote.clientPhone,quote.clientEmail,quote.clientRfc&&`RFC: ${quote.clientRfc}`,quote.projectLocation&&`Trabajo: ${quote.projectLocation}`].filter(Boolean))paragraph(detail,{size:10,color:muted,gap:0});
-  y+=6;
-  const columns=[left,110,134,165,right];
-  const tableHeader=()=>{ensure(14);pdf.setFillColor(229,238,232);pdf.rect(left,y-5,width,9,'F');font(10,true);pdf.text('Concepto',left+2,y);pdf.text('Cantidad',columns[1]+1,y);pdf.text('Precio unitario',columns[3]-2,y,{align:'right'});pdf.text('Importe',right-2,y,{align:'right'});y+=10;};
+  rule();y+=9;
+  if(!compactReferences)section('Identificación de la cotización',references.map(([label,value])=>label+': '+value).join('\n'));
+  if(!ready)section('BORRADOR · NO LISTO PARA EMITIR','Pendiente: '+missing.join('; ')+'.');
+  if(preliminary)paragraph('ESTIMACIÓN PRELIMINAR · REQUIERE INSPECCIÓN',{bold:true,color:[104,66,11],gap:5});
+
+  paragraph('Preparada para',{size:9.5,color:muted,gap:0});
+  paragraph(quote.clientName||'Cliente pendiente de confirmar',{size:12,bold:true,gap:1});
+  for(const detail of [quote.clientContact&&'Contacto: '+quote.clientContact,[quote.clientPhone,quote.clientEmail].filter(Boolean).join(' · '),quote.clientRfc&&'RFC: '+quote.clientRfc,quote.projectLocation&&'Ubicación del trabajo: '+quote.projectLocation].filter(Boolean)){
+    paragraph(detail,{size:10,color:muted,gap:0});
+  }
+  y+=5;
+  if(data.inclusions && !lines.some(item=>item.offering))paragraph(data.inclusions,{size:10,bold:true,gap:4});
+
+  font(9.5);
+  const amountWidth=Math.max(28,...lines.map(item=>pdf.getTextWidth(data.financialValid?currency(documentLineAmount(quote,item)):'Pendiente')+2));
+  const priceWidth=Math.max(25,...lines.map(item=>pdf.getTextWidth(data.financialValid?currency(item.unitPrice):'Pendiente')+2));
+  const quantityWidth=20;
+  const amountRight=right-2,priceRight=amountRight-amountWidth-6;
+  const quantityX=priceRight-priceWidth-quantityWidth;
+  const descriptionWidth=quantityX-left-6;
+  const tableHeader=(continuation=false)=>{
+    ensure(18);pdf.setFillColor(229,238,232);pdf.rect(left,y-4.5,width,9,'F');
+    font(9.5,true);pdf.text(continuation?'Concepto (continuación)':'Concepto',left+2,y);pdf.text('Cantidad',quantityX,y);
+    pdf.text('P. unitario',priceRight,y,{align:'right'});pdf.text('Importe',amountRight,y,{align:'right'});y+=10;
+  };
   tableHeader();
-  for(const item of quote.items || []){
-    font();let description=pdf.splitTextToSize(item.description || 'Concepto pendiente',91);
-    const rowHeight=Math.max(description.length*5,6)+7;
-    if(rowHeight<=200 && y+rowHeight>bottom){nextPage();tableHeader();}
-    let first=true;
-    while(description.length){
-      if(y+12>bottom){nextPage();tableHeader();}
-      const count=Math.min(description.length,Math.max(1,Math.floor((bottom-y-4)/5)));
-      const chunk=description.splice(0,count);font();pdf.text(chunk,left+2,y);
-      if(first){font(10);pdf.text(`${item.quantity} ${item.unit || ''}`,columns[1]+1,y,{maxWidth:21});pdf.text(data.financialValid?currency(item.unitPrice):'Pendiente',columns[3]-2,y,{align:'right'});pdf.text(data.financialValid?currency(documentLineAmount(quote,item)):'Pendiente',right-2,y,{align:'right'});}
-      y+=Math.max(chunk.length*5,6)+3;rule();y+=4;first=false;
-      if(description.length){nextPage();tableHeader();}
+  for(const item of lines){
+    const rows=[...(item.offering?wrapped(item.offering,descriptionWidth,10.5,true).map(text=>({text,bold:true})):[]),...wrapped(item.description||'Concepto pendiente',descriptionWidth).map(text=>({text,bold:false})),...(item.offeringNote?wrapped(item.offeringNote,descriptionWidth).map(text=>({text,bold:false})):[])];
+    const quantity=wrapped(String(item.quantity)+' '+(item.unit||''),quantityWidth,9.5);
+    const unitPrice=data.financialValid?currency(item.unitPrice):'Pendiente';
+    const amount=data.financialValid?currency(documentLineAmount(quote,item)):'Pendiente';
+    const numericHeight=quantity.length*leading;
+    const rowHeight=Math.max(rows.length*leading,numericHeight)+7;
+    if(rowHeight<=180 && y+rowHeight>bottom){nextPage();tableHeader();}
+    let offset=0;
+    while(offset<rows.length){
+      if(y+Math.max(12,offset===0?numericHeight+4:0)>bottom){nextPage();tableHeader();}
+      const count=Math.min(rows.length-offset,Math.max(1,Math.floor((bottom-y-5)/leading)));
+      const startY=y;
+      for(const row of rows.slice(offset,offset+count)){font(10.5,row.bold);pdf.text(row.text,left+2,y);y+=leading;}
+      if(offset===0){
+        font(9.5);pdf.text(quantity,quantityX,startY);pdf.text(unitPrice,priceRight,startY,{align:'right'});
+        font(9.5,true);pdf.text(amount,amountRight,startY,{align:'right'});
+        y=Math.max(y,startY+numericHeight);
+      }
+      offset+=count;y+=3;rule();y+=4;
+      if(offset<rows.length){nextPage();tableHeader(true);}
     }
   }
+
   const summaryRows=commercialSummaryRows(quote,totals);
-  ensure(summaryRows.length*7+10);y+=3;
-  const totalRow=(label,amount,{large=false}={})=>{font(large?13:10.5,large);pdf.text(label,116,y);pdf.text(data.financialValid?currency(amount):'Pendiente',right,y,{align:'right'});y+=large?10:7;};
-  for(const row of summaryRows){if(row.key==='total'){pdf.setDrawColor(...green);pdf.line(116,y-3,right,y-3);y+=4;}totalRow(row.label,row.value,{large:row.key==='total'});}
-  y+=3;
-  if(data.inclusions)paragraph(data.inclusions,{size:10,color:muted,gap:1});
-  let photoAside=null;
-  const conditionHeight=(title,value)=>{font();return (pdf.splitTextToSize(String(title),112).length+pdf.splitTextToSize(String(value),112).length)*5+2;};
-  if(quote.photos?.length===1 && conditions.length && y+55<bottom && y+conditionHeight(...conditions[0])<bottom){
-    font(9,true);pdf.text('Fotografía 1',136,y);const imageHeight=image(quote.photos[0],136,y+4,60,40);photoAside={page:pdf.getNumberOfPages(),bottom:y+imageHeight+10};
+  const summaryPhoto=quote.photos?.length===1;
+  const photoBlockHeight=summaryPhoto?imageSize(quote.photos[0],78,26).height+13:0;
+  ensure(Math.max(summaryRows.length*8+14,photoBlockHeight));y+=3;
+  const summaryTop=y;
+  if(summaryPhoto){
+    font(9,true);pdf.text('Evidencia fotográfica',left,y);
+    const size=image(quote.photos[0],left,y+3,78,26);
+    font(9,false,muted);pdf.text('Fotografía 1',left,y+size.height+8);
   }
-  for(const [title,value]of conditions){
-    ensure(16);
-    const besidePhoto=photoAside && photoAside.page===pdf.getNumberOfPages() && y<photoAside.bottom;
-    if(besidePhoto && y+conditionHeight(title,value)>bottom)y=photoAside.bottom;
-    const maxWidth=besidePhoto && y<photoAside.bottom?112:width;
-    font();const firstLines=pdf.splitTextToSize(String(value).split(/\r?\n/)[0],maxWidth).length;ensure(((firstLines<=12?firstLines:3)+1)*5+2);
-    paragraph(title,{bold:true,gap:0,maxWidth});paragraph(value,{color:muted,gap:2,maxWidth});
+  for(const row of summaryRows){
+    const total=row.key==='total';
+    if(total){pdf.setFillColor(229,238,232);pdf.rect(108,y-5,86,12,'F');y+=2;}
+    font(total?12:10.5,total);
+    const label=wrapped(row.label,43,total?12:10.5,total);
+    pdf.text(label,111,y);pdf.text(data.financialValid?currency(row.value):'Pendiente',right-3,y,{align:'right'});
+    y+=Math.max(total?13:8,label.length*leading+3);
   }
-  if(photoAside && photoAside.page===pdf.getNumberOfPages())y=Math.max(y,photoAside.bottom);
-  if(issuer.clabe){ensure(qrData?45:25);paragraph('Datos de pago confirmados',{bold:true,gap:0});for(const value of [issuer.bankHolder&&`Titular: ${issuer.bankHolder}`,issuer.bank&&`Banco: ${issuer.bank}`,`CLABE: ${issuer.clabe}`].filter(Boolean))paragraph(value,{color:muted,gap:0});if(qrData){ensure(36);pdf.addImage(qrData,left,y,28,28);y+=34;}y+=5;}
-  if(quote.photos?.length && !photoAside){for(let index=0;index<quote.photos.length;index+=2){
-    const count=Math.min(2,quote.photos.length-index),cellWidth=count===1?width:(width-12)/2;
-    const rowHeight=Math.max(...quote.photos.slice(index,index+count).map(source=>imageSize(source,cellWidth,62).height));
-    ensure(rowHeight+14+(index===0?8:0));if(index===0)paragraph('Evidencia fotográfica',{bold:true});
-    for(let column=0;column<count;column++){const x=left+column*(cellWidth+12);image(quote.photos[index+column],x,y,cellWidth,62);font(9,false,muted);pdf.text(`Fotografía ${index+column+1}`,x,y+rowHeight+5);}
-    y+=rowHeight+14;
-  }}
-  const acceptance={...acceptanceStatus(acceptanceSource)};
-  if(acceptance.signature)acceptance.signature=quote.signatureClient;
-  if(acceptance.kind!=='unsigned'){
-    font();
-    const acceptanceText=[acceptance.message,...(acceptance.kind==='accepted'?[quote.clientAcceptance.consentText,'Referencia SHA-256: '+quote.clientAcceptance.sha256,'Registro local, sin verificación de identidad ni certificación jurídica.']:[])];
-    const acceptanceHeight=8+acceptanceText.reduce((height,text)=>height+pdf.splitTextToSize(text,width).length*5+3,0);
-    ensure(acceptanceHeight+(quote.signatureIssuer||acceptance.signature||quote.requestAcceptance?44:0));
-    paragraph('Aceptación',{bold:true});
-    paragraph(acceptance.message);
-    if(acceptance.kind==='accepted'){
-      paragraph(quote.clientAcceptance.consentText);
-      paragraph('Referencia SHA-256: '+quote.clientAcceptance.sha256);
-      paragraph('Registro local, sin verificación de identidad ni certificación jurídica.');
+  y=Math.max(y,summaryTop+photoBlockHeight)+5;
+  const compactWidth=(width-12)/2;
+  const conditionBlock=([title,value])=>({
+    title:wrapped(title,compactWidth,10.5,true),
+    text:wrapped(value,compactWidth),
+    height:(wrapped(title,compactWidth,10.5,true).length+wrapped(value,compactWidth).length)*leading+8
+  });
+  for(let index=0;index<conditions.length;index++){
+    const entry=conditions[index],next=conditions[index+1];
+    const block=conditionBlock(entry),other=next&&conditionBlock(next);
+    if(entry[0]!=='Alcance del trabajo' && other && Math.max(block.height,other.height)<=70){
+      const height=Math.max(block.height,other.height);ensure(height);
+      for(const [column,content]of [block,other].entries()){
+        const x=left+column*(compactWidth+12);
+        font(10.5,true);pdf.text(content.title,x,y);
+        font(10.5,false,muted);pdf.text(content.text,x,y+content.title.length*leading+1);
+      }
+      y+=height;index++;
+    }else section(...entry);
+  }
+  if(issuer.clabe){
+    section('Datos de pago confirmados',[issuer.bankHolder&&'Titular: '+issuer.bankHolder,issuer.bank&&'Banco: '+issuer.bank,'CLABE: '+issuer.clabe].filter(Boolean).join('\n'));
+    if(qrData){ensure(36);image(qrData,left,y,28,28);y+=34;}
+  }
+
+  if(quote.photos?.length && !summaryPhoto){
+    const photoHeight=48;
+    const firstRowHeight=Math.max(...quote.photos.slice(0,2).map(source=>imageSize(source,(width-10)/2,photoHeight).height));
+    ensure(firstRowHeight+20);paragraph('Evidencia fotográfica',{bold:true,gap:3});
+    for(let index=0;index<quote.photos.length;index+=2){
+      const photos=quote.photos.slice(index,index+2),cellWidth=(width-10)/2;
+      const rowHeight=Math.max(...photos.map(source=>imageSize(source,cellWidth,photoHeight).height));
+      ensure(rowHeight+12);
+      for(let column=0;column<photos.length;column++){
+        const x=left+column*(cellWidth+10);
+        image(photos[column],x,y,cellWidth,photoHeight);font(9,false,muted);
+        pdf.text('Fotografía '+(index+column+1),x,y+rowHeight+5);
+      }
+      y+=rowHeight+12;
     }
   }
-  if(quote.signatureIssuer||acceptance.signature||quote.requestAcceptance){ensure(44);y+=4;for(const [index,signature,name,label]of [[0,quote.signatureIssuer,issuer.name,'Emisor'],[1,acceptance.signature,quote.clientName,acceptance.kind==='legacy'?'Firma histórica, sin versión verificada':'Aceptación del cliente']]){
-    if(!signature&&!quote.requestAcceptance)continue;const x=left+index*96;if(signature)image(signature,x,y,76,24);else{pdf.setDrawColor(...line);pdf.line(x,y+24,x+76,y+24);}font(9,true);pdf.text(String(name||''),x,y+29,{maxWidth:76});font(9,false,muted);pdf.text(label,x,y+35,{maxWidth:76});
-  }y+=44;}
-  const pages=pdf.getNumberOfPages();for(let page=1;page<=pages;page++){pdf.setPage(page);pdf.setDrawColor(...line);pdf.line(left,282,right,282);font(9,false,muted);pdf.text(`${folio || 'Borrador sin folio'}${!ready?' · Borrador':preliminary?' · Sujeto a inspección':''}`,left,288);pdf.text(`${page} / ${pages}`,right,288,{align:'right'});}
-  pdf.setProperties({title:`${preliminary?'Estimación preliminar':'Cotización'} ${folio}`,author:issuer.name || '',subject:ready?'Documento comercial':'Borrador incompleto'});
+  const acceptance=acceptanceStatus(acceptanceSource);
+  if(acceptance.kind!=='unsigned'){
+    const evidence=[acceptance.message,...(acceptance.kind==='accepted'?[quote.clientAcceptance.consentText,'Referencia SHA-256: '+quote.clientAcceptance.sha256,'Registro local, sin verificación de identidad ni certificación jurídica.']:[])];
+    const evidenceHeight=8+evidence.reduce((sum,value)=>sum+wrapped(value,width,9.5).length*leading+2,0);
+    if(evidenceHeight<100)ensure(evidenceHeight+30);
+    paragraph('Aceptación',{bold:true,gap:2});
+    for(const value of evidence)paragraph(value,{size:9.5,color:muted,gap:2});
+  }
+  const signatures=[
+    {source:quote.signatureIssuer,name:issuer.name,label:'Emisor'},
+    {source:acceptance.signature?quote.signatureClient:'',name:quote.clientName,label:acceptance.kind==='legacy'?'Firma histórica, sin versión verificada':acceptance.signature?'Aceptación del cliente':'Firma del cliente en papel'}
+  ].filter(entry=>entry.source||quote.requestAcceptance);
+  if(signatures.length){
+    const cellWidth=(width-16)/2;
+    const signatureHeight=signatures.some(entry=>entry.source)?20:16;
+    const nameHeight=Math.max(...signatures.map(entry=>wrapped(entry.name||'',cellWidth,9.5,true).length*leading));
+    const labelHeight=Math.max(...signatures.map(entry=>wrapped(entry.label,cellWidth,9).length*leading));
+    ensure(signatureHeight+8+nameHeight+labelHeight);y+=3;
+    for(const [index,entry]of signatures.entries()){
+      const x=left+index*(cellWidth+16);
+      if(entry.source)image(entry.source,x,y,cellWidth,signatureHeight);
+      else{pdf.setDrawColor(...line);pdf.line(x,y+signatureHeight,x+cellWidth,y+signatureHeight);}
+      const names=wrapped(entry.name||'',cellWidth,9.5,true),labels=wrapped(entry.label,cellWidth,9);
+      font(9.5,true);pdf.text(names,x,y+signatureHeight+5);
+      font(9,false,muted);pdf.text(labels,x,y+signatureHeight+5+nameHeight);
+    }
+    y+=signatureHeight+11+nameHeight+labelHeight;
+  }
+
+  const pages=pdf.getNumberOfPages();
+  for(let page=1;page<=pages;page++){
+    pdf.setPage(page);pdf.setDrawColor(...line);pdf.setLineWidth(.25);pdf.line(left,282,right,282);font(9,false,muted);
+    pdf.text((folio.length>32?'Folio pendiente de corregir':folio||'Borrador sin folio')+(!ready?' · Borrador':preliminary?' · Sujeto a inspección':''),left,288);
+    pdf.text(page+' / '+pages,right,288,{align:'right'});
+  }
+  pdf.setProperties({title:(preliminary?'Estimación preliminar':'Cotización')+' '+folio,author:issuer.name||'',subject:ready?'Documento comercial':'Borrador incompleto'});
   return pdf;
 }
 

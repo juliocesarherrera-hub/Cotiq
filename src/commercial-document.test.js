@@ -1,8 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {documentReadiness,documentFolio,nextDocumentFolio,commercialSummaryRows,prepareNewCommercialData,documentIssuer} from './commercial-document.js';
+import {documentReadiness,documentFolio,nextDocumentFolio,commercialSummaryRows,prepareNewCommercialData,documentIssuer,commercialDocumentData} from './commercial-document.js';
 const company={name:'Negocio sintético',phone:'4420000000'};
 const quote={id:'internal',issuerSnapshot:company,folio:'COT-2026-0001',date:'20 nov 2026',validityDays:'10',clientName:'Cliente sintético',items:[{description:'Servicio',quantity:60,unitPrice:100}]};
+
+test('document modality comes only from the frozen service and never rewrites historical line data',()=>{
+ for(const [includes,offering]of [['materials','Suministro de materiales'],['labor','Aplicación · Solo mano de obra'],['materials-labor','Materiales y mano de obra']]){
+  const document={...quote,waterproof:{groupId:'g',template:{includes}},items:[{...quote.items[0],id:'g:base',waterproofManaged:true},{...quote.items[0],id:'manual'}]};
+  const before=structuredClone(document),data=commercialDocumentData(document,company,[document]);
+  assert.equal(data.lines[0].offering,offering);assert.equal(data.lines[1].offering,'');assert.equal(data.lines[0].description,'Servicio');assert.deepEqual(document,before);
+ }
+ assert.equal(commercialDocumentData(quote,company,[quote]).lines[0].offering,'');
+ const incomplete={...quote,waterproof:{groupId:'g',template:null},items:[{...quote.items[0],id:'g:base',waterproofManaged:true}]};
+ const pending=commercialDocumentData(incomplete,company,[incomplete]);assert.equal(pending.ready,false);assert.equal(pending.lines[0].offeringNote,'');
+});
 
 test('new commercial data copies company without replacing document edits or historical omissions',()=>{
  const draft={id:'new',clientName:'Cliente elegido',validityDays:'12',scope:'Alcance particular'};

@@ -70,6 +70,12 @@ Campos inválidos no emiten el último importe válido como si fuera actual: la 
 
 ## Documento y límites comerciales
 
+Refinamiento documental en `refine/cotiq-documento-profesional`, base `4019a7e`: encabezado A4 compacto, modalidad de venta junto al concepto principal, total en una banda de lectura, condiciones cortas en columnas y evidencia fotográfica adaptada al espacio. Helvetica de 10.5 pt en cuerpo y 9.5 pt en importes; no se redujo la tipografía general de la aplicación. El verde identifica emisor y total; el ámbar comunica inspección pendiente. No se añaden elementos de factura o CFDI.
+
+`commercialDocumentData.lines` deriva modalidad y exclusiones de materiales/mano de obra exclusivamente de la plantilla congelada. HTML y PDF consumen esas mismas líneas; no se reescriben conceptos, precios ni condiciones guardados. Cliente nuevo: nombre directo sobre `clientName`. La búsqueda de fichas guardadas es una acción distinta y no registra su texto como identidad. La captura inicial no toma el foco ni desplaza la medición.
+
+En revisión, **Documento y entrega** mantiene visible la opción de espacios de firma manuscrita. PDF, resumen de WhatsApp y presentación digital local conservan acciones diferenciadas. La firma y su evidencia siguen requiriendo versión guardada y consentimiento; una estimación lista para compartir se nombra como preliminar. Detalle: [DOCUMENT-PROFESSIONAL-VALIDATION.md](DOCUMENT-PROFESSIONAL-VALIDATION.md).
+
 `CommercialQuoteDocument` es la representación compartida por editor, revisión, presentación al cliente y vista PDF. Sus datos proceden de `commercialDocumentData`; importes de `quoteTotals`, `documentLineAmount` y `commercialSummaryRows`. El PDF reutiliza los mismos helpers; no se mantiene una calculadora visual paralela.
 
 Las tarifas y condiciones se congelan por documento. Las actualizaciones de empresa/catálogo no cambian históricos. Borradores incompletos y estimaciones preliminares siguen identificándose. La firma requiere versión guardada, consentimiento y evidencia; cambiar contenido relevante exige renovar aceptación y conserva evidencia anterior.

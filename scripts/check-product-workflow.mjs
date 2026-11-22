@@ -25,7 +25,7 @@ try{for(const width of [320,390,768,1440]){
  const begin=performance.now();
  await action(()=>field('Servicio habitual').selectOption(configured.id));await action(()=>field('Superficie (m²)').fill('60'));
  await page.locator('.cotiq-mobile-summary').getByText('$6,510.00',{exact:true}).waitFor();const standardCalculatedMs=performance.now()-begin;
- await action(()=>field('Buscar cliente').fill('María'));await action(()=>button('Seleccionar María · CLIENTE SINTÉTICO').click());
+ await action(()=>button('Buscar cliente guardado').click());await action(()=>field('Buscar cliente').fill('María'));await action(()=>button('Seleccionar María · CLIENTE SINTÉTICO').click());
  await action(()=>button('Editar estado de la azotea').click());await action(()=>field('Filtraciones importantes').check());await action(()=>button('Listo, conservar condiciones').click());
  await action(()=>field('Agregar trabajo adicional').selectOption(configured.extras[0].id));await action(()=>field('Cantidad de Pretiles sintéticos').fill('10'));await page.locator('.cotiq-live-preview').getByText('$6,781.25',{exact:true}).waitFor();
  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=300;c.height=180;const x=c.getContext('2d');x.fillStyle='#e5eee8';x.fillRect(0,0,300,180);x.fillStyle='#173c2b';x.fillText('EVIDENCIA SINTÉTICA',20,40);return c.toDataURL().split(',')[1];});

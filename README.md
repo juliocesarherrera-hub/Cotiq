@@ -1,5 +1,7 @@
 # Cotiq
 
+Versión documental actual: **`refine/cotiq-documento-profesional`**, base `4019a7e`, recuperación `checkpoint/cotiq-integrado-4019a7e`. Conserva la dirección integrada y mejora cliente, entrega y PDF vectorial. [Pruebas y ejemplos](DOCUMENT-PROFESSIONAL-VALIDATION.md). Abre **http://127.0.0.1:5173/**; si ya usabas otro origen local, consérvalo para consultar su almacenamiento. Los ejemplos sintéticos se generan en `output/pdf/` y no se incorporan a tu catálogo.
+
 Versión integrada local: **`design/cotiq-producto-integrado`**, punto funcional `5bfdfcc`. Abre **http://127.0.0.1:5173/**. La aplicación usa sus funciones reales de catálogo, clientes, empresa, revisión, guardado, PDF y aceptación. [Sistema de diseño](COTIQ-DESIGN-SYSTEM.md) · [Pruebas, capturas y límites](INTEGRATED-PRODUCT-VALIDATION.md). Con el entorno ya preparado, `npm run dev`; si ya está activo, basta con recargar. No se publicó.
 
 La propuesta aislada anterior se conserva como referencia histórica en `design/cotiq-propuesta-flujo-completo` (`97ce31e`), junto con sus [evidencias](design-proposal/WORKSPACE-REVIEW.md). La dirección integrada se prueba en `/`, no en `/design-proposal/`.

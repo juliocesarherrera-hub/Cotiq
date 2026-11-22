@@ -27,6 +27,7 @@ export default function QuoteReview({ quote, company, quotes, onClose, onSave, o
   const issue = waterproofIssue(quote) || totals.invalid;
   const readiness = commercialDocumentData(quote, company, quotes);
   const issuer = documentIssuer(quote, company);
+  const readyLabel=quote.waterproof?.preliminary?'Estimación preliminar lista para compartir':'Lista para emitir';
   const savedVersion=canAcceptDocument(quote,quotes||[]);
   const save = async () => {
     if (issue || saving || validityPending) return false;
@@ -45,23 +46,23 @@ export default function QuoteReview({ quote, company, quotes, onClose, onSave, o
     <div className="cq-review-layout">
       <section className="cq-review-document" aria-label="Documento para revisar"><CommercialQuoteDocument documentId="review-quote-document" quote={quote} company={company} quotes={quotes} /></section>
       <aside className="cq-review-actions">
-        <section className={'cotiq-readiness'+(readiness.ready?'':' is-incomplete')} aria-live="polite"><strong>{readiness.ready ? 'Lista para emitir' : readiness.metadataComplete && readiness.missing.length===1 && !readiness.folioReserved ? 'Datos completos · falta guardar esta versión' : 'Borrador: revisa los datos pendientes'}</strong>{!readiness.ready && <ul>{readiness.missing.map(message=><li key={message}>{message}</li>)}</ul>}{!readiness.folioReserved && <p>Guarda para reservar el folio en este navegador. Repetir Guardar actualiza este mismo documento.</p>}</section>
+        <section className={'cotiq-readiness'+(readiness.ready?'':' is-incomplete')} aria-live="polite"><strong>{readiness.ready ? readyLabel : readiness.metadataComplete && readiness.missing.length===1 && !readiness.folioReserved ? 'Datos completos · falta guardar esta versión' : 'Borrador: revisa los datos pendientes'}</strong>{!readiness.ready && <ul>{readiness.missing.map(message=><li key={message}>{message}</li>)}</ul>}{!readiness.folioReserved && <p>Guarda para reservar el folio en este navegador. Repetir Guardar actualiza este mismo documento.</p>}</section>
         {quote.clientAcceptance && <p role="status">{acceptanceStatus(quote).message}</p>}
         {quote.waterproof?.preliminary && <p className="cotiq-waterproof-warning">Estimación preliminar. Requiere inspección; el importe no es definitivo.</p>}
         <fieldset disabled={saving}>
           <QuoteIssueSummary quote={quote} quotes={quotes} readiness={readiness} onChange={changeQuote} onPendingChange={handleValidityPending} />
           <QuoteCommercialFields quote={quote} company={company} quotes={quotes} onChange={changeQuote} onSaveBusiness={onSaveBusiness} />
-          <details className="cotiq-presentation-options"><summary>Opciones de presentación</summary>
-            <label><input name="handwrittenSignatureSpaces" type="checkbox" checked={Boolean(quote.requestAcceptance)} onChange={event=>changeQuote({...quote,requestAcceptance:event.target.checked})} />Incluir espacios para firmas manuscritas</label>
-            <p>Añade líneas de firma al PDF para imprimir y firmar en papel. No registra una aceptación digital.</p>
-            {issuer.clabe && <label><input name="paymentQr" type="checkbox" checked={Boolean(quote.includePaymentQr)} onChange={event=>changeQuote({...quote,includePaymentQr:event.target.checked})} />Incluir QR de CLABE mediante el servicio externo existente (comparte la CLABE con ese proveedor)</label>}
-          </details>
         </fieldset>
         {issue && <p role="alert" className="cotiq-template-error">{issue}</p>}
         {saveResult === 'saved' && <p role="status" className="cq-save-result">Documento guardado en este dispositivo.</p>}
         {saveResult === 'error' && <p role="alert" className="cotiq-template-error">No se guardó el documento. Revisa el espacio disponible y mantén esta ventana abierta para volver a intentar.</p>}
         {validityPending && <p role="status">Confirma o cancela el cambio de vigencia antes de guardar, generar el PDF o presentar el documento.</p>}
         <footer className="cotiq-review-finish">
+          <section className="cotiq-presentation-options" aria-labelledby="document-delivery-title"><h3 id="document-delivery-title">Documento y entrega</h3><p>Descarga el PDF o preséntalo aquí para aceptación digital.</p>
+            <label><input name="handwrittenSignatureSpaces" type="checkbox" disabled={saving||validityPending} checked={Boolean(quote.requestAcceptance)} onChange={event=>changeQuote({...quote,requestAcceptance:event.target.checked})} />Incluir espacios para firmas manuscritas</label>
+            <p>Opcional para imprimir y firmar en papel. No registra una aceptación digital.</p>
+            {issuer.clabe && <details><summary>QR de pago opcional</summary><label><input name="paymentQr" type="checkbox" disabled={saving||validityPending} checked={Boolean(quote.includePaymentQr)} onChange={event=>changeQuote({...quote,includePaymentQr:event.target.checked})} />Incluir QR de CLABE mediante el servicio externo existente (comparte la CLABE con ese proveedor)</label></details>}
+          </section>
           <div className="cotiq-review-files"><button type="button" disabled={saving||validityPending} onClick={save}>{saving ? 'Guardando…' : 'Guardar'}</button><button type="button" disabled={saving||validityPending} onClick={onPdf}>Ver PDF</button><button type="button" disabled={saving||validityPending} onClick={onShare}>Compartir por WhatsApp</button></div>
           <p className="cotiq-review-note">WhatsApp comparte un resumen. Adjunta el PDF descargado para enviar el documento completo.</p>
           <section className="cotiq-review-client-action" aria-label="Presentar al cliente"><strong>Presenta la cotización a tu cliente</strong><p>{!readiness.metadataComplete||!readiness.financialValid?'Completa los datos pendientes para presentar una versión lista para firma. Puedes guardar un borrador sin firma.':savedVersion?'Esta versión está guardada. El cliente revisará el presupuesto y sus condiciones antes de firmar.':'Al abrir la vista se guardará esta versión para vincular la firma al contenido exacto. Si falla, permanecerás aquí.'}</p><button type="button" disabled={saving||validityPending||!readiness.metadataComplete||!readiness.financialValid||Boolean(issue)} onClick={openClient}>Abrir vista para firma del cliente</button><p>En este dispositivo. El cliente firma personalmente; no se crea un enlace remoto.</p></section>
