@@ -4,20 +4,20 @@ import { Pencil, SlidersHorizontal } from 'lucide-react';
 const inspectionOptions = [['damage','Daños o reparación por evaluar'],['leaks','Filtraciones importantes'],['unknown','Condiciones o superficie por confirmar']];
 
 export default function QuoteJobContext({ quote, onChange, reasons, onReasons, onConditions }) {
-  const [editingScope, setEditingScope] = useState(false);
-  const [editingInspection, setEditingInspection] = useState(false);
-  const inspectionButton = useRef(null);
-  const scopeInput = useRef(null);
-  const editButton = useRef(null);
-  useEffect(()=>{if(editingScope)scopeInput.current?.focus();},[editingScope]);
+  const [editing, setEditing] = useState(null);
+  const inspectionButton = useRef(null), scopeInput = useRef(null), editButton = useRef(null);
+  useEffect(()=>{if(editing==='scope')scopeInput.current?.focus();},[editing]);
   const options = inspectionOptions.concat(reasons.includes('legacy') ? [['legacy','Inspección pendiente del documento anterior']] : []);
-  return <div className="cotiq-job-context">
-    <section className="cotiq-scope-inline" aria-labelledby="inline-scope-title"><header><h3 id="inline-scope-title">Alcance del servicio</h3><div className="cotiq-scope-actions"><button ref={editButton} type="button" disabled={quote.residentialDraft && !quote.waterproof} aria-expanded={editingScope} onClick={()=>setEditingScope(!editingScope)}><Pencil size={14} aria-hidden="true" />{editingScope?'Cerrar edición de alcance':'Editar alcance'}</button><button type="button" className="cotiq-inline-secondary" onClick={onConditions}><SlidersHorizontal size={15} aria-hidden="true" />Condiciones comerciales</button></div></header>
-      {editingScope ? <label>Qué incluye este trabajo<textarea ref={scopeInput} aria-label="Alcance del documento" rows={4} name="quoteScope" autoComplete="off" value={quote.scope || ''} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setEditingScope(false);editButton.current?.focus();}}} onChange={e=>onChange({...quote,scope:e.target.value})} /><span>Solo cambia esta cotización. La plantilla conserva su alcance confirmado.</span></label> : <p>{quote.scope || 'El alcance se cargará con el servicio y su tarifa confirmada.'}</p>}
+  const close = () => { (editing==='scope'?editButton.current:inspectionButton.current)?.focus(); setEditing(null); };
+  return <div className="cotiq-job-context" onKeyDown={event=>{if(event.key==='Escape'&&editing){event.stopPropagation();close();}}}>
+    <section className="cotiq-scope-inline">
+      <button ref={editButton} type="button" className="cq-detail-button" aria-label="Editar alcance" disabled={quote.residentialDraft && !quote.waterproof} aria-expanded={editing==='scope'} onClick={()=>setEditing(editing==='scope'?null:'scope')}><Pencil size={17} aria-hidden="true" /><span>Editar alcance</span></button>
+      {editing==='scope' && <div className="cq-context-editor"><label htmlFor="quote-scope">Qué incluye este trabajo</label><textarea ref={scopeInput} id="quote-scope" aria-label="Alcance del documento" rows={5} name="quoteScope" autoComplete="off" value={quote.scope || ''} onChange={event=>{const scope=event.target.value;onChange(current=>({...current,scope}));}} /><p>Solo cambia esta cotización. La plantilla conserva su alcance confirmado.</p><button type="button" onClick={close}>Cerrar edición de alcance</button></div>}
+      <button type="button" className="cq-detail-button" onClick={onConditions}><SlidersHorizontal size={17} aria-hidden="true" /><span>Condiciones comerciales</span></button>
     </section>
-    <section className="cotiq-inspection-inline" aria-labelledby="inline-inspection-title"><header><div><h3 id="inline-inspection-title">Estado de la azotea</h3><p>{reasons.length?'Pendiente de inspección':'Sin evaluación registrada'}</p></div><button ref={inspectionButton} type="button" className="cotiq-inline-secondary" aria-label="Editar estado de la azotea" aria-expanded={editingInspection} aria-controls={editingInspection?'inspection-editor':undefined} onClick={()=>setEditingInspection(!editingInspection)}>Editar estado</button></header>
-      {reasons.length > 0 && !editingInspection && <p className="cotiq-inspection-summary">{options.filter(([id])=>reasons.includes(id)).map(([,label])=>label).join(' · ')}. Estimación preliminar.</p>}
-      {editingInspection && <div id="inspection-editor" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setEditingInspection(false);inspectionButton.current?.focus();}}}><p>Marca lo observado o lo que falta confirmar. Sin marcas no significa que la azotea esté en buenas condiciones.</p>{options.map(([id,label])=><label key={id}><input type="checkbox" checked={reasons.includes(id)} onChange={e=>onReasons(e.target.checked?[...reasons,id]:reasons.filter(r=>r!==id))} />{label}</label>)}<button type="button" className="cotiq-inline-secondary" onClick={()=>{setEditingInspection(false);inspectionButton.current?.focus();}}>Listo, conservar condiciones</button></div>}
+    <section className="cotiq-inspection-inline">
+      <button ref={inspectionButton} type="button" className="cq-detail-button" aria-label="Editar estado de la azotea" aria-expanded={editing==='inspection'} onClick={()=>setEditing(editing==='inspection'?null:'inspection')}><span className="cq-site-indicator" aria-hidden="true"/><span>Estado de la azotea<small>{reasons.length?'Pendiente de inspección':'Sin evaluación registrada'}</small></span><Pencil size={15} aria-hidden="true" /></button>
+      {editing==='inspection' && <div className="cq-context-editor"><p>Marca lo observado o lo que falta confirmar. Sin marcas no significa que la azotea esté en buenas condiciones.</p>{options.map(([id,label])=><label key={id}><input type="checkbox" checked={reasons.includes(id)} onChange={event=>onReasons(event.target.checked?[...reasons,id]:reasons.filter(reason=>reason!==id))} />{label}</label>)}<button type="button" onClick={close}>Listo, conservar condiciones</button></div>}
     </section>
   </div>;
 }

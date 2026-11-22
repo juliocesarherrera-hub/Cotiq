@@ -21,7 +21,7 @@ export default function QuoteExtrasInline({ template, selections, calculation, o
       if (!extra) return <p key={id} role="alert">Revisa el adicional que ya no está configurado.</p>;
       const line = calculation?.lines.find(item => item.key === id);
       return <div ref={element=>{if(element)rowRefs.current.set(id,element);else rowRefs.current.delete(id);}} className="cotiq-extra-inline-row" key={id}><div><strong>{extra.name}</strong><small>{money(scaledDecimal(extra.price))} / {extra.unit}</small></div>
-        {['ml','pieza'].includes(extra.unit) ? <label>Cantidad de {extra.name}<input name={`extra-${id}`} inputMode="decimal" autoComplete="off" value={selections[id]} onChange={e => onChange({ ...selections, [id]:e.target.value })} /></label> : <span className="cotiq-extra-auto">{extra.unit === 'm²' ? `${line?.quantity ?? 'Pendiente'} m²` : 'Importe fijo'}</span>}
+        {['ml','pieza'].includes(extra.unit) ? <label>Cantidad<input aria-label={`Cantidad de ${extra.name}`} name={`extra-${id}`} inputMode="decimal" autoComplete="off" value={selections[id]} onChange={e => onChange({ ...selections, [id]:e.target.value })} /></label> : <span className="cotiq-extra-auto">{extra.unit === 'm²' ? `${line?.quantity ?? 'Pendiente'} m²` : 'Importe fijo'}</span>}
         <strong className="cotiq-extra-line-amount">{line ? money(line.amountCents) : 'Pendiente'}</strong><button type="button" aria-label={`Quitar adicional ${extra.name}`} onClick={() => { focusSelect.current=true;const next={...selections};delete next[id];onChange(next); }}><X size={16} aria-hidden="true" /></button>
       </div>;
     })}

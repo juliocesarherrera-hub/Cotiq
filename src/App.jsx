@@ -56,8 +56,9 @@ import { quoteLineAmount } from './surface-quote.js';
 import './surface-quote.css';
 import './waterproofing.css';
 import './editor-continuous.css';
-import './product-system.css';
+import './cotiq-legacy.css';
 import PreservedRoofDocuments from './PreservedRoofDocuments.jsx';
+import './cotiq-direction.css';
 
 // OpenRouter elige un modelo gratuito disponible; así se evita depender de IDs retirados.
 const AI_MODELS = [
@@ -1226,7 +1227,8 @@ Texto del usuario: "${smartPromptText}"`;
   const qrUrl = paymentIssuer.clabe && isOnline ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CLABE:${encodeURIComponent(paymentIssuer.clabe)}` : null;
 
   return (
-    <div data-section={activeTab} className="cotiq-product cotiq-light min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans antialiased selection:bg-slate-800 pb-12">
+    <div data-section={activeTab} data-view={viewMode} className="cotiq-product cotiq-light cq-directed min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans antialiased selection:bg-slate-800 pb-12">
+      <a className="cq-skip-link" href="#cotiq-main">Ir al contenido</a>
       
       {toast && (
         <div role={toastTone==='error'?'alert':'status'} aria-live={toastTone==='error'?'assertive':'polite'} className={`cotiq-toast cotiq-toast-${toastTone} fixed bottom-5 right-5 z-50 bg-slate-100 text-slate-950 text-xs px-4 py-2.5 rounded-xl flex items-center gap-2`}>
@@ -1283,11 +1285,12 @@ Texto del usuario: "${smartPromptText}"`;
 
           <nav aria-label="Secciones principales" className="cotiq-nav w-full sm:w-auto min-w-0 max-w-full flex items-center gap-1 p-1 rounded-xl text-xs overflow-x-auto overscroll-x-contain">
             <button
+              aria-label="Cotizaciones"
               aria-current={activeTab === 'quotes' ? 'page' : undefined}
               onClick={() => { setActiveTab('quotes'); setViewMode('list'); }}
               className={`cotiq-nav-item shrink-0 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-1.5 ${activeTab === 'quotes' ? 'is-active' : ''}`}
             >
-              <FileText className="w-3.5 h-3.5" /> Cotizaciones
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" /><span className="cq-nav-full">Cotizaciones</span><span className="cq-nav-short" aria-hidden="true">Cotiza</span>
             </button>
 
             <button
@@ -1319,7 +1322,7 @@ Texto del usuario: "${smartPromptText}"`;
               onClick={() => setActiveTab('plans')}
               className={`cotiq-nav-item cotiq-license-link shrink-0 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-1.5 ${activeTab === 'plans' ? 'is-active' : ''}`}
             >
-              <Award className="w-3.5 h-3.5 text-emerald-400" /> Licencia
+              <Award className="w-3.5 h-3.5" aria-hidden="true" /> Licencia
             </button>
           </nav>
 
@@ -1340,7 +1343,7 @@ Texto del usuario: "${smartPromptText}"`;
         </div>
       </header>
 
-      <main className="w-full max-w-6xl flex-1 mx-auto p-4 sm:p-7">
+      <main id="cotiq-main" tabIndex={-1} className="w-full max-w-6xl flex-1 mx-auto p-4 sm:p-7">
 
         {/* ==================== PESTAÑA 1: COTIZACIONES ==================== */}
         {activeTab === 'quotes' && viewMode === 'list' && (
@@ -1357,13 +1360,13 @@ Texto del usuario: "${smartPromptText}"`;
               <div className="cotiq-stat bg-slate-900/60 border border-slate-800 p-4 rounded-2xl">
                 <span className="text-[11px] font-semibold text-slate-400 block mb-1">Total Cotizado</span>
                 <span className="text-xl font-bold text-slate-100">
-                  ${totalCotizadoSum.toLocaleString('es-MX', {minimumFractionDigits: 2})} <span className="text-xs font-normal text-slate-500">MXN</span>
+                  ${totalCotizadoSum.toLocaleString('es-MX', {minimumFractionDigits: 2,maximumFractionDigits:2})} <span className="text-xs font-normal text-slate-500">MXN</span>
                 </span>
               </div>
               <div className="cotiq-stat bg-slate-900/60 border border-slate-800 p-4 rounded-2xl">
                 <span className="text-[11px] font-semibold text-slate-400 block mb-1">Monto Aprobado / Cerrado</span>
                 <span className="text-xl font-bold text-emerald-400">
-                  ${totalAprobadoSum.toLocaleString('es-MX', {minimumFractionDigits: 2})} <span className="text-xs font-normal text-slate-500">MXN</span>
+                  ${totalAprobadoSum.toLocaleString('es-MX', {minimumFractionDigits: 2,maximumFractionDigits:2})} <span className="text-xs font-normal text-slate-500">MXN</span>
                 </span>
               </div>
               <div className="cotiq-stat cotiq-stat-action bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex items-center justify-between">
@@ -1444,7 +1447,7 @@ Texto del usuario: "${smartPromptText}"`;
                 </aside>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="cq-quotes-list grid grid-cols-1 md:grid-cols-2 gap-3">
                 {(quotes || [])
                   .filter(q => statusFilter === 'todos' || documentWorkflowStatus(q) === statusFilter)
                   .map((q) => {
@@ -1452,10 +1455,10 @@ Texto del usuario: "${smartPromptText}"`;
                     const acceptance=acceptanceStatus(q);
 
                     return (
-                      <div key={q.id} className="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-start gap-3 hover:border-slate-700 transition-colors">
+                      <div key={q.id} data-quote-id={q.id} className="cq-quote-row bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-start gap-3 hover:border-slate-700 transition-colors">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-slate-100">{q.id}</span>
+                            <span className="cq-internal-id font-bold text-sm text-slate-100">{q.id}</span>
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                               acceptance.kind==='changed' ? 'bg-amber-500/10 text-amber-300' : q?.status === 'Aprobado' ? 'bg-emerald-500/20 text-emerald-400' : q?.status === 'Enviado' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-400'
                             }`}>
@@ -1467,13 +1470,14 @@ Texto del usuario: "${smartPromptText}"`;
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-200 font-medium">{q?.clientName || 'Cliente sin nombre'}</p>
+                          <p className="cq-quote-client text-xs text-slate-200 font-medium">{q?.clientName || 'Cliente por confirmar'}</p>
+                          <p className="cq-quote-folio">{documentFolio(q) || 'Borrador sin folio'}</p>
                           <p className="text-[11px] text-slate-500">{q?.date}</p>
                         </div>
 
                         <div className="text-right space-y-2">
                           <p className="text-sm font-bold text-slate-100">
-                            ${tot.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            ${tot.toLocaleString('es-MX', { minimumFractionDigits: 2,maximumFractionDigits:2 })}
                           </p>
                           <div className="flex gap-1 justify-end flex-wrap">
                             <button
@@ -1536,14 +1540,13 @@ Texto del usuario: "${smartPromptText}"`;
                 </button>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="text-base font-bold text-slate-100">Editor de {activeQuote.type}</h1>
+                    <h1 className="text-base font-bold text-slate-100">{activeQuote.type==='Cotización'?'Cotización':`Editor de ${activeQuote.type}`}</h1>
                     <span className="text-xs text-slate-400">{documentFolio(activeQuote) || 'Folio pendiente'}</span>
                   </div>
-                  <p className="text-xs text-slate-400">Prepara el trabajo. Cotiq hace las cuentas.</p>
                 </div>
               </div>
 
-              <button type="button" className="cotiq-editor-tool-button" onClick={() => setEditorTool('tools')}><Settings size={16} aria-hidden="true" />Herramientas</button>
+              <button type="button" aria-label="Herramientas" title="Herramientas de cotización" className="cotiq-editor-tool-button" onClick={() => setEditorTool('tools')}><Settings size={16} aria-hidden="true" />Herramientas</button>
             </div>
 
             <WaterproofQuotePanel
@@ -2096,7 +2099,7 @@ Texto del usuario: "${smartPromptText}"`;
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="cq-client-directory grid grid-cols-1 sm:grid-cols-2 gap-3">
               {visibleClients.length===0 && <p role="status" className="cotiq-module-empty">{clients.length?'No hay clientes que coincidan con tu búsqueda.':'Tu directorio está listo. Registra un cliente para reutilizar sus datos al cotizar.'}</p>}
               {visibleClients.map((c, idx) => (
                   <div key={c.id ?? `client-card-${idx}`} className="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-start">
@@ -2562,7 +2565,7 @@ Texto del usuario: "${smartPromptText}"`;
 
         {/* ==================== PESTAÑA: MI EMPRESA ==================== */}
         {activeTab === 'settings' && (
-          <div className="space-y-4 max-w-2xl mx-auto bg-slate-900/60 border border-slate-800 p-6 rounded-3xl">
+          <div className="cq-company-profile space-y-4 max-w-2xl mx-auto bg-slate-900/60 border border-slate-800 p-6 rounded-3xl">
             
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h1 className="text-base font-bold text-slate-100">Mi Empresa</h1>

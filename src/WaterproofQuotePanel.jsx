@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Mic, ShieldCheck } from 'lucide-react';
 import { applyWaterproofTemplate, calculateWaterproof, configuredTemplates, templateDraft, WATERPROOF_PRESETS } from './waterproofing.js';
 import { decimal, money, scaledDecimal } from './roof-model.js';
@@ -13,7 +13,7 @@ import { documentReadiness } from './commercial-document.js';
 
 const signature = (template, area, extras, reasons) => JSON.stringify([template?.id, template?.confirmedAt, String(area), extras, reasons]);
 
-export default function WaterproofQuotePanel({ quote, catalog, clients, company, quotes, generalTerms, companyName, onApply, onSelectClient, onSaveClient, onSaveTemplate, onPendingChange, voiceRequest, onVoiceHandled, onReview, onTool, onPhotoUpload }) {
+export default function WaterproofQuotePanel({ quote, catalog, clients, company, quotes, generalTerms, onApply, onSelectClient, onSaveClient, onSaveTemplate, onPendingChange, voiceRequest, onVoiceHandled, onReview, onTool, onPhotoUpload }) {
   const [selected, setSelected] = useState(quote.waterproof?.template.id || '');
   const [area, setArea] = useState(String(quote.waterproof?.area || ''));
   const [extras, setExtras] = useState(() => structuredClone(quote.waterproof?.selections || {}));
@@ -21,9 +21,6 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
   const [chosenTemplate, setChosenTemplate] = useState(() => quote.waterproof ? structuredClone(quote.waterproof.template) : null);
   const [editing, setEditing] = useState(null);
   const [clientSearching, setClientSearching] = useState(false);
-  const reviewButton=useRef(null);
-  const [reviewNearby,setReviewNearby]=useState(true);
-  useEffect(()=>{const observer=new IntersectionObserver(([entry])=>setReviewNearby(entry.isIntersecting),{threshold:1});observer.observe(reviewButton.current);return()=>observer.disconnect();},[]);
   const templates = configuredTemplates(catalog);
   const template = chosenTemplate;
   const latest = templates.find(t => t.id === selected);
@@ -71,27 +68,37 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
   const totals = quoteTotals(quote);
   const readiness=documentReadiness(quote,company,quotes);
   const mobileTotal = !pending && readiness.financialValid && !totals.invalid && (calculated || (!quote.residentialDraft && quote.items?.some(i => i.description || Number(i.unitPrice) > 0)));
-  return <section className={`cotiq-workbench cotiq-workbench--compact${reviewNearby?' cotiq-review-nearby':''}`} aria-label="Preparar cotización">
-    <div className="cotiq-composer">
-      <div className="cotiq-composer-heading"><h2>Servicio y superficie</h2><button type="button" aria-label="Texto o voz" className="cotiq-voice-access" onClick={() => onTool('voice')}><Mic size={18} aria-hidden="true" /><span>Texto o voz</span></button></div>
-      {request && <div className="cotiq-voice-review" role="status"><strong>Revisa la interpretación</strong><p>{interpreted?.name || 'Servicio no disponible'} · {request.area} m²{interpreted ? ` · ${money(scaledDecimal(interpreted.price))} / m²` : ''}</p><div><button type="button" disabled={!interpreted} onClick={() => { if (selectTemplate(interpreted, request.area)) onVoiceHandled(null); }}>Usar interpretación</button><button type="button" onClick={() => onVoiceHandled(null)}>Descartar</button></div></div>}
-      <label className="cotiq-service-label" htmlFor="waterproof-service">Servicio habitual</label>
-      <select className="cotiq-service-select" id="waterproof-service" name="waterproofService" value={selected} onChange={choose}>
-        <option value="">Selecciona tu servicio</option>
-        {templates.length > 0 && <optgroup label="Tarifas confirmadas">{templates.map(t => <option key={t.id} value={t.id}>{template?.id === t.id ? template.name : t.name}</option>)}</optgroup>}
-        {!latest && template && <option value={template.id}>{template.name} (tarifa del documento)</option>}
-        <optgroup label="Configurar servicio">{WATERPROOF_PRESETS.filter(p => !templates.some(t => t.presetId === p.id)).map(p => <option key={p.id} value={`preset:${p.id}`}>{p.name}</option>)}</optgroup>
-      </select>
-      <div className="cotiq-measurement"><label htmlFor="waterproof-area">Superficie a impermeabilizar</label><div className="cotiq-measurement-control"><button type="button" aria-label="Restar 1 m²" onClick={() => step(-1)} disabled={!area || Number(area.replace(',', '.')) <= 1}>−</button><div><input id="waterproof-area" aria-label="Superficie (m²)" name="surfaceArea" inputMode="decimal" autoComplete="off" aria-invalid={Boolean(issue)} aria-describedby={issue ? 'waterproof-error' : undefined} value={area} onChange={e => changeArea(e.target.value)} placeholder="0" /><span>m²</span></div><button type="button" aria-label="Sumar 1 m²" onClick={() => step(1)}>+</button></div></div>
-      {template ? <div className="cotiq-rate-confirmation"><div><ShieldCheck size={18} aria-hidden="true" /><span><strong>{money(scaledDecimal(template.price))} <small>/ m²</small></strong><small>Confirmada {new Date(template.confirmedAt).toLocaleDateString('es-MX')}</small></span></div><button type="button" onClick={() => setEditing(structuredClone(latest || template))}>Editar plantilla</button><p>{({ 'materials-labor': 'Materiales y mano de obra', materials: 'Solo materiales · no incluye instalación', labor: 'Solo mano de obra · materiales no incluidos', scope: 'Incluye el alcance definido por tu negocio' })[template.includes]}</p>{latest && latest.confirmedAt !== template.confirmedAt && <button type="button" onClick={() => selectTemplate(latest)}>Usar la tarifa actual del catálogo</button>}</div> : <p className="cotiq-composer-help">Configura una tarifa una vez. Reutilízala en tus siguientes cotizaciones.</p>}
-      {(issue || (pending && !area)) && <p id="waterproof-error" role="alert" className="cotiq-surface-error">{issue || 'Introduce una superficie mayor que cero para calcular.'}</p>}
-      <div className="cotiq-mobile-summary"><div><span>Importe actual · MXN</span><strong aria-live="polite">{mobileTotal ? money(Math.round(totals.totalVal * 100)) : 'Sin calcular'}</strong></div><button ref={reviewButton} type="button" onClick={onReview}>Revisar cotización</button></div>
-      <QuoteClientFields quote={quote} clients={clients || []} onChange={onApply} onSelect={onSelectClient} onSave={onSaveClient} searching={clientSearching} onSearchingChange={setClientSearching} />
-      <QuoteJobContext quote={quote} onChange={onApply} reasons={reasons} onReasons={changeReasons} onConditions={()=>onTool('conditions')} />
+  return <section className="cotiq-workbench cq-studio" aria-label="Preparar cotización">
+    {request && <div className="cotiq-voice-review" role="status"><strong>Revisa la interpretación</strong><p>{interpreted?.name || 'Servicio no disponible'} · {request.area} m²{interpreted ? ` · ${money(scaledDecimal(interpreted.price))} / m²` : ''}</p><div><button type="button" disabled={!interpreted} onClick={() => { if (selectTemplate(interpreted, request.area)) onVoiceHandled(null); }}>Usar interpretación</button><button type="button" onClick={() => onVoiceHandled(null)}>Descartar</button></div></div>}
+    <div className="cq-command">
+      <div className="cq-service-block">
+        <label className="cotiq-service-label" htmlFor="waterproof-service">Servicio habitual</label>
+        <select className="cotiq-service-select" id="waterproof-service" name="waterproofService" value={selected} onChange={choose}>
+          <option value="">Selecciona tu servicio</option>
+          {templates.length > 0 && <optgroup label="Tarifas confirmadas">{templates.map(t => <option key={t.id} value={t.id}>{template?.id === t.id ? template.name : t.name}</option>)}</optgroup>}
+          {!latest && template && <option value={template.id}>{template.name} (tarifa del documento)</option>}
+          <optgroup label="Configurar servicio">{WATERPROOF_PRESETS.filter(p => !templates.some(t => t.presetId === p.id)).map(p => <option key={p.id} value={`preset:${p.id}`}>{p.name}</option>)}</optgroup>
+        </select>
+        {template ? <button type="button" className="cq-template-edit" onClick={() => setEditing(structuredClone(latest || template))}>Editar plantilla</button> : <p className="cotiq-composer-help">Confirma tu tarifa una vez. Cotiq la reutiliza en cada trabajo.</p>}
+      </div>
+      <div className="cq-measure-block">
+        <div className="cotiq-measurement"><label htmlFor="waterproof-area">Superficie a impermeabilizar</label><div className="cotiq-measurement-control"><button type="button" aria-label="Restar 1 m²" onClick={() => step(-1)} disabled={!area || Number(area.replace(',', '.')) <= 1}>−</button><div><input id="waterproof-area" aria-label="Superficie (m²)" name="surfaceArea" inputMode="decimal" autoComplete="off" aria-invalid={Boolean(issue)} aria-describedby={issue ? 'waterproof-error' : undefined} value={area} onChange={e => changeArea(e.target.value)} placeholder="0" /><span>m²</span></div><button type="button" aria-label="Sumar 1 m²" onClick={() => step(1)}>+</button></div></div>
+        {template && <div className="cotiq-rate-confirmation"><span><strong>{money(scaledDecimal(template.price))} / m²</strong><small>Confirmada {new Date(template.confirmedAt).toLocaleDateString('es-MX')}</small></span>{latest && latest.confirmedAt !== template.confirmedAt && <button type="button" onClick={() => selectTemplate(latest)}>Usar la tarifa actual del catálogo</button>}</div>}
+      </div>
+      <div className="cotiq-mobile-summary cq-amount-block"><div><span>Importe actual · MXN</span><strong aria-live="polite">{mobileTotal ? money(Math.round(totals.totalVal * 100)) : 'Sin calcular'}</strong></div><button type="button" onClick={onReview}>Revisar cotización</button><small>Revisa antes de guardar o compartir.</small></div>
     </div>
-    <QuoteLivePreview quote={quote} totals={totals} companyName={readiness.issuer.name || companyName} readiness={readiness} pending={pending} onReview={onReview} onClient={() => setClientSearching(true)}
-      extrasEditor={template ? <QuoteExtrasInline template={template} selections={extras} calculation={calculated} onChange={changeExtras} /> : null}
-      attachments={<QuoteAttachments quote={quote} onChange={onApply} onPhotoUpload={onPhotoUpload} />} />
+    {(issue || (pending && !area)) && <p id="waterproof-error" role="alert" className="cotiq-surface-error">{issue || 'Introduce una superficie mayor que cero para calcular.'}</p>}
+    <div className="cq-workspace">
+      <section className="cq-work-details" aria-label="Detalles del trabajo">
+        <header className="cq-details-heading"><h2>Detalles del trabajo</h2><button type="button" aria-label="Texto o voz" className="cotiq-voice-access" onClick={() => onTool('voice')}><Mic size={18} aria-hidden="true" /><span>Texto o voz</span></button></header>
+        <QuoteClientFields quote={quote} clients={clients || []} onChange={onApply} onSelect={onSelectClient} onSave={onSaveClient} searching={clientSearching} onSearchingChange={setClientSearching} />
+        {template && <p className="cq-inclusions"><ShieldCheck size={16} aria-hidden="true" />{({ 'materials-labor': 'Materiales y mano de obra', materials: 'Solo materiales · no incluye instalación', labor: 'Solo mano de obra · materiales no incluidos', scope: 'Alcance definido por tu negocio' })[template.includes]}</p>}
+        {template && <QuoteExtrasInline template={template} selections={extras} calculation={calculated} onChange={changeExtras} />}
+        <QuoteJobContext quote={quote} onChange={onApply} reasons={reasons} onReasons={changeReasons} onConditions={()=>onTool('conditions')} />
+        <QuoteAttachments quote={quote} onChange={onApply} onPhotoUpload={onPhotoUpload} />
+      </section>
+      <QuoteLivePreview quote={quote} totals={totals} company={company} quotes={quotes} readiness={readiness} pending={pending} />
+    </div>
     {editing && <WaterproofTemplateForm initial={editing} onClose={() => setEditing(null)} onSave={(t, previous) => { onSaveTemplate(t, previous); setEditing(null); selectTemplate(t); }} />}
   </section>;
 }
