@@ -10,6 +10,13 @@ import QuoteLivePreview from './QuoteLivePreview.jsx';
 import QuoteAttachments from './QuoteAttachments.jsx';
 import { quoteTotals } from './quote-totals.js';
 import { documentReadiness } from './commercial-document.js';
+import { RECOMMENDED_SERVICES, OTHER_SYSTEMS } from './data/queretaro-market-benchmarks.js';
+import {
+  calculateServiceBreakdown,
+  benchmarkToTemplateDraft,
+  findBenchmarkService,
+  findMatchingBenchmark
+} from './material-calculator.js';
 
 const signature = (template, area, extras, reasons) => JSON.stringify([template?.id, template?.confirmedAt, String(area), extras, reasons]);
 
@@ -52,9 +59,26 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
   };
   const choose = event => {
     const id = event.target.value;
-    if (id.startsWith('preset:')) setEditing(templateDraft(WATERPROOF_PRESETS.find(p => p.id === id.slice(7)), catalog));
-    else if (id) { const t = id === template?.id ? template : templates.find(t => t.id === id); if (t) selectTemplate(t); }
-    else { setSelected(''); setChosenTemplate(null); }
+    if (id.startsWith('benchmark:')) {
+      const bId = id.slice(10);
+      const bService = findBenchmarkService(bId);
+      if (bService) {
+        const existing = templates.find(t => t.benchmarkOrigin?.serviceId === bId || findMatchingBenchmark(t)?.id === bId);
+        if (existing) {
+          selectTemplate(existing);
+        } else {
+          setEditing(benchmarkToTemplateDraft(bService));
+        }
+      }
+    } else if (id.startsWith('preset:')) {
+      setEditing(templateDraft(WATERPROOF_PRESETS.find(p => p.id === id.slice(7)), catalog));
+    } else if (id) {
+      const t = id === template?.id ? template : templates.find(t => t.id === id);
+      if (t) selectTemplate(t);
+    } else {
+      setSelected('');
+      setChosenTemplate(null);
+    }
   };
   const changeArea = value => { setArea(value); publish(template, value, extras, reasons); };
   const step = delta => {
@@ -68,6 +92,13 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
   const totals = quoteTotals(quote);
   const readiness=documentReadiness(quote,company,quotes);
   const mobileTotal = !pending && readiness.financialValid && !totals.invalid && (calculated || (!quote.residentialDraft && quote.items?.some(i => i.description || Number(i.unitPrice) > 0)));
+
+  const benchmarkMatch = template ? findMatchingBenchmark(template) : null;
+  const numArea = parseFloat(String(area || '').replace(',', '.'));
+  const techBreakdown = benchmarkMatch && Number.isFinite(numArea) && numArea > 0
+    ? calculateServiceBreakdown(benchmarkMatch, numArea)
+    : null;
+
   return <section className="cotiq-workbench cq-studio" aria-label="Preparar cotización">
     {request && <div className="cotiq-voice-review" role="status"><strong>Revisa la interpretación</strong><p>{interpreted?.name || 'Servicio no disponible'} · {request.area} m²{interpreted ? ` · ${money(scaledDecimal(interpreted.price))} / m²` : ''}</p><div><button type="button" disabled={!interpreted} onClick={() => { if (selectTemplate(interpreted, request.area)) onVoiceHandled(null); }}>Usar interpretación</button><button type="button" onClick={() => onVoiceHandled(null)}>Descartar</button></div></div>}
     <div className="cq-command">
@@ -75,9 +106,29 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
         <label className="cotiq-service-label" htmlFor="waterproof-service">Servicio habitual</label>
         <select className="cotiq-service-select" id="waterproof-service" name="waterproofService" value={selected} onChange={choose}>
           <option value="">Selecciona tu servicio</option>
-          {templates.length > 0 && <optgroup label="Tarifas confirmadas">{templates.map(t => <option key={t.id} value={t.id}>{template?.id === t.id ? template.name : t.name}</option>)}</optgroup>}
+          {templates.length > 0 && <optgroup label="Tarifas confirmadas (Mis servicios)">{templates.map(t => <option key={t.id} value={t.id}>{template?.id === t.id ? template.name : t.name}</option>)}</optgroup>}
           {!latest && template && <option value={template.id}>{template.name} (tarifa del documento)</option>}
-          <optgroup label="Configurar servicio">{WATERPROOF_PRESETS.filter(p => !templates.some(t => t.presetId === p.id)).map(p => <option key={p.id} value={`preset:${p.id}`}>{p.name}</option>)}</optgroup>
+          <optgroup label="Servicios recomendados (Querétaro)">
+            {RECOMMENDED_SERVICES.map(s => {
+              const confirmed = templates.find(t => t.benchmarkOrigin?.serviceId === s.id || findMatchingBenchmark(t)?.id === s.id);
+              return (
+                <option key={s.id} value={confirmed ? confirmed.id : `benchmark:${s.id}`}>
+                  {s.shortName || s.name} {!confirmed ? '· Sugerencia Qro' : ''}
+                </option>
+              );
+            })}
+          </optgroup>
+          <optgroup label="Otros sistemas verificados">
+            {OTHER_SYSTEMS.map(s => {
+              const confirmed = templates.find(t => t.benchmarkOrigin?.serviceId === s.id || findMatchingBenchmark(t)?.id === s.id);
+              return (
+                <option key={s.id} value={confirmed ? confirmed.id : `benchmark:${s.id}`}>
+                  {s.shortName || s.name} {!confirmed ? '· Sugerencia Qro' : ''}
+                </option>
+              );
+            })}
+          </optgroup>
+          <optgroup label="Configurar en blanco">{WATERPROOF_PRESETS.filter(p => !templates.some(t => t.presetId === p.id)).map(p => <option key={p.id} value={`preset:${p.id}`}>{p.name}</option>)}</optgroup>
         </select>
         {template ? <button type="button" className="cq-template-edit" onClick={() => setEditing(structuredClone(latest || template))}>Editar plantilla</button> : <p className="cotiq-composer-help">Confirma tu tarifa una vez. Cotiq la reutiliza en cada trabajo.</p>}
       </div>
@@ -94,6 +145,40 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
         <QuoteClientFields quote={quote} clients={clients || []} onChange={onApply} onSelect={onSelectClient} onSave={onSaveClient} searching={clientSearching} onSearchingChange={setClientSearching} />
         {template && <p className="cq-inclusions"><ShieldCheck size={16} aria-hidden="true" />{({ 'materials-labor': 'Materiales y mano de obra', materials: 'Solo materiales · no incluye instalación', labor: 'Solo mano de obra · materiales no incluidos', scope: 'Alcance definido por tu negocio' })[template.includes]}</p>}
         {template && <QuoteExtrasInline template={template} selections={extras} calculation={calculated} onChange={changeExtras} />}
+        {techBreakdown && (
+          <details className="cotiq-editor-tech-breakdown">
+            <summary>
+              <span>Desglose técnico de materiales ({techBreakdown.areaM2} m²)</span>
+              <small>{money(techBreakdown.materialRequirements.totalCommercialCost * 100)} en mostrador</small>
+            </summary>
+            <div className="cotiq-tech-breakdown-content">
+              <p>
+                <strong>Compra recomendada en Querétaro ({benchmarkMatch.materialsBreakdown[0] ? 'Prokon / Home Depot Qro.' : 'Distribuidor local'}):</strong>
+              </p>
+              <ul className="cotiq-tech-materials-list">
+                {techBreakdown.materialRequirements.materials.map(m => (
+                  <li key={m.materialId}>
+                    <strong>{m.packagingLabel}</strong> — {m.name} ({money(m.purchaseCost * 100)})
+                  </li>
+                ))}
+              </ul>
+              <div className="cotiq-tech-totals-row">
+                <div>
+                  <span>Materiales mostrador:</span>
+                  <strong>{money(techBreakdown.materialRequirements.totalCommercialCost * 100)}</strong>
+                </div>
+                <div>
+                  <span>Mano obra ref. Qro:</span>
+                  <strong>{money(techBreakdown.laborEstimate.totalAverage * 100)}</strong>
+                </div>
+                <div>
+                  <span>Costo directo:</span>
+                  <strong>{money(techBreakdown.estimatedDirectCost * 100)}</strong>
+                </div>
+              </div>
+            </div>
+          </details>
+        )}
         <QuoteJobContext quote={quote} onChange={onApply} reasons={reasons} onReasons={changeReasons} onConditions={()=>onTool('conditions')} />
         <QuoteAttachments quote={quote} onChange={onApply} onPhotoUpload={onPhotoUpload} />
       </section>
