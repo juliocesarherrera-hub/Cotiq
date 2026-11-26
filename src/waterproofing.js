@@ -14,7 +14,7 @@ export function newWaterproofTemplate(preset = WATERPROOF_PRESETS[0]) {
   return { version: 1, id: crypto.randomUUID(), presetId: preset.id, name: preset.name, price: '', includes: '', taxPercent: '', validityDays: '', scope: preset.name, terms: '', warranty: '', exclusions: '', advancePercent: '', extras: [], confirmedAt: null };
 }
 
-export function validateWaterproofTemplate(t) {
+export function validateWaterproofTemplate(t, options = {}) {
   if (!t || t.version !== 1 || typeof t.id !== 'string' || typeof t.name !== 'string' || !t.name.trim()) throw new Error('Escribe el nombre del servicio.');
   decimal(t.price, 'Tarifa por m²', { positive: true });
   decimal(t.taxPercent, 'Impuesto', { max: 100 });
@@ -26,7 +26,7 @@ export function validateWaterproofTemplate(t) {
   for (const field of ['scope', 'terms', 'warranty', 'exclusions', 'advancePercent']) if (typeof t[field] !== 'string') throw new Error('Las condiciones del servicio tienen un formato inválido.');
   if (!t.scope.trim()) throw new Error('Indica el alcance del servicio.');
   if (t.advancePercent !== '') decimal(t.advancePercent, 'Anticipo', { max: 100 });
-  if (!t.confirmedAt || !Number.isFinite(Date.parse(t.confirmedAt))) throw new Error('Confirma las tarifas y condiciones del negocio.');
+  if (!options.allowDraft && (!t.confirmedAt || !Number.isFinite(Date.parse(t.confirmedAt)))) throw new Error('Confirma las tarifas y condiciones del negocio.');
   if (!Array.isArray(t.extras)) throw new Error('Revisa los adicionales.');
   const ids = new Set();
   for (const extra of t.extras) {
@@ -55,8 +55,8 @@ export function templateDraft(preset, catalog) {
   return record ? { ...draft, id: String(record.id), name: record.concept, scope: record.concept, price: String(record.price ?? '') } : draft;
 }
 
-export function calculateWaterproof(t, areaInput, selections = {}) {
-  validateWaterproofTemplate(t);
+export function calculateWaterproof(t, areaInput, selections = {}, options = {}) {
+  validateWaterproofTemplate(t, options);
   const area = decimal(areaInput, 'Superficie', { positive: true, max: 100000 });
   const base = { key: 'base', description: t.name, unit: 'm²', quantity: area, unitPrice: scaledDecimal(t.price) / 100 };
   const items = [base];
@@ -74,7 +74,7 @@ export function calculateWaterproof(t, areaInput, selections = {}) {
 }
 
 export function applyWaterproofTemplate(quote, template, area, selections, preliminary, generalTerms = '') {
-  const calculation = calculateWaterproof(template, area, selections);
+  const calculation = calculateWaterproof(template, area, selections, { allowDraft: !template.confirmedAt });
   const group = quote.waterproof?.groupId || crypto.randomUUID();
   const items = calculation.lines.map(line => ({ id: `${group}:${line.key}`, description: line.description, unit: line.unit, quantity: line.quantity, unitPrice: line.unitPrice, waterproofManaged: true }));
   const retained = (quote.items || []).filter(item => !item.waterproofManaged && (String(item.description || '').trim() || Number(item.unitPrice || 0) !== 0));

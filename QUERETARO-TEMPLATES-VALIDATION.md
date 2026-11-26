@@ -43,38 +43,41 @@ El objetivo es que un usuario abra Cotiq, seleccione el servicio requerido, ingr
 - Botón de adopción con 1 clic que abre el formulario de configuración prellenado para que el usuario confirme su tarifa oficial.
 
 ### 2.4. Integración en el Editor de Cotizaciones (`src/WaterproofQuotePanel.jsx`)
-- El selector `<select>` organiza las opciones en `<optgroup>`s:
-  - *Tarifas confirmadas (Mis servicios)*.
-  - *Servicios recomendados (Querétaro)*.
-  - *Otros sistemas verificados*.
-  - *Configurar en blanco*.
-- Selección fluida: al elegir una sugerencia de Querétaro no configurada previamente, abre el formulario prellenado para adoptarla y confirmarla de inmediato.
-- Desglose técnico de materiales contextual en el editor: cajón desplegable no intrusivo bajo los adicionales que detalla cubetas/rollos a comprar en mostrador Querétaro y mano de obra de referencia para la superficie ingresada.
+- **Grid de Plantillas Express (1 clic):** Cuando la cotización no tiene servicio seleccionado, se muestra un grid de 4 tarjetas rápidas respaldadas al 100% por los benchmarks verificados en Querétaro:
+  1. *Acrílico 5 Años + Malla (Fester A5 + Revaflex)*: $265.00 MXN/m² · 5 años garantía.
+  2. *Manto Prefabricado SBS 4.0 mm Gravilla*: $410.00 MXN/m² · 8 años garantía.
+  3. *Acrílico 3 Años (Fester A3)*: $185.00 MXN/m² · 3 años garantía.
+  4. *Mantenimiento Preventivo (Lavado + Calafateo + Acrílico)*: $135.00 MXN/m² · 2 años garantía.
+  - Cada tarjeta incluye el sello: `Verificado Qro · Nov 2026`.
+- **Carga automática y vista previa inmediata:** Al hacer clic en cualquier tarjeta rápida, si la superficie estaba vacía o en 0, se asignan automáticamente **60 m²**, se ejecuta `calculateServiceBreakdown`, y se rellena el documento completo en la vista previa derecha con partidas de obra, materiales comerciales redondeados, mano de obra, garantía y exclusiones.
+- **Ficha y fuente verificada (Querétaro):** Desplegable en el desglose técnico que expone detalladamente el cálculo de rendimiento neto y traslapes (ej. 8.8 m²/rollo de manto de 10 m²), distribuidor local verificado (**Prokon Querétaro / The Home Depot**), fecha de corte 24 de noviembre de 2026 y etapas de ejecución.
+- **Confirmación con 1 clic (`confirmedAt`):** Si la plantilla utilizada es una sugerencia de referencia, se muestra un banner destacado con el botón `⚡ Confirmar como mi plantilla (1 clic)`, que estampa `confirmedAt: ISO`, guarda la tarifa oficial en el catálogo personal y habilita la emisión comercial definitiva sin bloqueos.
 
 ---
 
 ## 3. VALIDACIÓN DE PRUEBAS AUTOMATIZADAS
 
 ### 3.1. Pruebas Unitarias del Motor (`src/material-calculator.test.js`)
-Se ejecutaron 8 pruebas exhaustivas con Node Test Runner nativo:
+Se ejecutaron 9 pruebas exhaustivas con Node Test Runner nativo:
 1. `calcula requerimientos para 60 m² con Fester A3 redondeando cubetas al entero superior` $\to$ **PASS** (1 cubeta sellador, 4 cubetas A3, compra $9,162 MXN).
 2. `calcula requerimientos para 60 m² con Fester A5 y Malla Revaflex` $\to$ **PASS** (1 cubeta sellador, 4 cubetas A5, 1 rollo Revaflex, compra $13,168 MXN).
 3. `calcula membrana prefabricada con traslapes de 10 cm (8.8 m² útiles por rollo de 10 m²)` $\to$ **PASS** (1 cubeta primario, 7 rollos SBS, 7 consumibles gas, compra $28,425 MXN).
 4. `calcula rangos de mano de obra para Querétaro según el sistema` $\to$ **PASS** ($65/m² acrílico, $90/m² reforzado, $120/m² prefabricado).
 5. `calculateServiceBreakdown integra materiales, mano de obra, precio venta y margen bruto` $\to$ **PASS**.
-6. `benchmarkToTemplateDraft genera un borrador que valida correctamente al confirmar fecha` $\to$ **PASS**.
-7. `findMatchingBenchmark mapea nombres de plantillas a benchmarks verificados` $\to$ **PASS**.
-8. `getAllBenchmarkServices expone los 6 sistemas investigados en Querétaro` $\to$ **PASS**.
+6. `benchmarkToTemplateDraft genera un borrador que valida correctamente al confirmar fecha` $\to$ **PASS** (incluye etapas de ejecución, garantía, plazo y exclusiones).
+7. `los servicios recomendados incluyen metadatos completos de verificación en Querétaro` $\to$ **PASS** (fuentes Prokon/Home Depot, fecha 2026-11-24, nota técnica con traslapes).
+8. `findMatchingBenchmark mapea nombres de plantillas a benchmarks verificados` $\to$ **PASS**.
+9. `getAllBenchmarkServices expone los 6 sistemas investigados en Querétaro` $\to$ **PASS**.
 
 ### 3.2. Suite Completa Frontend (`src/*.test.js`)
-- **Total de pruebas ejecutadas:** 65
-- **Pruebas aprobadas:** 65 (100%)
+- **Total de pruebas ejecutadas:** 66
+- **Pruebas aprobadas:** 66 (100%)
 - **Pruebas fallidas:** 0
-- **Tiempo de ejecución:** ~190 ms
+- **Tiempo de ejecución:** ~230 ms
 
 ### 3.3. Compilación de Producción (`npm run build`)
 - Compilador Vite / Rolldown: **0 errores**.
-- Tiempo de build: **1.15 segundos**.
+- Tiempo de build: **1.29 segundos**.
 
 ### 3.4. Linter de Código (`npm run lint`)
 - Oxlint: **0 errores**, sin variables no utilizadas en los módulos nuevos.

@@ -20,6 +20,13 @@ import {
 
 const signature = (template, area, extras, reasons) => JSON.stringify([template?.id, template?.confirmedAt, String(area), extras, reasons]);
 
+const EXPRESS_SERVICES = [
+  { id: 'rec-acrilico-5-fester', title: 'Acrílico 5 Años + Malla', highlight: 'Fester A5 + Malla Revaflex', badge: 'Recomendado' },
+  { id: 'rec-prefabricado-sbs-40', title: 'Manto SBS 4.0 mm', highlight: 'Festermip 8 SBS Gravilla', badge: 'Alta resistencia' },
+  { id: 'rec-acrilico-3-fester', title: 'Acrílico 3 Años', highlight: 'Fester A3 estándar', badge: 'Económico' },
+  { id: 'oth-mantenimiento-preventivo', title: 'Mantenimiento Preventivo', highlight: 'Lavado + Calafateo + Acrílico', badge: 'Mantenimiento' }
+];
+
 export default function WaterproofQuotePanel({ quote, catalog, clients, company, quotes, generalTerms, onApply, onSelectClient, onSaveClient, onSaveTemplate, onPendingChange, voiceRequest, onVoiceHandled, onReview, onTool, onPhotoUpload }) {
   const [selected, setSelected] = useState(quote.waterproof?.template.id || '');
   const [area, setArea] = useState(String(quote.waterproof?.area || ''));
@@ -32,7 +39,7 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
   const template = chosenTemplate;
   const latest = templates.find(t => t.id === selected);
   let calculated, issue = '';
-  if (template && area) { try { calculated = calculateWaterproof(template, area, extras); } catch (error) { issue = error.message; } }
+  if (template && area) { try { calculated = calculateWaterproof(template, area, extras, { allowDraft: !template.confirmedAt }); } catch (error) { issue = error.message; } }
   const applied = quote.waterproof;
   const appliedReasons = applied?.inspectionReasons || (applied?.preliminary ? ['legacy'] : []);
   const pending = Boolean(applied || selected || area) && (!calculated || signature(template, calculated.area, extras, reasons) !== signature(applied?.template, applied?.area, applied?.selections, appliedReasons));
@@ -44,7 +51,7 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
   }, [pending]);
   const publish = (t, nextArea, nextExtras, nextReasons) => {
     try {
-      calculateWaterproof(t, nextArea, nextExtras);
+      calculateWaterproof(t, nextArea, nextExtras, { allowDraft: !t.confirmedAt });
       onApply(current => {
         const updated = applyWaterproofTemplate(current, t, nextArea, nextExtras, nextReasons.length > 0, generalTerms);
         updated.waterproof.inspectionReasons = [...nextReasons]; return updated;
@@ -57,28 +64,50 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
     setSelected(t.id); setChosenTemplate(structuredClone(t)); setArea(nextArea); setExtras(nextExtras);
     publish(t, nextArea, nextExtras, reasons); return true;
   };
+  const handleSelectExpress = (serviceId) => {
+    const bService = findBenchmarkService(serviceId);
+    if (!bService) return;
+
+    const currentNum = parseFloat(String(area || '').replace(',', '.'));
+    const targetArea = Number.isFinite(currentNum) && currentNum > 0 ? String(currentNum) : '60';
+
+    const confirmed = templates.find(t =>
+      t.benchmarkOrigin?.serviceId === serviceId ||
+      findMatchingBenchmark(t)?.id === serviceId
+    );
+
+    const t = confirmed ? structuredClone(confirmed) : benchmarkToTemplateDraft(bService);
+    selectTemplate(t, targetArea);
+  };
   const choose = event => {
     const id = event.target.value;
     if (id.startsWith('benchmark:')) {
       const bId = id.slice(10);
-      const bService = findBenchmarkService(bId);
-      if (bService) {
-        const existing = templates.find(t => t.benchmarkOrigin?.serviceId === bId || findMatchingBenchmark(t)?.id === bId);
-        if (existing) {
-          selectTemplate(existing);
-        } else {
-          setEditing(benchmarkToTemplateDraft(bService));
-        }
-      }
+      handleSelectExpress(bId);
     } else if (id.startsWith('preset:')) {
       setEditing(templateDraft(WATERPROOF_PRESETS.find(p => p.id === id.slice(7)), catalog));
     } else if (id) {
       const t = id === template?.id ? template : templates.find(t => t.id === id);
-      if (t) selectTemplate(t);
+      if (t) {
+        const currentNum = parseFloat(String(area || '').replace(',', '.'));
+        const targetArea = Number.isFinite(currentNum) && currentNum > 0 ? String(currentNum) : '60';
+        selectTemplate(t, targetArea);
+      }
     } else {
       setSelected('');
       setChosenTemplate(null);
     }
+  };
+  const handleConfirmAsMyTemplate = () => {
+    if (!template) return;
+    const confirmed = {
+      ...template,
+      confirmedAt: new Date().toISOString()
+    };
+    onSaveTemplate(confirmed, null);
+    setChosenTemplate(structuredClone(confirmed));
+    setSelected(confirmed.id);
+    publish(confirmed, area, extras, reasons);
   };
   const changeArea = value => { setArea(value); publish(template, value, extras, reasons); };
   const step = delta => {
@@ -98,6 +127,8 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
   const techBreakdown = benchmarkMatch && Number.isFinite(numArea) && numArea > 0
     ? calculateServiceBreakdown(benchmarkMatch, numArea)
     : null;
+
+  const isConfirmedInCatalog = Boolean(template?.confirmedAt && templates.some(t => t.id === template.id && t.confirmedAt === template.confirmedAt));
 
   return <section className="cotiq-workbench cq-studio" aria-label="Preparar cotización">
     {request && <div className="cotiq-voice-review" role="status"><strong>Revisa la interpretación</strong><p>{interpreted?.name || 'Servicio no disponible'} · {request.area} m²{interpreted ? ` · ${money(scaledDecimal(interpreted.price))} / m²` : ''}</p><div><button type="button" disabled={!interpreted} onClick={() => { if (selectTemplate(interpreted, request.area)) onVoiceHandled(null); }}>Usar interpretación</button><button type="button" onClick={() => onVoiceHandled(null)}>Descartar</button></div></div>}
@@ -142,7 +173,81 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
     <div className="cq-workspace">
       <section className="cq-work-details" aria-label="Detalles del trabajo">
         <header className="cq-details-heading"><h2>Detalles del trabajo</h2><button type="button" aria-label="Texto o voz" className="cotiq-voice-access" onClick={() => onTool('voice')}><Mic size={18} aria-hidden="true" /><span>Texto o voz</span></button></header>
+        {!template && (
+          <section className="cotiq-express-templates" aria-label="Plantillas Express (1 clic)">
+            <div className="cotiq-express-banner">
+              <div className="cotiq-express-title-wrap">
+                <span className="cotiq-express-pill">1 Clic</span>
+                <h3>Plantillas Rápidas de Cotización</h3>
+              </div>
+              <p>
+                Selecciona un sistema para cargar automáticamente <strong>60 m²</strong>, cantidades cerradas de compra,
+                partidas de obra, garantía y precios verificados en Querétaro.
+              </p>
+            </div>
+            <div className="cotiq-express-grid">
+              {EXPRESS_SERVICES.map(item => {
+                const s = findBenchmarkService(item.id);
+                if (!s) return null;
+                const confirmed = templates.find(t => t.benchmarkOrigin?.serviceId === s.id || findMatchingBenchmark(t)?.id === s.id);
+                const rate = confirmed ? scaledDecimal(confirmed.price) / 100 : s.referenceSellingRate;
+
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="cotiq-express-card"
+                    onClick={() => handleSelectExpress(s.id)}
+                  >
+                    <div className="cotiq-express-card-head">
+                      <span className="cotiq-express-badge">{item.badge}</span>
+                      <span className="cotiq-express-warranty">{s.warrantyYears || s.commercialYears} años garantía</span>
+                    </div>
+                    <h4>{s.name}</h4>
+                    <p className="cotiq-express-highlight">{item.highlight}</p>
+                    <div className="cotiq-express-card-foot">
+                      <div className="cotiq-express-price">
+                        <strong>{money(rate * 100)} / m²</strong>
+                        <small>{confirmed ? 'Tarifa confirmada' : 'Referencia Qro'}</small>
+                      </div>
+                      <span className="cotiq-express-stamp">
+                        Verificado Qro · Nov 2026
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <QuoteClientFields quote={quote} clients={clients || []} onChange={onApply} onSelect={onSelectClient} onSave={onSaveClient} searching={clientSearching} onSearchingChange={setClientSearching} />
+        {template && !isConfirmedInCatalog && (
+          <div className="cotiq-template-unconfirmed-notice" role="status">
+            <div className="cotiq-unconfirmed-text">
+              <span className="cotiq-badge-unconfirmed">Plantilla sugerida · Verificada en Querétaro</span>
+              <p>
+                Esta cotización utiliza la tarifa de referencia de Querétaro (<strong>{money(scaledDecimal(template.price))} / m²</strong>).
+                Para emitir documentos oficiales con validez comercial, confirma esta tarifa en tu catálogo.
+              </p>
+            </div>
+            <div className="cotiq-unconfirmed-actions">
+              <button
+                type="button"
+                className="cotiq-btn-confirm-express"
+                onClick={handleConfirmAsMyTemplate}
+              >
+                ⚡ Confirmar como mi plantilla (1 clic)
+              </button>
+              <button
+                type="button"
+                className="cotiq-btn-customize-draft"
+                onClick={() => setEditing(structuredClone(template))}
+              >
+                Personalizar precio o condiciones
+              </button>
+            </div>
+          </div>
+        )}
         {template && <p className="cq-inclusions"><ShieldCheck size={16} aria-hidden="true" />{({ 'materials-labor': 'Materiales y mano de obra', materials: 'Solo materiales · no incluye instalación', labor: 'Solo mano de obra · materiales no incluidos', scope: 'Alcance definido por tu negocio' })[template.includes]}</p>}
         {template && <QuoteExtrasInline template={template} selections={extras} calculation={calculated} onChange={changeExtras} />}
         {techBreakdown && (
@@ -176,6 +281,50 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
                   <strong>{money(techBreakdown.estimatedDirectCost * 100)}</strong>
                 </div>
               </div>
+
+              {benchmarkMatch && (
+                <details className="cotiq-verified-source-drawer">
+                  <summary>
+                    <span>Ficha y fuente verificada (Querétaro)</span>
+                  </summary>
+                  <div className="cotiq-verified-source-body">
+                    <dl className="cotiq-source-meta-grid">
+                      <div>
+                        <dt>Distribuidor de referencia</dt>
+                        <dd>{benchmarkMatch.sources || 'Prokon Querétaro / The Home Depot Querétaro'}</dd>
+                      </div>
+                      <div>
+                        <dt>Fecha de corte</dt>
+                        <dd>{benchmarkMatch.cutoffDate || '2026-11-24'}</dd>
+                      </div>
+                      <div>
+                        <dt>Plazo de ejecución estimado</dt>
+                        <dd>{benchmarkMatch.estimatedDays || '2 a 3 días hábiles'}</dd>
+                      </div>
+                      <div>
+                        <dt>Garantía de servicio</dt>
+                        <dd>{benchmarkMatch.warrantyYears || benchmarkMatch.commercialYears} años</dd>
+                      </div>
+                    </dl>
+                    {benchmarkMatch.technicalNote && (
+                      <div className="cotiq-source-tech-note">
+                        <strong>Cálculo de rendimiento y traslapes:</strong>
+                        <p>{benchmarkMatch.technicalNote}</p>
+                      </div>
+                    )}
+                    {benchmarkMatch.includedWorkSteps && benchmarkMatch.includedWorkSteps.length > 0 && (
+                      <div className="cotiq-source-steps">
+                        <strong>Partidas y etapas de ejecución:</strong>
+                        <ol>
+                          {benchmarkMatch.includedWorkSteps.map((step, idx) => (
+                            <li key={idx}>{step}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+                  </div>
+                </details>
+              )}
             </div>
           </details>
         )}

@@ -132,10 +132,39 @@ test('benchmarkToTemplateDraft genera un borrador que valida correctamente al co
   assert.equal(draft.includes, 'materials-labor');
   assert.equal(draft.confirmedAt, null); // Debe requerir confirmación explícita
   assert.ok(draft.extras.length >= 2);
+  assert.ok(draft.scope.includes('Etapas de ejecución incluidas'));
+  assert.ok(draft.warranty.includes('5 años'));
+  assert.ok(draft.terms.includes('Plazo estimado de obra'));
+  assert.ok(draft.exclusions.includes('retiro de mantos asfálticos'));
+  assert.equal(draft.benchmarkOrigin.referenceDate, '2026-11-24');
+  assert.ok(draft.benchmarkOrigin.sources.includes('Prokon Querétaro'));
+  assert.ok(draft.benchmarkOrigin.technicalNote.includes('1.10 L/m²'));
 
   // Al agregar confirmedAt válido, la plantilla pasa la validación canónica de Cotiq
   const confirmed = { ...draft, confirmedAt: new Date().toISOString() };
   assert.doesNotThrow(() => validateWaterproofTemplate(confirmed));
+});
+
+test('los servicios recomendados incluyen metadatos completos de verificación en Querétaro', () => {
+  const s5 = findBenchmarkService('rec-acrilico-5-fester');
+  assert.equal(s5.warrantyYears, 5);
+  assert.ok(s5.includedWorkSteps.length >= 4);
+  assert.ok(s5.sources.includes('Prokon'));
+  assert.equal(s5.cutoffDate, '2026-11-24');
+  assert.ok(s5.technicalNote.includes('1.10 L/m²'));
+
+  const sbs = findBenchmarkService('rec-prefabricado-sbs-40');
+  assert.equal(sbs.warrantyYears, 8);
+  assert.ok(sbs.technicalNote.includes('8.8 m²'));
+  assert.ok(sbs.sources.includes('Home Depot'));
+
+  const a3 = findBenchmarkService('rec-acrilico-3-fester');
+  assert.equal(a3.warrantyYears, 3);
+  assert.ok(a3.technicalNote.includes('1.00 L/m²'));
+
+  const mant = findBenchmarkService('oth-mantenimiento-preventivo');
+  assert.equal(mant.warrantyYears, 2);
+  assert.ok(mant.technicalNote.includes('0.60 L/m²'));
 });
 
 test('findMatchingBenchmark mapea nombres de plantillas a benchmarks verificados', () => {

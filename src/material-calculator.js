@@ -305,9 +305,15 @@ export function benchmarkToTemplateDraft(benchmarkService) {
     };
   }).filter(Boolean);
 
-  const commercialWarranty = benchmarkService.commercialYears
-    ? `Durabilidad estimada de producto según fabricante: ${benchmarkService.commercialYears} años. La garantía sobre la aplicación del instalador se especifica por contrato según inspección de la losa.`
+  const stepsText = benchmarkService.includedWorkSteps && benchmarkService.includedWorkSteps.length > 0
+    ? '\n\nEtapas de ejecución incluidas:\n' + benchmarkService.includedWorkSteps.map((step, idx) => `${idx + 1}. ${step}`).join('\n')
     : '';
+  const fullScope = `${benchmarkService.scope}${stepsText}`;
+
+  const warrantyYears = benchmarkService.warrantyYears || benchmarkService.commercialYears;
+  const warrantyText = `Garantía de servicio: ${warrantyYears} años sobre correcta aplicación y hermeticidad (sujeto a losa con pendiente pluvial mínima del 2%). Durabilidad comercial estimada de materiales según fabricante: ${benchmarkService.commercialYears || warrantyYears} años.`;
+
+  const termsText = `Anticipo del 50% al suministro de materiales y 50% contra entrega terminada a entera satisfacción.${benchmarkService.estimatedDays ? ` Plazo estimado de obra: ${benchmarkService.estimatedDays}.` : ''}`;
 
   return {
     version: 1,
@@ -318,18 +324,22 @@ export function benchmarkToTemplateDraft(benchmarkService) {
     includes: benchmarkService.includes || 'materials-labor',
     taxPercent: '16',
     validityDays: '15',
-    scope: benchmarkService.scope,
-    terms: 'Anticipo del 50% al suministro de materiales y 50% contra entrega terminada a entera satisfacción.',
-    warranty: commercialWarranty,
+    scope: fullScope,
+    terms: termsText,
+    warranty: warrantyText,
     exclusions: benchmarkService.exclusions || '',
     advancePercent: '50',
     extras,
-    confirmedAt: null, // Requiere confirmación explícita del usuario
+    confirmedAt: null, // Requiere confirmación explícita del usuario para ser tarifa oficial
     benchmarkOrigin: {
       serviceId: benchmarkService.id,
       system: benchmarkService.system,
-      referenceDate: benchmarkService.verificationDate,
+      referenceDate: benchmarkService.cutoffDate || benchmarkService.verificationDate,
       commercialYears: benchmarkService.commercialYears,
+      warrantyYears: benchmarkService.warrantyYears,
+      estimatedDays: benchmarkService.estimatedDays,
+      sources: benchmarkService.sources,
+      technicalNote: benchmarkService.technicalNote,
       source: 'Verificado Querétaro (Prokon / The Home Depot)'
     }
   };
