@@ -30,6 +30,8 @@ const sessionCookie = 'pf.sid';
 const PgSessionStore = connectPgSimple(session);
 let initialization;
 
+const WELCOME_CREDITS = 3;
+
 // Maintains the owner's testing account even when a deployment has not yet configured ADMIN_EMAILS.
 const DEFAULT_ADMIN_EMAILS = Object.freeze(['herrera.jchm08@gmail.com']);
 
@@ -240,7 +242,7 @@ app.post('/api/payments/webhook', async (req, res, next) => {
         await client.query('UPDATE users SET has_lifetime = $2, credits = $3 WHERE id = $1', [
           purchase.user_id,
           entitlements.hasLifetime,
-          entitlements.credits
+          entitlements.credits + WELCOME_CREDITS
         ]);
       }
     });
@@ -299,10 +301,10 @@ app.post('/api/auth/register', authLimiter, async (req, res, next) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const { rows } = await pool.query(
-      `INSERT INTO users (email, password_hash, terms_version, terms_accepted_at, adult_confirmed_at)
-       VALUES ($1, $2, $3, NOW(), NOW())
+      `INSERT INTO users (email, password_hash, credits, terms_version, terms_accepted_at, adult_confirmed_at)
+       VALUES ($1, $2, $3, $4, NOW(), NOW())
        ON CONFLICT (email) DO NOTHING RETURNING id, email, has_lifetime, credits`,
-      [email, passwordHash, LEGAL_TERMS_VERSION]
+      [email, passwordHash, WELCOME_CREDITS, LEGAL_TERMS_VERSION]
     );
     if (!rows[0]) return res.status(409).json({ error: 'Ya existe una cuenta con ese correo. Inicia sesión.' });
 
@@ -516,7 +518,7 @@ app.post('/api/credits/consume', authenticate, async (req, res, next) => {
     if (!quoteId || quoteId.length > 100) return res.status(400).json({ error: 'La cotización no es válida.' });
 
     const result = await inTransaction(async (client) => {
-      const { rows: users } = await client.query('SELECT id, has_lifetime, credits FROM users WHERE id = $1 FOR UPDATE', [
+      const { rows: users } = await client.query('SELECT id, email, has_lifetime, credits FROM users WHERE id = $1 FOR UPDATE', [
         req.user.id
       ]);
       const user = users[0];
@@ -568,16 +570,16 @@ app.post('/api/importar-catalogo', authenticate, upload.single('archivo'), async
     const prompt = `Analiza este documento o imagen y extrae la lista de conceptos, productos o servicios con sus PRECIOS UNITARIOS.
 
     REGLAS ESTRICATAS DE LECTURA DE PRECIOS:
-    1. EXTRACCIÓN DE PRECIO UNITARIO:
-       - En tablas con columnas de "Cantidad", "Descripción", "Valor unitario" y "Precio/Total", toma SIEMPRE la columna del "Valor unitario".
-    2. CONVENCIÓN DE SEPARADORES (MILES VS DECIMALES):
-       - En cotizaciones en español de Latinoamérica, el punto (.) actúa como separador de miles ($35.000 = 35000).
-       - Comprueba la matemática (Cantidad × Valor Unitario = Precio Total) para verificar que la cifra corresponda a miles.
-       - Devuelve el precio como un NÚMERO PURO de JavaScript (sin $, sin puntos de miles).
-       - Ejemplo: "$35.000" debe ser 35000. "$1.350.000" debe ser 1350000.
-    3. EXCLUSIONES:
-       - Ignora encabezados, fechas, números de teléfono, direcciones, SUBTOTAL, IVA y TOTAL final.
-       - Asigna la unidad adecuada (Pieza, Servicio, etc.) y una categoría sugerida.`;
+1. EXTRACCIÓN DE PRECIO UNITARIO:
+  - En tablas con columnas de "Cantidad", "Descripción", "Valor unitario" y "Precio/Total", toma SIEMPRE la columna del "Valor unitario".
+2. CONVENCIÓN DE SEPARADORES (MILES VS DECIMALES):
+  - En cotizaciones en español de Latinoamérica, el punto (.) actúa como separador de miles ($35.000 = 35000).
+  - Comprueba la matemática (Cantidad × Valor Unitario = Precio Total) para verificar que la cifra corresponda a miles.
+  - Devuelve el precio como un NÚMERO PURO de JavaScript (sin $, sin puntos de miles).
+  - Ejemplo: "$35.000" debe ser 35000. "$1.350.000" debe ser 1350000.
+3. EXCLUSIONES:
+  - Ignora encabezados, fechas, números de teléfono, direcciones, SUBTOTAL, IVA y TOTAL final.
+  - Asigna la unidad adecuada (Pieza, Servicio, etc.) y una categoría sugerida.`;
 
     const candidateModels = [
       'gemini-3.8-flash',

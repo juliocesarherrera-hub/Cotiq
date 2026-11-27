@@ -1,12 +1,12 @@
 import React from 'react';
 import CommercialQuoteDocument from './CommercialQuoteDocument.jsx';
 
-export default function QuoteLivePreview({ quote, totals, company, quotes, readiness, pending }) {
+export default function QuoteLivePreview({ quote, totals, company, quotes, readiness, pending, onSelectTier }) {
   const ready = !pending && !totals.invalid && readiness?.financialValid !== false && (quote.items || []).some(item => String(item.description || '').trim());
   return <aside className="cotiq-live-preview cq-document-stage" aria-labelledby="live-preview-title">
     <header className="cq-document-caption"><h2 id="live-preview-title">Así la verá tu cliente</h2><span>Vista previa del documento</span></header>
     {ready
-      ? <CommercialQuoteDocument documentId="live-quote-document" quote={quote} company={company} quotes={quotes} />
+      ? <CommercialQuoteDocument documentId="live-quote-document" quote={quote} company={company} quotes={quotes} onSelectTier={onSelectTier} />
       : <div className="cq-document-empty" role="status">
           <div className="cq-empty-card-inner">
             <span className="cq-empty-document-badge">{quote.type || 'Cotización'}</span>

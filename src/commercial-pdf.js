@@ -239,7 +239,7 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
   return pdf;
 }
 
-export async function downloadCommercialPdf(quote,company,quotes,filename,qrUrl=null) {
+export async function downloadCommercialPdf(quote,company,quotes,filename,qrUrl=null,{returnBlob=false}={}) {
   const prepared=structuredClone(quote);
   prepared.issuerSnapshot=structuredClone(quote.issuerSnapshot || {});
   prepared.issuerSnapshot.logo=await compatibleImage(prepared.issuerSnapshot.logo);
@@ -256,5 +256,8 @@ export async function downloadCommercialPdf(quote,company,quotes,filename,qrUrl=
     });
   }
   const pdf=await createCommercialPdf(prepared,company,quotes,qrData,quote);
+  if (returnBlob) {
+    return pdf.output('blob');
+  }
   await pdf.save(filename,{returnPromise:true});
 }

@@ -262,4 +262,442 @@
 .cotiq-source-steps ol { margin:0; padding-left:16px; color:#405349; }
 .cotiq-source-steps li { margin-bottom:3px; }
 
+/* ========================================================
+   SELECTOR PERSONALIZADO, CHIPS DE M² Y GRID 2X2 DERECHO
+   ======================================================== */
+.cq-service-block { position:relative; }
 
+.cotiq-custom-trigger {
+  width:100%;
+  min-height:46px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  background:#ffffff;
+  border:1.5px solid #087348;
+  border-radius:12px;
+  padding:10px 14px;
+  font:inherit;
+  font-size:14px;
+  color:#173c2b;
+  cursor:pointer;
+  text-align:left;
+  touch-action:manipulation;
+  transition:box-shadow .15s ease, border-color .15s ease;
+}
+.cotiq-custom-trigger:hover { border-color:#055c38; }
+.cotiq-custom-trigger.is-open { box-shadow:0 0 0 3px rgba(8,115,72,0.16); }
+.cotiq-custom-trigger:focus-visible,
+.cotiq-popover-tab:focus-visible,
+.cotiq-popover-row:focus-visible,
+.cotiq-quick-area-pill:focus-visible,
+.cotiq-popover-custom-btn:focus-visible {
+  outline:2px solid #087348;
+  outline-offset:2px;
+}
+
+.cotiq-trigger-left { display:flex; align-items:center; gap:8px; min-width:0; }
+.cotiq-trigger-icon { color:#175638; flex-shrink:0; }
+.cotiq-trigger-placeholder { color:#405349; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cotiq-trigger-active-title { font-weight:700; color:#173c2b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cotiq-trigger-right { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.cotiq-trigger-chevron { color:#087348; transition:transform .18s ease; }
+.cotiq-trigger-chevron.is-rotated { transform:rotate(180deg); }
+
+.cotiq-selector-popover {
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  width:min(460px, 92vw);
+  background:#ffffff;
+  border:1px solid #c7dbcd;
+  border-radius:16px;
+  box-shadow:0 16px 36px rgba(17,33,24,0.16);
+  z-index:60;
+  padding:12px;
+  color:#1b2b22;
+}
+
+.cotiq-popover-search {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:#f4f8f5;
+  border:1px solid #c7dbcd;
+  border-radius:10px;
+  padding:8px 12px;
+  color:#52665e;
+}
+.cotiq-popover-search input {
+  width:100%;
+  border:none;
+  background:transparent;
+  font:inherit;
+  font-size:13px;
+  color:#173c2b;
+  outline:none;
+}
+
+.cotiq-popover-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:10px 0;
+}
+.cotiq-popover-tab {
+  border:1px solid #d8e8dc;
+  background:#edf6f0;
+  color:#175638;
+  font:inherit;
+  font-size:12px;
+  font-weight:600;
+  padding:5px 11px;
+  border-radius:999px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.cotiq-popover-tab:hover { background:#d8eedf; }
+.cotiq-popover-tab.is-active { background:#087348; border-color:#087348; color:#ffffff; }
+
+.cotiq-popover-list { max-height:290px; overflow-y:auto; border-top:1px solid #dce5de; }
+.cotiq-popover-group-title {
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:0.05em;
+  color:#52665e;
+  padding:10px 6px 4px;
+}
+.cotiq-popover-row {
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 8px;
+  background:transparent;
+  border:none;
+  border-bottom:1px solid #eef3ef;
+  text-align:left;
+  font:inherit;
+  cursor:pointer;
+  border-radius:10px;
+}
+.cotiq-popover-row:hover,
+.cotiq-popover-row.is-selected { background:#edf6f0; }
+.cotiq-popover-row-info { min-width:0; }
+.cotiq-popover-row-info strong {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:13px;
+  font-weight:700;
+  color:#173c2b;
+}
+.cotiq-popover-row-info span {
+  display:block;
+  font-size:11px;
+  color:#52665e;
+  margin-top:2px;
+}
+.cotiq-popover-empty { font-size:12px; color:#52665e; text-align:center; padding:18px 8px; }
+
+.cotiq-selector-badge {
+  font-size:11px;
+  font-weight:700;
+  padding:3px 9px;
+  border-radius:999px;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.cotiq-selector-badge.is-confirmed { background:#def5e7; color:#087348; }
+.cotiq-selector-badge.is-ref { background:#edf6f0; color:#405349; border:1px solid #d8e8dc; }
+
+.cotiq-popover-footer { padding-top:8px; border-top:1px solid #dce5de; margin-top:4px; }
+.cotiq-popover-custom-btn {
+  width:100%;
+  min-height:38px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  background:transparent;
+  border:none;
+  color:#087348;
+  font:inherit;
+  font-size:12px;
+  font-weight:700;
+  padding:6px;
+  border-radius:8px;
+  cursor:pointer;
+}
+.cotiq-popover-custom-btn:hover { background:#edf6f0; }
+.cotiq-popover-presets { display:flex; flex-wrap:wrap; gap:6px; }
+.cotiq-popover-presets button {
+  font:inherit;
+  font-size:11px;
+  font-weight:600;
+  background:#f4f8f5;
+  border:1px solid #708879;
+  border-radius:8px;
+  padding:6px 10px;
+  color:#175638;
+  cursor:pointer;
+}
+.cotiq-popover-presets button:hover { background:#e2eae4; }
+
+/* Botones rápidos de superficie */
+.cotiq-quick-areas {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:6px;
+  margin-top:8px;
+}
+.cotiq-quick-area-pill {
+  font:inherit;
+  font-size:11px;
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid #708879;
+  background:#ffffff;
+  color:#175638;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.cotiq-quick-area-pill:hover { background:#e2eae4; }
+.cotiq-quick-area-pill.is-active {
+  background:#087348;
+  border-color:#087348;
+  color:#ffffff;
+}
+
+.cotiq-sub-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; }
+.cotiq-amount-breakdown { display:block; font-size:11px; font-weight:600; color:#175638; margin-top:2px; }
+
+/* Panel derecho de Plantillas Express en 2x2 */
+.cotiq-express-right-panel {
+  min-width:0;
+  align-self:start;
+  background:#ffffff;
+  border:1px solid #c7dbcd;
+  border-radius:18px;
+  padding:20px;
+}
+.cotiq-express-grid-2x2 {
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:12px;
+  margin-top:14px;
+}
+@media (max-width: 768px) {
+  .cotiq-express-grid-2x2 { grid-template-columns:1fr; }
+}
+
+/* Aviso de tarifa guardada menor a referencia de Querétaro */
+.cotiq-outdated-rate-notice {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  background:#fff2d6;
+  border:1px solid #ebd9a9;
+  color:#68420b;
+  font-size:12px;
+  padding:10px 12px;
+  border-radius:10px;
+  margin:10px 0;
+}
+.cotiq-outdated-rate-notice span { display:flex; align-items:center; gap:6px; }
+.cotiq-outdated-rate-notice button {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:#68420b;
+  color:#ffffff;
+  border:none;
+  border-radius:8px;
+  padding:6px 10px;
+  font:inherit;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.cotiq-outdated-rate-notice button:hover { opacity:.9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cotiq-custom-trigger,
+  .cotiq-trigger-chevron { transition:none!important; }
+}
+
+/* ========================================================
+   COMPARATIVA DE 3 SISTEMAS, LISTA MOSTRADOR Y SOBRANTE
+   ======================================================== */
+.cotiq-compare-toggle-box {
+  margin:10px 0;
+  padding:10px 12px;
+  background:#edf6f0;
+  border:1px solid #84b595;
+  border-radius:12px;
+}
+.cotiq-compare-toggle-label {
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  cursor:pointer;
+  font-size:12px;
+  color:#173c2b;
+}
+.cotiq-compare-toggle-label input {
+  width:17px;
+  height:17px;
+  margin-top:2px;
+  accent-color:#087348;
+  flex-shrink:0;
+}
+.cotiq-compare-toggle-label strong { display:block; font-weight:700; }
+.cotiq-compare-toggle-label small { display:block; color:#405349; font-size:11px; margin-top:2px; }
+
+.cotiq-store-actions-row {
+  display:flex;
+  justify-content:flex-end;
+  margin-top:10px;
+}
+.cotiq-btn-copy-store {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:#ffffff;
+  border:1px solid #087348;
+  color:#087348;
+  font:inherit;
+  font-size:11px;
+  font-weight:700;
+  padding:6px 11px;
+  border-radius:8px;
+  cursor:pointer;
+}
+.cotiq-btn-copy-store:hover { background:#edf6f0; }
+
+.cotiq-surplus-box {
+  margin-top:10px;
+  padding:9px 11px;
+  background:#ffffff;
+  border:1px dashed #84b595;
+  border-radius:8px;
+  font-size:11px;
+  color:#2c4034;
+}
+.cotiq-surplus-check {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-top:6px;
+  font-weight:600;
+  color:#087348;
+  cursor:pointer;
+}
+.cotiq-surplus-check input { accent-color:#087348; }
+
+/* Tabla comparativa dentro de vista previa y PDF A4 */
+.cotiq-doc-comparison {
+  margin:16px 0;
+  padding:14px;
+  border:1px solid #c7dbcd;
+  border-radius:12px;
+  background:#f9fcfa;
+  break-inside:avoid;
+  page-break-inside:avoid;
+}
+.cotiq-doc-comparison-head h4 {
+  font-size:13px;
+  font-weight:700;
+  color:#173c2b;
+  margin:0 0 4px;
+}
+.cotiq-doc-comparison-head p {
+  font-size:11px;
+  color:#52665e;
+  margin:0 0 10px;
+}
+.cotiq-doc-comparison-grid {
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:10px;
+}
+@media (max-width: 640px) {
+  .cotiq-doc-comparison-grid { grid-template-columns:1fr; }
+}
+.cotiq-doc-tier-card {
+  background:#ffffff;
+  border:1px solid #dce5de;
+  border-radius:10px;
+  padding:10px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  break-inside:avoid;
+  page-break-inside:avoid;
+}
+.cotiq-doc-tier-card.is-recommended {
+  border:2px solid #087348;
+  background:#f3fbf6;
+}
+.cotiq-doc-tier-card.is-selected-base:not(.is-recommended) {
+  border-color:#708879;
+  background:#f8fbf9;
+}
+.cotiq-doc-tier-top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.cotiq-doc-tier-badge {
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  color:#087348;
+}
+.cotiq-doc-tier-current {
+  font-size:9px;
+  font-weight:700;
+  text-transform:uppercase;
+  background:#def5e7;
+  color:#087348;
+  padding:2px 6px;
+  border-radius:4px;
+}
+.cotiq-doc-tier-card strong { font-size:12px; color:#173c2b; }
+.cotiq-doc-tier-card small { font-size:11px; color:#52665e; }
+.cotiq-doc-tier-price {
+  margin-top:auto;
+  padding-top:6px;
+  border-top:1px solid #eef3ef;
+  font-size:14px;
+  font-weight:800;
+  color:#175638;
+}
+.cotiq-doc-tier-price span { display:block; }
+.cotiq-doc-tier-price small {
+  display:block;
+  font-size:10px;
+  font-weight:500;
+  color:#52665e;
+}
+
+@media (max-width: 479px) {
+  .cotiq-product .cotiq-benchmark-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .cotiq-product .cotiq-benchmark-actions > button {
+    width: 100% !important;
+    max-width: none !important;
+    justify-content: center;
+  }
+}

@@ -38,7 +38,8 @@ import {
   WifiOff,
   Wifi,
   ArrowLeft,
-  LogOut
+  LogOut,
+  MoreVertical
 } from 'lucide-react';
 import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } from './catalog-import.js';
 import { parseSmartQuoteDraft } from './quote-ai-draft-parser.js';
@@ -48,6 +49,7 @@ import QuoteReview from './QuoteReview.jsx';
 import EditorToolDialog from './EditorToolDialog.jsx';
 import './editor-workbench.css';
 import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
+import { buildThreeTierComparison } from './quote-differentiators.js';
 import { saveWaterproofTemplate } from './waterproof-storage.js';
 import { saveQuoteClient } from './quote-client-storage.js';
 import { prepareQuotePhoto } from './quote-photo.js';
@@ -68,6 +70,48 @@ const AI_MODELS = [
 function createQuoteId() {
   if (globalThis.crypto?.randomUUID) return `COT-${globalThis.crypto.randomUUID()}`;
   return `COT-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function buildEmptyQuote() {
+  return {
+    id: createQuoteId(),
+    type: 'Cotización',
+    status: 'Borrador',
+    date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
+    validityDays: '',
+    inflationClause: false,
+    residentialDraft: true,
+    executionDays: '',
+    clientName: '',
+    clientContact: '',
+    clientPhone: '',
+    clientEmail: '',
+    clientRfc: '',
+    projectLocation: '',
+    scope: '',
+    exclusions: '',
+    warrantyInfo: '',
+    paymentMilestones: '',
+    items: [{ id: Date.now(), quantity: 1, unit: 'Servicio', description: '', unitPrice: '' }],
+    photos: [],
+    advancePercent: '',
+    discount: '0',
+    includeIVA: true,
+    signatureClient: '',
+    signatureIssuer: ''
+  };
+}
+
+function quoteHasMeaningfulContent(quote) {
+  if (!quote || typeof quote !== 'object') return false;
+  return Boolean(
+    quote.waterproof ||
+    (quote.clientName || '').trim() ||
+    (quote.scope || '').trim() ||
+    (quote.items || []).some(
+      (i) => (i.description || '').trim() !== '' || Number(i.unitPrice || 0) > 0
+    )
+  );
 }
 
 async function readApiResponse(response, fallbackMessage) {
@@ -127,8 +171,18 @@ function readMigratedLocalStorage(key, previousKey) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('quotes'); 
-  const [viewMode, setViewMode] = useState('list'); 
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      const savedDraft = localStorage.getItem('cotiq_active_draft');
+      const savedView = localStorage.getItem('cotiq_active_view');
+      if (savedDraft && ['editor', 'preview', 'client_web'].includes(savedView)) {
+        return savedView;
+      }
+    } catch {}
+    return 'list';
+  }); 
   const [statusFilter, setStatusFilter] = useState('todos');
+  const [openCardMenuId, setOpenCardMenuId] = useState(null);
 
   // Estado para almacenar qué modelo de IA se encuentra seleccionado
   const [selectedAiModel, setSelectedAiModel] = useState(AI_MODELS[0].id);
@@ -172,7 +226,7 @@ export default function App() {
 
   const catalogFileInputRef = useRef(null);
   const quoteFileInputRef = useRef(null);
-  const recognitionRef = useRef(null); // AÑADIDO: Referencia para detener el dictado
+  const recognitionRef = useRef(null);
   const isSyncingOfflineQuotesRef = useRef(false);
 
   const [newClient, setNewClient] = useState({ name: '', contact: '', phone: '', email: '', rfc: '', location: '' });
@@ -198,33 +252,16 @@ export default function App() {
   const [costMaterials, setCostMaterials] = useState('');
   const [costLabor, setCostLabor] = useState('');
 
-  // Cotización Activa
-  const [activeQuote, setActiveQuote] = useState({
-    id: createQuoteId(),
-    type: 'Cotización',
-    status: 'Borrador',
-    date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
-    validityDays: '',
-    inflationClause: false,
-    residentialDraft: true,
-    executionDays: '',
-    clientName: '',
-    clientContact: '',
-    clientPhone: '',
-    clientEmail: '',
-    clientRfc: '',
-    projectLocation: '',
-    scope: '',
-    exclusions: '',
-    warrantyInfo: '',
-    paymentMilestones: '',
-    items: [{ id: Date.now(), quantity: 1, unit: 'Servicio', description: '', unitPrice: '' }],
-    photos: [],
-    advancePercent: '',
-    discount: '0',
-    includeIVA: true,
-    signatureClient: '',
-    signatureIssuer: ''
+  // Cotización Activa (restaura borrador en curso si se recargó la página o al volver de otra app)
+  const [activeQuote, setActiveQuote] = useState(() => {
+    try {
+      const savedDraft = localStorage.getItem('cotiq_active_draft');
+      if (savedDraft) {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed && typeof parsed === 'object' && parsed.id) return parsed;
+      }
+    } catch {}
+    return buildEmptyQuote();
   });
 
   const [smartPromptText, setSmartPromptText] = useState('');
@@ -238,6 +275,32 @@ export default function App() {
   const [companySaveState,setCompanySaveState]=useState('idle');
   const toastTimer=useRef(null);
   useEffect(()=>()=>clearTimeout(toastTimer.current),[]);
+
+  // Cerrar menú contextual de tarjetas al hacer clic fuera
+  useEffect(() => {
+    if (!openCardMenuId) return undefined;
+    const handleOutsideClick = () => setOpenCardMenuId(null);
+    window.addEventListener('click', handleOutsideClick);
+    return () => window.removeEventListener('click', handleOutsideClick);
+  }, [openCardMenuId]);
+
+  // Autoguardado automático en localStorage con debounce de 400ms para máxima fluidez al escribir
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        if (viewMode !== 'list' || quoteHasMeaningfulContent(activeQuote)) {
+          localStorage.setItem('cotiq_active_draft', JSON.stringify(activeQuote));
+          localStorage.setItem('cotiq_active_view', viewMode);
+        } else {
+          localStorage.removeItem('cotiq_active_draft');
+          localStorage.removeItem('cotiq_active_view');
+        }
+      } catch (e) {
+        console.error('No se pudo autoguardar el borrador activo:', e);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [activeQuote, viewMode]);
 
   useEffect(() => {
     const warn = event => {
@@ -440,34 +503,12 @@ export default function App() {
   const openNewQuoteEditor = () => {
     setWaterproofVoiceRequest(null);
     setWaterproofPending(false);
+    localStorage.removeItem('cotiq_active_draft');
+    localStorage.removeItem('cotiq_active_view');
     setActiveQuote({
-      id: createQuoteId(),
+      ...buildEmptyQuote(),
       folio: nextDocumentFolio(quotes),
-      issuerSnapshot: structuredClone(company),
-      type: 'Cotización',
-      status: 'Borrador',
-      date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
-      validityDays: '',
-      inflationClause: false,
-      residentialDraft: true,
-      executionDays: '',
-      clientName: '',
-      clientContact: '',
-      clientPhone: '',
-      clientEmail: '',
-      clientRfc: '',
-      projectLocation: '',
-      scope: '',
-      exclusions: '',
-      warrantyInfo: '',
-      paymentMilestones: '',
-      items: [{ id: Date.now(), quantity: 1, unit: 'Servicio', description: '', unitPrice: '' }],
-      photos: [],
-      advancePercent: '',
-      discount: '0',
-      includeIVA: true,
-      signatureClient: '',
-      signatureIssuer: ''
+      issuerSnapshot: structuredClone(company)
     });
     setCostMaterials('');
     setCostLabor('');
@@ -660,11 +701,14 @@ export default function App() {
       if (showAuthModal) {
         setShowAuthModal(false);
         setLegalAccepted(false);
-        if (data.user.plan === 'vitalicia' || Number(data.user.credits) > 0) {
+        const workingOnQuote = viewMode !== 'list' && quoteHasMeaningfulContent(activeQuote);
+        if (workingOnQuote) {
+          notify('Sesión iniciada. Ya puedes guardar y emitir tu cotización actual.');
+        } else if (data.user.plan === 'vitalicia' || Number(data.user.credits) > 0) {
           openNewQuoteEditor();
         } else {
           setActiveTab('plans');
-          notify('Sesión iniciada. Para crear cotizaciones, activa un paquete de créditos o una licencia vitalicia.');
+          notify('Sesión iniciada. Activa tus créditos o licencia vitalicia para emitir cotizaciones.');
         }
       }
     } catch (error) {
@@ -713,73 +757,79 @@ export default function App() {
     }
   };
 
-  const handleSaveActiveQuote = async () => {
+  const handleSaveActiveQuote = async ({ silent = false } = {}) => {
     if (!canUseQuote()) return false;
-    try {
-    const existingIdx = quotes.findIndex(q => q.id === activeQuote.id);
-    let updated = [];
-    if (existingIdx !== -1) {
-      updated = [...quotes];
-      updated[existingIdx] = activeQuote;
-    } else if (!isOnline) {
-      updated = [activeQuote, ...quotes];
-      const pendingQuote = {
-        id: activeQuote.id,
-        userId: account?.id ? String(account.id) : localStorage.getItem('cotiq_account_id')
-      };
-      savePendingOfflineQuotes([
-        ...pendingOfflineQuotes.filter((entry) => entry.id !== activeQuote.id),
-        pendingQuote
-      ]);
-    } else {
-      try {
-        const response = await fetch('/api/credits/consume', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ quoteId: activeQuote.id })
-        });
-        if (response.status === 401) {
-          setAccount(null);
-          setUserPlan('gratis');
-          setCreditsRemaining(0);
-        }
-        const result = await readApiResponse(response, 'No se pudo guardar la cotización.');
-        setUserPlan(result.plan);
-        setCreditsRemaining(Number(result.credits));
-        setAccount((current) => current
-          ? { ...current, plan: result.plan, credits: Number(result.credits) }
-          : current);
-      } catch (error) {
-        alert(error.message || 'No se pudo validar tu licencia. Inicia sesión e inténtalo de nuevo.');
-        setActiveTab('plans');
-        return;
-      }
-      updated = [activeQuote, ...quotes];
-    }
-    if (!saveQuotesList(updated)) return false;
-    notify(existingIdx === -1 && !isOnline
-      ? `Borrador ${activeQuote.id} guardado en este dispositivo. El crédito se validará al reconectar.`
-      : `Documento ${activeQuote.id} guardado con éxito`);
-    return true;
-    } catch { notify('No se pudo guardar el documento en este navegador. Mantén esta ventana abierta y vuelve a intentar.'); return false; }
-  };
-
-  const handleCreateNewQuote = () => {
-    if (!account) {
+    if (!account && isOnline) {
+      setReviewOpen(false);
       setAuthMode('login');
       setAuthError('');
       setAuthPassword('');
       setLegalAccepted(false);
       setShowAuthModal(true);
-      return;
+      notify('Inicia sesión o crea tu cuenta gratis para guardar y emitir este folio.');
+      return false;
     }
+    setReviewOpen(false);
+    try {
+      const preparedQuote = prepareNewCommercialData(activeQuote, company, quotes);
+      if (preparedQuote !== activeQuote) setActiveQuote(preparedQuote);
 
-    if (userPlan !== 'vitalicia' && creditsRemaining <= 0) {
-      setActiveTab('plans');
-      notify('Necesitas créditos o una licencia vitalicia para crear cotizaciones.');
-      return;
+      const existingIdx = quotes.findIndex(q => q.id === preparedQuote.id);
+      let updated = [];
+      if (existingIdx !== -1) {
+        updated = [...quotes];
+        updated[existingIdx] = preparedQuote;
+      } else if (!isOnline) {
+        updated = [preparedQuote, ...quotes];
+        const pendingQuote = {
+          id: preparedQuote.id,
+          userId: account?.id ? String(account.id) : localStorage.getItem('cotiq_account_id')
+        };
+        savePendingOfflineQuotes([
+          ...pendingOfflineQuotes.filter((entry) => entry.id !== preparedQuote.id),
+          pendingQuote
+        ]);
+      } else {
+        try {
+          const response = await fetch('/api/credits/consume', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ quoteId: preparedQuote.id })
+          });
+          if (response.status === 401) {
+            setAccount(null);
+            setUserPlan('gratis');
+            setCreditsRemaining(0);
+          }
+          const result = await readApiResponse(response, 'No se pudo guardar la cotización.');
+          setUserPlan(result.plan);
+          setCreditsRemaining(Number(result.credits));
+          setAccount((current) => current
+            ? { ...current, plan: result.plan, credits: Number(result.credits) }
+            : current);
+        } catch (error) {
+          setReviewOpen(false);
+          notify(error.message || 'Necesitas créditos o licencia activa para guardar el documento.', 'error');
+          setActiveTab('plans');
+          return false;
+        }
+        updated = [preparedQuote, ...quotes];
+      }
+      if (!saveQuotesList(updated)) return false;
+      if (!silent) {
+        notify(existingIdx === -1 && !isOnline
+          ? `Borrador ${documentFolio(preparedQuote) || preparedQuote.id} guardado sin conexión.`
+          : `Documento ${documentFolio(preparedQuote) || preparedQuote.id} guardado con éxito`, 'success');
+      }
+      return true;
+    } catch {
+      notify('No se pudo guardar el documento en este navegador. Mantén esta ventana abierta y vuelve a intentar.', 'error');
+      return false;
     }
+  };
 
+  // Permite abrir el editor de inmediato sin muro previo; la cuenta/créditos se validan al guardar o emitir PDF
+  const handleCreateNewQuote = () => {
     openNewQuoteEditor();
   };
 
@@ -1004,17 +1054,21 @@ Texto del usuario: "${smartPromptText}"`;
     setWaterproofPending(false);
     setActiveQuote(cloned);
     setViewMode('editor');
-    notify(`Cotización duplicada como ${cloned.id}`);
+    notify(`Cotización duplicada como ${documentFolio(cloned) || cloned.id}`);
   };
 
   const handleDeleteQuote = (quoteId) => {
-    if (window.confirm(`¿Deseas eliminar permanentemente la cotización ${quoteId}?`)) {
+    if (window.confirm('¿Deseas eliminar permanentemente esta cotización?')) {
       const updated = quotes.filter((q) => q.id !== quoteId);
       if (!saveQuotesList(updated)) return;
       if (pendingOfflineQuotes.some(p => p.id === quoteId)) {
         savePendingOfflineQuotes(pendingOfflineQuotes.filter(p => p.id !== quoteId));
       }
-      notify(`Cotización ${quoteId} eliminada`);
+      if (activeQuote.id === quoteId) {
+        localStorage.removeItem('cotiq_active_draft');
+        localStorage.removeItem('cotiq_active_view');
+      }
+      notify('Cotización eliminada');
     }
   };
 
@@ -1101,7 +1155,7 @@ Texto del usuario: "${smartPromptText}"`;
     setShowSignatureModal(false);
     notify('Aceptación guardada en este navegador, vinculada al documento revisado.', 'success');
   };
-  // FUNCIÓN AÑADIDA Y CORREGIDA: Toggle del dictado para detenerlo a voluntad
+
   const toggleVoice = () => {
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Speech) {
@@ -1150,7 +1204,6 @@ Texto del usuario: "${smartPromptText}"`;
     }
   };
 
-  // FUNCIÓN AÑADIDA: Exportación de PDF nativa usando html2pdf.js
   const canUseQuote = () => {
     const issue = waterproofPending ? 'Completa el servicio, la superficie y las cantidades indicadas antes de revisar o guardar.' : waterproofIssue(activeQuote) || quoteTotals(activeQuote).invalid;
     if (issue) { notify(issue); return false; }
@@ -1164,6 +1217,18 @@ Texto del usuario: "${smartPromptText}"`;
     return saved.record;
   };
 
+  // Autoguarda el documento si tiene cambios sin guardar antes de emitir PDF o enviar por WhatsApp
+  const syncQuoteBeforeEmit = async () => {
+    const savedMatch = quotes.find(q => q.id === activeQuote.id);
+    const hasUnsavedChanges = !savedMatch || JSON.stringify(savedMatch) !== JSON.stringify(activeQuote);
+    if (hasUnsavedChanges) {
+      const ok = await handleSaveActiveQuote({ silent: true });
+      if (!ok) return null;
+    }
+    const latestQuotes = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+    return Array.isArray(latestQuotes) ? latestQuotes : quotes;
+  };
+
   const handleDownloadPDF = async () => {
     if (!canUseQuote() || isExportingPdf) return;
     const element = document.getElementById('pdf-content');
@@ -1171,12 +1236,13 @@ Texto del usuario: "${smartPromptText}"`;
     
     setIsExportingPdf(true);
     try {
-      const latestQuotes=JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
-      if (!Array.isArray(latestQuotes)) throw new Error('Lista de documentos no disponible.');
+      const latestQuotes = await syncQuoteBeforeEmit();
+      if (!latestQuotes) return;
       const readiness=documentReadiness(activeQuote,company,latestQuotes);
       if (readiness.duplicateFolio) { notify('Ese folio ya está en uso. Cámbialo antes de exportar.'); return; }
       const filename=`${readiness.ready?'':'BORRADOR_'}${readiness.folio || 'Cotizacion'}.pdf`.replace(/[/\\]/g,'-');
-      await downloadCommercialPdf(activeQuote,company,latestQuotes,filename,activeQuote.includePaymentQr?qrUrl:null);notify(readiness.ready?'PDF generado.':'PDF de borrador generado; revisa sus datos pendientes.','success');
+      await downloadCommercialPdf(activeQuote,company,latestQuotes,filename,activeQuote.includePaymentQr?qrUrl:null);
+      notify(readiness.ready?'PDF oficial guardado y listo.':'PDF de borrador generado; completa los datos de empresa o cliente para emitir el definitivo.','success');
     }
     catch(error) { notify(['COTIQ_PDF_IMAGE','COTIQ_PDF_QR'].includes(error?.code)?error.message:'No se pudo generar el PDF. El documento sigue abierto; vuelve a intentar.','error'); }
     finally { setIsExportingPdf(false); }
@@ -1197,30 +1263,66 @@ Texto del usuario: "${smartPromptText}"`;
   const visibleClients=(clients || []).filter(c=>[c?.name,c?.contact,c?.phone,c?.email].some(value=>String(value || '').toLowerCase().includes((clientSearch || '').toLowerCase())));
   const visibleCatalog=(catalog || []).filter(cat=>`${cat?.concept || ''} ${cat?.category || suggestCatalogCategory(cat?.concept || '')}`.toLowerCase().includes((catalogSearch || '').toLowerCase())).filter(cat=>catalogCategoryFilter==='Todas' || (cat?.category || suggestCatalogCategory(cat?.concept || ''))===catalogCategoryFilter);
 
-  const handleWhatsApp = () => {
+  const handleWhatsApp = async () => {
     if (!canUseQuote()) return;
-    const readiness=documentReadiness(activeQuote,company,quotes);
-    const itemsFormatted = (activeQuote.items || [])
-      .map(i => `• *${i?.description || 'Partida'}*: ${i?.quantity || 1} ${i?.unit || 'Servicio'} x $${Number(i?.unitPrice || 0).toLocaleString('es-MX')} = *$${(activeQuote.waterproof ? documentLineAmount(activeQuote, i) : (i.surfacePriced ? quoteLineAmount(i) : ((i?.quantity||1) * (i?.unitPrice||0)))).toLocaleString('es-MX')}*`)
-      .join('\n');
+    const safeQuotes = await syncQuoteBeforeEmit();
+    if (!safeQuotes) return;
 
-    const text = `${readiness.ready?'':'*BORRADOR: datos pendientes de confirmar.*\n'}${activeQuote.waterproof?.preliminary ? '*ESTIMACIÓN PRELIMINAR: requiere inspección. No es un precio definitivo.*\n' : ''}` + `📋 *${(activeQuote.type || 'Cotización').toUpperCase()} ${readiness.folio || 'SIN FOLIO CONFIRMADO'}*\n` +
-      `🏢 *Emisor:* ${readiness.issuer.name || 'Emisor pendiente de confirmar'}\n` +
-      `👤 *Cliente:* ${activeQuote.clientName || 'Cliente'}\n` +
-      `-----------------------------------\n` +
-      `${itemsFormatted}\n` +
-      `-----------------------------------\n` +
-      `${Number(activeQuote.discount) > 0 ? `Subtotal bruto: $${grossSubtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\nDescuento (${activeQuote.discount}%): -$${discountVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` : ''}` +
-      `Subtotal: $${netSubtotal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` +
-      `${taxPercent > 0 ? `Impuesto (${taxPercent}%): $${ivaVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}\n` : ''}` +
-      `💰 *TOTAL: $${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n` +
-      `${!activeQuote.waterproof || activeQuote.advancePercent !== '' ? `💵 *Anticipo (${activeQuote.advancePercent}%): $${advanceVal.toLocaleString('es-MX', {minimumFractionDigits: 2})} MXN*\n\n` : ''}` +
-      `${activeQuote.projectNote ? `Nota del trabajo: ${activeQuote.projectNote}\n` : ''}` +
-      `Consulta el PDF de la cotización para conocer su alcance y condiciones.`;
+    const readiness = documentReadiness(activeQuote, company, safeQuotes);
+    const folioLabel = readiness.folio || 'SIN FOLIO';
+    const docType = activeQuote.type || 'Cotización';
+    const filename = `${readiness.ready ? '' : 'BORRADOR_'}${readiness.folio || 'Cotizacion'}.pdf`.replace(/[/\\]/g, '-');
+
+    const text =
+      `Estimado(a) *${activeQuote.clientName || 'Cliente'}*,\n\n` +
+      `Le compartimos en formato PDF su *${docType}* (*${folioLabel}*) emitida por *${readiness.issuer.name || 'nuestro equipo'}* por un total de *$${totalVal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*` +
+      `${taxPercent > 0 ? ' (IVA incluido)' : ''}.\n\n` +
+      `En el documento adjunto encontrará el desglose técnico completo, alcances, garantía y condiciones comerciales. Quedamos a sus órdenes para cualquier duda.`;
+
+    try {
+      const pdfBlob = await downloadCommercialPdf(
+        activeQuote,
+        company,
+        safeQuotes,
+        filename,
+        activeQuote.includePaymentQr ? qrUrl : null,
+        { returnBlob: true }
+      );
+
+      const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+      // En dispositivos móviles / navegadores que soportan adjuntar archivos directamente a WhatsApp:
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        await navigator.share({
+          title: `${docType} ${folioLabel}`,
+          text,
+          files: [pdfFile]
+        });
+        return;
+      }
+
+      // En computadora de escritorio: descarga el PDF formal automáticamente y abre el chat
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+
+      notify(`PDF "${filename}" descargado. Arrástralo al chat de WhatsApp que se acaba de abrir.`, 'success');
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      notify('No se pudo adjuntar el PDF automáticamente. Se abrirá WhatsApp con el mensaje ejecutivo.', 'error');
+    }
 
     const cleanPhone = (activeQuote.clientPhone || '').replace(/\D/g, '');
-    const url = cleanPhone ? `https://wa.me/52${cleanPhone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
+    const encoded = encodeURIComponent(text);
+    const url = cleanPhone
+      ? `https://api.whatsapp.com/send?phone=52${cleanPhone}&text=${encoded}`
+      : `https://api.whatsapp.com/send?text=${encoded}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const paymentIssuer=documentIssuer(activeQuote,company);
@@ -1231,7 +1333,7 @@ Texto del usuario: "${smartPromptText}"`;
       <a className="cq-skip-link" href="#cotiq-main">Ir al contenido</a>
       
       {toast && (
-        <div role={toastTone==='error'?'alert':'status'} aria-live={toastTone==='error'?'assertive':'polite'} className={`cotiq-toast cotiq-toast-${toastTone} fixed bottom-5 right-5 z-50 bg-slate-100 text-slate-950 text-xs px-4 py-2.5 rounded-xl flex items-center gap-2`}>
+        <div role={toastTone==='error'?'alert':'status'} aria-live={toastTone==='error'?'assertive':'polite'} className={`cotiq-toast cotiq-toast-${toastTone} fixed bottom-5 right-5 z-50 bg-slate-100 text-slate-950 text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-xl`}>
           {toastTone==='error'?<AlertTriangle className="w-4 h-4 shrink-0" />:toastTone==='success'?<Check className="w-4 h-4 shrink-0" />:<Info className="w-4 h-4 shrink-0" />}{toast}
         </div>
       )}
@@ -1272,9 +1374,9 @@ Texto del usuario: "${smartPromptText}"`;
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-base text-slate-100 tracking-tight">COTIQ</span>
-                <span className="cotiq-credit-badge text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-semibold flex items-center gap-1">
+                <span className="cotiq-credit-badge text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-semibold flex items-center gap-1 tabular-nums">
                   <ShieldCheck className="w-3 h-3 text-emerald-400" /> 
-                  {userPlan === 'vitalicia' ? 'VITALICIA PRO' : `CRÉDITOS: ${creditsRemaining}`}
+                  {userPlan === 'vitalicia' ? 'VITALICIA PRO' : account ? `CRÉDITOS: ${creditsRemaining}` : 'MODO PRUEBA'}
                 </span>
               </div>
               <span className="text-[11px] text-slate-400 flex items-center gap-1">
@@ -1287,7 +1389,13 @@ Texto del usuario: "${smartPromptText}"`;
             <button
               aria-label="Cotizaciones"
               aria-current={activeTab === 'quotes' ? 'page' : undefined}
-              onClick={() => { setActiveTab('quotes'); setViewMode('list'); }}
+              onClick={() => {
+                if (activeTab === 'quotes' && viewMode !== 'list') {
+                  setViewMode('list');
+                } else {
+                  setActiveTab('quotes');
+                }
+              }}
               className={`cotiq-nav-item shrink-0 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-1.5 ${activeTab === 'quotes' ? 'is-active' : ''}`}
             >
               <FileText className="w-3.5 h-3.5" aria-hidden="true" /><span className="cq-nav-full">Cotizaciones</span><span className="cq-nav-short" aria-hidden="true">Cotiza</span>
@@ -1326,7 +1434,7 @@ Texto del usuario: "${smartPromptText}"`;
             </button>
           </nav>
 
-          {account && (
+          {account ? (
             <div className="flex items-center justify-between sm:justify-end gap-2 text-xs">
               <span className="max-w-44 truncate text-slate-400" title={account.email}>{account.email}</span>
               <button
@@ -1338,6 +1446,20 @@ Texto del usuario: "${smartPromptText}"`;
                 <LogOut className="h-3.5 w-3.5" /> Cerrar sesión
               </button>
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError('');
+                setAuthPassword('');
+                setLegalAccepted(false);
+                setShowAuthModal(true);
+              }}
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-500 hover:text-emerald-300"
+            >
+              Iniciar sesión
+            </button>
           )}
 
         </div>
@@ -1353,28 +1475,39 @@ Texto del usuario: "${smartPromptText}"`;
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">Cotizaciones</h1>
                 <p className="mt-1 text-sm text-slate-400">Prepara tus propuestas y lleva el seguimiento de cada cliente.</p>
               </div>
-              <button type="button" onClick={handleCreateNewQuote} className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 self-start">
-                <Plus size={18} aria-hidden="true" />Nueva Cotización
-              </button>
+              <div className="flex flex-wrap gap-2 self-start">
+                {quoteHasMeaningfulContent(activeQuote) && (
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('editor')}
+                    className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2"
+                  >
+                    <PenTool size={16} aria-hidden="true" />Continuar borrador
+                  </button>
+                )}
+                <button type="button" onClick={handleCreateNewQuote} className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2">
+                  <Plus size={18} aria-hidden="true" />Nueva Cotización
+                </button>
+              </div>
             </div>
 
             {quotes.length>0 && <div className="cotiq-stats grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="cotiq-stat bg-slate-900/60 border border-slate-800 p-4 rounded-2xl">
                 <span className="text-[11px] font-semibold text-slate-400 block mb-1">Total Cotizado</span>
-                <span className="text-xl font-bold text-slate-100">
+                <span className="text-xl font-bold text-slate-100 tabular-nums">
                   ${totalCotizadoSum.toLocaleString('es-MX', {minimumFractionDigits: 2,maximumFractionDigits:2})} <span className="text-xs font-normal text-slate-500">MXN</span>
                 </span>
               </div>
               <div className="cotiq-stat bg-slate-900/60 border border-slate-800 p-4 rounded-2xl">
                 <span className="text-[11px] font-semibold text-slate-400 block mb-1">Monto Aprobado / Cerrado</span>
-                <span className="text-xl font-bold text-emerald-400">
+                <span className="text-xl font-bold text-emerald-400 tabular-nums">
                   ${totalAprobadoSum.toLocaleString('es-MX', {minimumFractionDigits: 2,maximumFractionDigits:2})} <span className="text-xs font-normal text-slate-500">MXN</span>
                 </span>
               </div>
               <div className="cotiq-stat cotiq-stat-action bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex items-center justify-between">
                 <div>
                   <span className="text-[11px] font-semibold text-slate-400 block">Total Registros</span>
-                  <span className="text-xl font-bold text-slate-100">{(quotes || []).length} Docs</span>
+                  <span className="text-xl font-bold text-slate-100 tabular-nums">{(quotes || []).length} Docs</span>
                 </div>
               </div>
             </div>}
@@ -1406,7 +1539,14 @@ Texto del usuario: "${smartPromptText}"`;
                   <p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">
                     Elige un servicio confirmado, introduce los metros cuadrados y revisa tu cotización. Guarda el documento y comparte su PDF.
                   </p>
-                  <div className="mt-6">
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={handleCreateNewQuote}
+                      className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />Crear primera cotización
+                    </button>
                     <button
                       onClick={()=>setActiveTab('catalog')}
                       className="cq-onboarding-service font-semibold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2"
@@ -1449,16 +1589,17 @@ Texto del usuario: "${smartPromptText}"`;
                   .map((q) => {
                     const tot = quoteTotals(q).totalVal;
                     const acceptance=acceptanceStatus(q);
+                    const folioTitle = documentFolio(q) || 'Borrador sin folio';
 
                     return (
                       <div key={q.id} data-quote-id={q.id} className="cq-quote-row bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-start gap-3 hover:border-slate-700 transition-colors">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="cq-internal-id font-bold text-sm text-slate-100">{q.id}</span>
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="cq-quote-folio font-bold text-sm text-slate-100">{folioTitle}</span>
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                               acceptance.kind==='changed' ? 'bg-amber-500/10 text-amber-300' : q?.status === 'Aprobado' ? 'bg-emerald-500/20 text-emerald-400' : q?.status === 'Enviado' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-400'
                             }`}>
-                              {q?.type || 'Cotización'} • {acceptance.kind==='changed'?'Aceptación por renovar':q?.status || 'Borrador'}
+                              {acceptance.kind==='changed'?'Aceptación por renovar':q?.status || 'Borrador'}
                             </span>
                             {pendingOfflineQuotes.some((entry) => entry.id === q.id) && (
                               <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-500/10 text-amber-300">
@@ -1466,49 +1607,83 @@ Texto del usuario: "${smartPromptText}"`;
                               </span>
                             )}
                           </div>
-                          <p className="cq-quote-client text-xs text-slate-200 font-medium">{q?.clientName || 'Cliente por confirmar'}</p>
-                          <p className="cq-quote-folio">{documentFolio(q) || 'Borrador sin folio'}</p>
-                          <p className="text-[11px] text-slate-500">{q?.date}</p>
+                          <p className="cq-quote-client text-xs text-slate-200 font-medium truncate">{q?.clientName || 'Cliente por confirmar'}</p>
+                          <p className="text-[11px] text-slate-500">{q?.type || 'Cotización'} · {q?.date}</p>
                         </div>
 
-                        <div className="text-right space-y-2">
-                          <p className="text-sm font-bold text-slate-100">
+                        <div className="text-right space-y-2 shrink-0">
+                          <p className="text-sm font-bold text-slate-100 tabular-nums">
                             ${tot.toLocaleString('es-MX', { minimumFractionDigits: 2,maximumFractionDigits:2 })}
                           </p>
-                          <div className="flex gap-1 justify-end flex-wrap">
+                          <div className="flex gap-1.5 justify-end items-center relative">
                             <button
-                              onClick={() => handleDuplicateQuote(q)}
-                              title="Duplicar"
-                              className="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg text-xs"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
-                            <button
+                              type="button"
                               onClick={() => { setWaterproofPending(false); setWaterproofVoiceRequest(null); setActiveQuote(q); setViewMode('editor'); }}
-                              className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-xs font-semibold"
+                              className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold min-h-[34px]"
                             >
                               Editar
                             </button>
                             <button
-                              onClick={() => { const issue = waterproofIssue(q) || quoteTotals(q).invalid; if (issue) { notify(issue); return; } setWaterproofPending(false); setActiveQuote(q); setViewMode('client_web'); }}
-                              title="Presentar al cliente en este dispositivo"
-                              className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1"
-                            >
-                              <Users className="w-3 h-3" aria-hidden="true" />Presentar
-                            </button>
-                            <button
+                              type="button"
                               onClick={() => { const issue = waterproofIssue(q) || quoteTotals(q).invalid; if (issue) { notify(issue); return; } setWaterproofPending(false); setActiveQuote(q); setViewMode('preview'); }}
-                              className="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg text-xs font-semibold"
+                              className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 px-3 py-1.5 rounded-lg text-xs font-bold min-h-[34px]"
                             >
                               PDF
                             </button>
                             <button
-                              onClick={() => handleDeleteQuote(q.id)}
-                              title="Eliminar"
-                              className="bg-slate-800 hover:bg-rose-900/50 text-slate-400 hover:text-rose-300 p-1.5 rounded-lg text-xs transition-colors"
+                              type="button"
+                              aria-label={`Más opciones para ${folioTitle}`}
+                              aria-expanded={openCardMenuId === q.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenCardMenuId(current => current === q.id ? null : q.id);
+                              }}
+                              className="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg min-h-[34px] min-w-[34px] flex items-center justify-center"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <MoreVertical className="w-4 h-4" />
                             </button>
+
+                            {openCardMenuId === q.id && (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute right-0 top-10 z-30 w-44 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl text-left text-xs space-y-1"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenCardMenuId(null);
+                                    const issue = waterproofIssue(q) || quoteTotals(q).invalid;
+                                    if (issue) { notify(issue); return; }
+                                    setWaterproofPending(false);
+                                    setActiveQuote(q);
+                                    setViewMode('client_web');
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-emerald-300 hover:bg-slate-800 font-medium"
+                                >
+                                  <Users className="w-3.5 h-3.5" /> Presentar al cliente
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenCardMenuId(null);
+                                    handleDuplicateQuote(q);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-200 hover:bg-slate-800 font-medium"
+                                >
+                                  <Copy className="w-3.5 h-3.5" /> Duplicar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenCardMenuId(null);
+                                    handleDeleteQuote(q.id);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-rose-400 hover:bg-rose-950/60 font-medium"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Eliminar
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1542,7 +1717,26 @@ Texto del usuario: "${smartPromptText}"`;
                 </div>
               </div>
 
-              <button type="button" aria-label="Herramientas" title="Herramientas de cotización" className="cotiq-editor-tool-button" onClick={() => setEditorTool('tools')}><Settings size={16} aria-hidden="true" />Herramientas</button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditorTool('financial')}
+                  className="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 flex items-center gap-1.5"
+                >
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  {Number(activeQuote.discount || 0) > 0 || Number(activeQuote.advancePercent || 0) > 0
+                    ? `Desc. ${activeQuote.discount || 0}% · Ant. ${activeQuote.advancePercent || 0}%`
+                    : 'Anticipo / Desc.'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditorTool('margin')}
+                  className="px-3 py-1.5 rounded-xl border border-amber-500/30 bg-amber-950/30 hover:bg-amber-950/50 text-xs font-semibold text-amber-300 flex items-center gap-1.5"
+                >
+                  <Calculator size={14} aria-hidden="true" />Margen
+                </button>
+                <button type="button" aria-label="Herramientas" title="Herramientas de cotización" className="cotiq-editor-tool-button" onClick={() => setEditorTool('tools')}><Settings size={16} aria-hidden="true" />Más</button>
+              </div>
             </div>
 
             <WaterproofQuotePanel
@@ -1583,7 +1777,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
                     <Calculator className="w-4 h-4 text-amber-400" /> Calculadora de Margen de Utilidad (Panel Privado)
                   </span>
-                  <span className="text-[10px] text-amber-300/70 bg-amber-500/10 px-2 py-0.5 rounded">Solo visible para ti</span>
+                  <span className="text-[10px] text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded">Solo visible para ti</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
@@ -1611,12 +1805,12 @@ Texto del usuario: "${smartPromptText}"`;
 
                   <div className="bg-slate-950 p-2 rounded-xl border border-amber-500/20 flex flex-col justify-center">
                     <span className="text-[10px] text-slate-400 block">Costo Directo Total</span>
-                    <span className="font-bold text-slate-200 text-sm">${totalDirectCost.toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+                    <span className="font-bold text-slate-200 text-sm tabular-nums">${totalDirectCost.toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
                   </div>
 
                   <div className="bg-amber-500/10 p-2 rounded-xl border border-amber-500/30 flex flex-col justify-center">
                     <span className="text-[10px] text-amber-300 block">Utilidad Neta Real</span>
-                    <span className="font-extrabold text-amber-400 text-base">${netProfit.toLocaleString('es-MX', {minimumFractionDigits: 2})} ({marginPercent}%)</span>
+                    <span className="font-extrabold text-amber-400 text-base tabular-nums">${netProfit.toLocaleString('es-MX', {minimumFractionDigits: 2})} ({marginPercent}%)</span>
                   </div>
                 </div>
               </div>
@@ -1629,7 +1823,6 @@ Texto del usuario: "${smartPromptText}"`;
                   <Mic className="w-4 h-4 text-emerald-400" /> Texto o voz
                 </span>
                 
-                {/* Selector de IA y botón de dictado con lógica de toggle */}
                 <div className="flex items-center gap-2">
                   {!(activeQuote.waterproof || activeQuote.residentialDraft) && <select
                     aria-label="Proveedor de IA externa"
@@ -1678,7 +1871,6 @@ Texto del usuario: "${smartPromptText}"`;
               {voiceFeedback && <p role="status" className="cotiq-voice-feedback">{voiceFeedback}</p>}
             </div>}
 
-
             {/* Condiciones */}
             {editorTool === 'conditions' && <section className="cotiq-conditions space-y-3">
 
@@ -1700,7 +1892,7 @@ Texto del usuario: "${smartPromptText}"`;
                   <input 
                     type="text"
                     aria-label="Garantía del documento"
-                  placeholder="Garantía confirmada por el negocio, si se ofrece"
+                    placeholder="Garantía confirmada por el negocio, si se ofrece"
                     value={activeQuote.warrantyInfo}
                     onChange={(e) => setActiveQuote({ ...activeQuote, warrantyInfo: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
@@ -1751,7 +1943,6 @@ Texto del usuario: "${smartPromptText}"`;
             </section>}
 
             {editorTool === 'manual' && <section className="cotiq-manual">
-            {/* Catálogo en 1 clic */}
             {(catalog || []).length > 0 && (
               <div className="bg-slate-900/50 border border-slate-800 p-3 rounded-2xl flex items-center justify-between gap-2 overflow-x-auto">
                 <span className="text-xs font-semibold text-slate-400 flex items-center gap-1 flex-shrink-0">
@@ -1771,11 +1962,10 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             )}
 
-            {/* Partidas */}
             <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 space-y-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                  3. Partidas y Precios Unitarios
+3. Partidas y Precios Unitarios
                 </span>
                 <div className="flex flex-wrap gap-2">
                   <input
@@ -1987,7 +2177,7 @@ Texto del usuario: "${smartPromptText}"`;
 
               <div className="text-right">
                 <span className="text-slate-400 block text-[10px]">Total Final</span>
-                <span className="text-lg font-bold text-slate-100">
+                <span className="text-lg font-bold text-slate-100 tabular-nums">
                   {totals.invalid ? 'Revisa los importes' : `$${totalVal.toLocaleString('es-MX', {minimumFractionDigits: 2})}`} <span className="text-xs font-normal text-slate-400">MXN</span>
                 </span>
               </div>
@@ -2039,7 +2229,7 @@ Texto del usuario: "${smartPromptText}"`;
             
             <div className="cotiq-document-toolbar print:hidden">
               <span>Documento A4 · revisa los datos antes de enviarlo</span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => setViewMode('editor')}
                   className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl transition-colors flex items-center gap-1.5"
@@ -2062,7 +2252,6 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
-            {/* AÑADIDO: id="pdf-content" PARA HTML2PDF */}
             <CommercialQuoteDocument quote={activeQuote} company={company} quotes={quotes} qrUrl={qrUrl} />
           </div>
         )}
@@ -2135,7 +2324,6 @@ Texto del usuario: "${smartPromptText}"`;
                 ))}
             </div>
 
-            {/* Modal Crear Cliente */}
             {showClientModal && (
               <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
                 <ModalSurface labelledBy="client-modal-title" onClose={()=>setShowClientModal(false)} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
@@ -2407,7 +2595,7 @@ Texto del usuario: "${smartPromptText}"`;
                       </div>
                     </div>
                     <div className="text-right flex items-center gap-2">
-                      <span className="font-bold text-sm text-emerald-400">
+                      <span className="font-bold text-sm text-emerald-400 tabular-nums">
                         {cat?.price === null || cat?.price === '' || cat?.price === undefined
                           ? 'Sin precio'
                           : `$${Number(cat.price).toLocaleString('es-MX')} MXN`}
@@ -2440,18 +2628,9 @@ Texto del usuario: "${smartPromptText}"`;
                 ))}
             </div>
 
-            {/* Modal Crear Concepto */}
             {showCatalogModal && (
               <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                <div role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title" onKeyDown={(event) => {
-                  if (event.key === 'Escape') setShowCatalogModal(false);
-                  if (event.key === 'Tab') {
-                    const controls = [...event.currentTarget.querySelectorAll('button,input,select,textarea')].filter(el => !el.disabled && el.offsetParent !== null);
-                    const first = controls[0], last = controls[controls.length - 1];
-                    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-                    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-                  }
-                }} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+                <ModalSurface labelledBy="catalog-modal-title" onClose={()=>setShowCatalogModal(false)} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                     <h3 id="catalog-modal-title" className="font-bold text-sm text-slate-100">Agregar Concepto al Catálogo</h3>
                     <button aria-label="Cerrar formulario de catálogo" onClick={() => setShowCatalogModal(false)} className="text-slate-400 hover:text-slate-200">
@@ -2552,7 +2731,7 @@ Texto del usuario: "${smartPromptText}"`;
                       </button>
                     </div>
                   </form>
-                </div>
+                </ModalSurface>
               </div>
             )}
 
@@ -2577,7 +2756,6 @@ Texto del usuario: "${smartPromptText}"`;
             </div>
 
             <section className="cotiq-company-security"><strong>Datos del negocio emisor</strong><p>Tu perfil se reutiliza al preparar documentos. Los cambios se guardan en este navegador.</p>{companySaveState!=='idle' && <p role={companySaveState==='error'?'alert':'status'} className={companySaveState==='error'?'cotiq-save-error':undefined}>{companySaveState==='error'?'Los cambios siguen visibles, pero no se guardaron. Revisa el espacio disponible antes de salir.':'Guardado en este navegador.'}</p>}</section>
-            {/* Carga de Logo */}
             <div className="flex items-center gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
               <div className="w-16 h-16 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-center overflow-hidden">
                 {company.logo ? (
@@ -2737,7 +2915,6 @@ Texto del usuario: "${smartPromptText}"`;
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">
               
-              {/* Paquete por Créditos */}
               <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 space-y-4 relative flex flex-col justify-between hover:border-slate-700 transition-colors">
                 <div className="space-y-3">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">USO OCASIONAL</span>
@@ -2762,7 +2939,6 @@ Texto del usuario: "${smartPromptText}"`;
                 </button>
               </div>
 
-              {/* Licencia Vitalicia PRO */}
               <div className="bg-gradient-to-b from-emerald-950/60 to-slate-900 border-2 border-emerald-500 rounded-3xl p-6 space-y-4 relative flex flex-col justify-between shadow-2xl shadow-emerald-500/10">
                 <div className="space-y-3">
                   <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">ACCESO DE POR VIDA</span>
@@ -2802,12 +2978,12 @@ Texto del usuario: "${smartPromptText}"`;
               <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
                 <div>
                   <h2 id="quote-auth-title" className="text-lg font-bold text-slate-100">
-                    {authMode === 'register' ? 'Crea tu cuenta para cotizar' : 'Inicia sesión para cotizar'}
+                    {authMode === 'register' ? 'Crea tu cuenta para emitir' : 'Inicia sesión para continuar'}
                   </h2>
                   <p className="mt-1 text-xs leading-5 text-slate-400">
                     {authMode === 'register'
-                      ? 'Regístrate para continuar con una nueva cotización.'
-                      : 'Inicia sesión o crea una cuenta para continuar con una nueva cotización.'}
+                      ? 'Regístrate para guardar tu cotización y emitir su folio definitivo.'
+                      : 'Inicia sesión o crea una cuenta para guardar y emitir tu cotización.'}
                   </p>
                 </div>
                 <button
@@ -2887,12 +3063,21 @@ Texto del usuario: "${smartPromptText}"`;
         {/* MODAL CHECKOUT DE PAGO */}
         {showCheckoutModal && selectedPlanToBuy && (
           <div className="fixed inset-0 overflow-y-auto bg-slate-950/80 backdrop-blur-sm z-50 flex items-start sm:items-center justify-center p-4">
-            <div className="my-auto max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <ModalSurface
+              labelledBy="checkout-modal-title"
+              onClose={() => { if (!isCheckingOut && !isAuthenticating) { setShowCheckoutModal(false); setLegalAccepted(false); } }}
+              className="my-auto max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl"
+            >
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="font-bold text-sm text-slate-100 flex items-center gap-2">
+                <h3 id="checkout-modal-title" className="font-bold text-sm text-slate-100 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-emerald-400" /> Adquirir {selectedPlanToBuy.title}
                 </h3>
-                <button onClick={() => { setShowCheckoutModal(false); setLegalAccepted(false); }} className="text-slate-400 hover:text-slate-200">
+                <button
+                  type="button"
+                  aria-label="Cerrar ventana de compra"
+                  onClick={() => { setShowCheckoutModal(false); setLegalAccepted(false); }}
+                  className="text-slate-400 hover:text-slate-200"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -2922,7 +3107,7 @@ Texto del usuario: "${smartPromptText}"`;
                   </span>
                 </label>
                 {!legalAccepted && (
-                  <p className="text-[11px] text-emerald-200/90">
+                  <p className="text-[11px] font-medium text-emerald-300">
                     Marca la casilla para habilitar la compra.
                   </p>
                 )}
@@ -3005,7 +3190,7 @@ Texto del usuario: "${smartPromptText}"`;
                 )}
                 {checkoutError && <p role="alert" className="text-rose-400">{checkoutError}</p>}
               </div>
-            </div>
+            </ModalSurface>
           </div>
         )}
 
