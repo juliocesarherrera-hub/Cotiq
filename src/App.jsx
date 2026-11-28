@@ -72,7 +72,7 @@ function createQuoteId() {
   return `COT-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function buildEmptyQuote() {
+function buildEmptyQuote(defaultIssuerSignature = '') {
   return {
     id: createQuoteId(),
     type: 'Cotización',
@@ -98,7 +98,7 @@ function buildEmptyQuote() {
     discount: '0',
     includeIVA: true,
     signatureClient: '',
-    signatureIssuer: ''
+    signatureIssuer: defaultIssuerSignature || ''
   };
 }
 
@@ -209,7 +209,7 @@ export default function App() {
 
   // Estado de Empresa (Emisor)
   const [company, setCompany] = useState({
-    name: '', tagline: '', phone: '', email: '', rfc: '', address: '', bank: '', clabe: '', bankHolder: '', logo: '', defaultTerms: ''
+    name: '', tagline: '', phone: '', email: '', rfc: '', address: '', bank: '', clabe: '', bankHolder: '', logo: '', defaultTerms: '', signatureIssuer: ''
   });
 
   const [showClientModal, setShowClientModal] = useState(false);
@@ -319,7 +319,13 @@ export default function App() {
       const savedQuotes = readMigratedLocalStorage('cotiq_quotes', 'pf_quotes');
       const savedPendingQuotes = readMigratedLocalStorage('cotiq_pending_quote_ids', 'pf_pending_quote_ids');
 
-      if (savedCompany) setCompany(JSON.parse(savedCompany));
+      if (savedCompany) {
+        const parsedCompany = JSON.parse(savedCompany);
+        setCompany((prev) => ({ ...prev, ...parsedCompany }));
+        if (parsedCompany?.signatureIssuer) {
+          setActiveQuote((curr) => curr.signatureIssuer ? curr : { ...curr, signatureIssuer: parsedCompany.signatureIssuer });
+        }
+      }
       if (savedClients) {
         const parsed = JSON.parse(savedClients);
         if (Array.isArray(parsed)) setClients(parsed);
@@ -361,6 +367,15 @@ export default function App() {
       window.removeEventListener('offline', updateOnlineStatus);
     };
   }, []);
+
+  // Separa cotizaciones por cuenta para que al cerrar sesión no queden visibles las de la cuenta anterior
+  const activeAccountId = account?.id ? String(account.id) : null;
+  const visibleQuotes = (quotes || []).filter((q) => {
+    if (!activeAccountId) {
+      return q?.ownerAccountId === 'guest';
+    }
+    return !q?.ownerAccountId || q.ownerAccountId === activeAccountId;
+  });
 
   const notify = (msg,tone='status') => {
     clearTimeout(toastTimer.current);
@@ -506,8 +521,9 @@ export default function App() {
     localStorage.removeItem('cotiq_active_draft');
     localStorage.removeItem('cotiq_active_view');
     setActiveQuote({
-      ...buildEmptyQuote(),
-      folio: nextDocumentFolio(quotes),
+      ...buildEmptyQuote(company.signatureIssuer),
+      ownerAccountId: account?.id ? String(account.id) : 'guest',
+      folio: nextDocumentFolio(visibleQuotes),
       issuerSnapshot: structuredClone(company)
     });
     setCostMaterials('');
@@ -703,9 +719,15 @@ export default function App() {
         setLegalAccepted(false);
         const workingOnQuote = viewMode !== 'list' && quoteHasMeaningfulContent(activeQuote);
         if (workingOnQuote) {
-          notify('Sesión iniciada. Ya puedes guardar y emitir tu cotización actual.');
+          setActiveQuote((curr) => ({ ...curr, ownerAccountId: String(data.user.id) }));
+          notify(authMode === 'register'
+            ? 'Cuenta creada con 3 créditos gratis. Ya puedes guardar y emitir tu cotización.'
+            : 'Sesión iniciada. Ya puedes guardar y emitir tu cotización actual.');
         } else if (data.user.plan === 'vitalicia' || Number(data.user.credits) > 0) {
           openNewQuoteEditor();
+          if (authMode === 'register') {
+            notify('¡Bienvenido! Recibiste 3 créditos gratis para emitir tus primeras cotizaciones.', 'success');
+          }
         } else {
           setActiveTab('plans');
           notify('Sesión iniciada. Activa tus créditos o licencia vitalicia para emitir cotizaciones.');
@@ -761,17 +783,22 @@ export default function App() {
     if (!canUseQuote()) return false;
     if (!account && isOnline) {
       setReviewOpen(false);
-      setAuthMode('login');
+      setAuthMode('register');
       setAuthError('');
       setAuthPassword('');
       setLegalAccepted(false);
       setShowAuthModal(true);
-      notify('Inicia sesión o crea tu cuenta gratis para guardar y emitir este folio.');
+      notify('Crea tu cuenta gratis (incluye 3 créditos) o inicia sesión para guardar este folio.');
       return false;
     }
     setReviewOpen(false);
     try {
-      const preparedQuote = prepareNewCommercialData(activeQuote, company, quotes);
+      const basePrepared = prepareNewCommercialData(activeQuote, company, visibleQuotes);
+      const preparedQuote = {
+        ...basePrepared,
+        ownerAccountId: account?.id ? String(account.id) : 'guest',
+        signatureIssuer: basePrepared.signatureIssuer || company.signatureIssuer || ''
+      };
       if (preparedQuote !== activeQuote) setActiveQuote(preparedQuote);
 
       const existingIdx = quotes.findIndex(q => q.id === preparedQuote.id);
@@ -848,9 +875,12 @@ export default function App() {
       setUserPlan('gratis');
       setCreditsRemaining(0);
       localStorage.removeItem('cotiq_account_id');
+      localStorage.removeItem('cotiq_active_draft');
+      localStorage.removeItem('cotiq_active_view');
+      setActiveQuote(buildEmptyQuote());
       setActiveTab('quotes');
       setViewMode('list');
-      notify('Sesión cerrada. Tus cotizaciones locales permanecen en este dispositivo.');
+      notify('Sesión cerrada.');
     } catch (error) {
       console.error('No se pudo cerrar la sesión:', error);
       notify(error.message || 'No se pudo cerrar la sesión. Inténtalo de nuevo.');
@@ -1037,7 +1067,8 @@ Texto del usuario: "${smartPromptText}"`;
     const cloned = {
       ...structuredClone(quoteToDuplicate),
       id: createQuoteId(),
-      folio: nextDocumentFolio(quotes),
+      ownerAccountId: account?.id ? String(account.id) : 'guest',
+      folio: nextDocumentFolio(visibleQuotes),
       date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' }),
       status: 'Borrador'
     };
@@ -1127,10 +1158,11 @@ Texto del usuario: "${smartPromptText}"`;
   };
 
   const openSignatureModal = (target) => {
-    if (target === 'client' && !canAcceptDocument(activeQuote, quotes)) {
+    if (target === 'client' && !canAcceptDocument(activeQuote, visibleQuotes)) {
       notify('Guarda primero la versión completa que revisará el cliente. La aceptación se vincula a ese documento.', 'error');
       return;
     }
+    setReviewOpen(false);
     setSignatureTarget(target);
     setShowSignatureModal(true);
   };
@@ -1138,9 +1170,10 @@ Texto del usuario: "${smartPromptText}"`;
   const confirmSignature = async (signature, consent) => {
     const original = activeQuote;
     if (signatureTarget === 'issuer') {
+      saveCompanyData({ ...company, signatureIssuer: signature });
       setActiveQuote(current => current.id === original.id ? {...current, signatureIssuer:signature} : current);
       setShowSignatureModal(false);
-      notify('Firma del emisor incorporada. Guarda el documento para conservarla.', 'success');
+      notify('Firma del emisor guardada en tu perfil y aplicada al documento.', 'success');
       return;
     }
     const stored = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
@@ -1217,8 +1250,11 @@ Texto del usuario: "${smartPromptText}"`;
     return saved.record;
   };
 
-  // Autoguarda el documento si tiene cambios sin guardar antes de emitir PDF o enviar por WhatsApp
+  // Autoguarda el documento si hay sesión iniciada antes de emitir PDF o WhatsApp; sin sesión permite probar PDF borrador sin bloquear
   const syncQuoteBeforeEmit = async () => {
+    if (!account && isOnline) {
+      return visibleQuotes;
+    }
     const savedMatch = quotes.find(q => q.id === activeQuote.id);
     const hasUnsavedChanges = !savedMatch || JSON.stringify(savedMatch) !== JSON.stringify(activeQuote);
     if (hasUnsavedChanges) {
@@ -1226,7 +1262,7 @@ Texto del usuario: "${smartPromptText}"`;
       if (!ok) return null;
     }
     const latestQuotes = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
-    return Array.isArray(latestQuotes) ? latestQuotes : quotes;
+    return Array.isArray(latestQuotes) ? latestQuotes : visibleQuotes;
   };
 
   const handleDownloadPDF = async () => {
@@ -1242,7 +1278,7 @@ Texto del usuario: "${smartPromptText}"`;
       if (readiness.duplicateFolio) { notify('Ese folio ya está en uso. Cámbialo antes de exportar.'); return; }
       const filename=`${readiness.ready?'':'BORRADOR_'}${readiness.folio || 'Cotizacion'}.pdf`.replace(/[/\\]/g,'-');
       await downloadCommercialPdf(activeQuote,company,latestQuotes,filename,activeQuote.includePaymentQr?qrUrl:null);
-      notify(readiness.ready?'PDF oficial guardado y listo.':'PDF de borrador generado; completa los datos de empresa o cliente para emitir el definitivo.','success');
+      notify(readiness.ready?'PDF oficial guardado y listo.':'PDF de borrador generado; inicia sesión y guarda el documento para emitir el definitivo.','success');
     }
     catch(error) { notify(['COTIQ_PDF_IMAGE','COTIQ_PDF_QR'].includes(error?.code)?error.message:'No se pudo generar el PDF. El documento sigue abierto; vuelve a intentar.','error'); }
     finally { setIsExportingPdf(false); }
@@ -1257,9 +1293,9 @@ Texto del usuario: "${smartPromptText}"`;
   const netProfit = netSubtotal - totalDirectCost;
   const marginPercent = netSubtotal > 0 ? ((netProfit / netSubtotal) * 100).toFixed(1) : '0';
 
-  const totalCotizadoSum = (quotes || []).reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
+  const totalCotizadoSum = visibleQuotes.reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
 
-  const totalAprobadoSum = (quotes || []).filter(q => documentWorkflowStatus(q) === 'Aprobado').reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
+  const totalAprobadoSum = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Aprobado').reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
   const visibleClients=(clients || []).filter(c=>[c?.name,c?.contact,c?.phone,c?.email].some(value=>String(value || '').toLowerCase().includes((clientSearch || '').toLowerCase())));
   const visibleCatalog=(catalog || []).filter(cat=>`${cat?.concept || ''} ${cat?.category || suggestCatalogCategory(cat?.concept || '')}`.toLowerCase().includes((catalogSearch || '').toLowerCase())).filter(cat=>catalogCategoryFilter==='Todas' || (cat?.category || suggestCatalogCategory(cat?.concept || ''))===catalogCategoryFilter);
 
@@ -1291,7 +1327,6 @@ Texto del usuario: "${smartPromptText}"`;
 
       const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
 
-      // En dispositivos móviles / navegadores que soportan adjuntar archivos directamente a WhatsApp:
       if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
         await navigator.share({
           title: `${docType} ${folioLabel}`,
@@ -1301,7 +1336,6 @@ Texto del usuario: "${smartPromptText}"`;
         return;
       }
 
-      // En computadora de escritorio: descarga el PDF formal automáticamente y abre el chat
       const blobUrl = URL.createObjectURL(pdfBlob);
       const link = document.createElement('a');
       link.href = blobUrl;
@@ -1491,7 +1525,7 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
-            {quotes.length>0 && <div className="cotiq-stats grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {visibleQuotes.length>0 && <div className="cotiq-stats grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="cotiq-stat bg-slate-900/60 border border-slate-800 p-4 rounded-2xl">
                 <span className="text-[11px] font-semibold text-slate-400 block mb-1">Total Cotizado</span>
                 <span className="text-xl font-bold text-slate-100 tabular-nums">
@@ -1507,12 +1541,12 @@ Texto del usuario: "${smartPromptText}"`;
               <div className="cotiq-stat cotiq-stat-action bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex items-center justify-between">
                 <div>
                   <span className="text-[11px] font-semibold text-slate-400 block">Total Registros</span>
-                  <span className="text-xl font-bold text-slate-100 tabular-nums">{(quotes || []).length} Docs</span>
+                  <span className="text-xl font-bold text-slate-100 tabular-nums">{visibleQuotes.length} Docs</span>
                 </div>
               </div>
             </div>}
 
-            {quotes.length>0 && <div className="cotiq-filter-row flex items-center justify-between border-b border-slate-800 pb-3">
+            {visibleQuotes.length>0 && <div className="cotiq-filter-row flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex gap-2 overflow-x-auto">
                 {['todos', 'Borrador', 'Enviado', 'Aprobado'].map((st) => (
                   <button
@@ -1528,8 +1562,8 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>}
 
-            <PreservedRoofDocuments />
-            {(quotes || []).length === 0 ? (
+            {activeAccountId && <PreservedRoofDocuments />}
+            {visibleQuotes.length === 0 ? (
               <div className="cotiq-empty-state grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] overflow-hidden rounded-2xl bg-slate-900/40 border border-slate-800">
                 <section className="cotiq-empty-main flex flex-col justify-center p-7 sm:p-10">
                   <div className="cotiq-empty-icon w-12 h-12 bg-emerald-500/10 text-emerald-400 flex items-center justify-center rounded-2xl border border-emerald-500/20">
@@ -1537,7 +1571,7 @@ Texto del usuario: "${smartPromptText}"`;
                   </div>
                   <h2 className="mt-5 text-xl sm:text-2xl font-bold tracking-tight text-slate-100">Tu próxima cotización empieza aquí</h2>
                   <p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">
-                    Elige un servicio confirmado, introduce los metros cuadrados y revisa tu cotización. Guarda el documento y comparte su PDF.
+                    Elige un servicio confirmado, introduce los metros cuadrados y revisa tu cotización. Crea una cuenta gratis para recibir 3 créditos de bienvenida y emitir tus folios.
                   </p>
                   <div className="mt-6 flex flex-wrap gap-3">
                     <button
@@ -1584,7 +1618,7 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             ) : (
               <div className="cq-quotes-list grid grid-cols-1 md:grid-cols-2 gap-3">
-                {(quotes || [])
+                {visibleQuotes
                   .filter(q => statusFilter === 'todos' || documentWorkflowStatus(q) === statusFilter)
                   .map((q) => {
                     const tot = quoteTotals(q).totalVal;
@@ -1749,18 +1783,18 @@ Texto del usuario: "${smartPromptText}"`;
               generalTerms={company.defaultTerms}
               companyName={documentIssuer(activeQuote).name}
               company={company}
-              quotes={quotes}
+              quotes={visibleQuotes}
               tool={editorTool}
               onTool={tool => { if (tool === 'voice') setVoiceFeedback(''); setEditorTool(tool); }}
               onPhotoUpload={handlePhotoUpload}
-              onApply={next => setActiveQuote(current => prepareNewCommercialData(typeof next === 'function' ? next(current) : next, company, quotes))}
+              onApply={next => setActiveQuote(current => prepareNewCommercialData(typeof next === 'function' ? next(current) : next, company, visibleQuotes))}
               onSaveTemplate={handleSaveTemplate}
               onPendingChange={setWaterproofPending}
               voiceRequest={waterproofVoiceRequest}
               onVoiceHandled={setWaterproofVoiceRequest}
-              onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setActiveQuote(current => prepareNewCommercialData(current, company, quotes)); setReviewOpen(true); }}
+              onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setActiveQuote(current => prepareNewCommercialData(current, company, visibleQuotes)); setReviewOpen(true); }}
             />
-            {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={quotes} onSaveBusiness={issuer=>saveCompanyData({...company,name:issuer.name||'',phone:issuer.phone||'',email:issuer.email||''})} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); window.scrollTo(0,0); } }} onShare={handleWhatsApp} />}
+            {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={visibleQuotes} onSaveBusiness={issuer=>saveCompanyData({...company,name:issuer.name||'',phone:issuer.phone||'',email:issuer.email||''})} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onSignIssuer={() => openSignatureModal('issuer')} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); window.scrollTo(0,0); } }} onShare={handleWhatsApp} />}
             {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
@@ -2206,7 +2240,7 @@ Texto del usuario: "${smartPromptText}"`;
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6 text-slate-100 shadow-2xl">
               <p>Presenta el documento completo al cliente antes de solicitar su firma.</p>
               <a href="#client-acceptance" className="cotiq-acceptance-link">Ir a aceptación del cliente</a>
-              <CommercialQuoteDocument quote={activeQuote} company={company} quotes={quotes} qrUrl={qrUrl} />
+              <CommercialQuoteDocument quote={activeQuote} company={company} quotes={visibleQuotes} qrUrl={qrUrl} />
               <div className="space-y-3 pt-2">
                 <section id="client-acceptance" className="cotiq-client-acceptance" aria-label="Aceptación del cliente">
                   <h2>Aceptación del cliente</h2>
@@ -2214,8 +2248,8 @@ Texto del usuario: "${smartPromptText}"`;
                   {acceptanceStatus(activeQuote).kind==='accepted' && <p>{activeQuote.clientAcceptance.consentText}</p>}
                   {activeQuote.acceptanceHistory?.length>0 && <details><summary>Aceptaciones anteriores ({activeQuote.acceptanceHistory.length})</summary><p>Referencias históricas; no aceptan condiciones posteriores.</p>{activeQuote.acceptanceHistory.map((record,index)=><p key={index}>{record.acceptedAt} · SHA-256: {record.sha256}</p>)}</details>}
                   {activeQuote.waterproof?.preliminary && <p>Estimación preliminar: la firma no confirma un precio definitivo ni sustituye la inspección.</p>}
-                  {!canAcceptDocument(activeQuote,quotes) && <p>Guarda primero esta versión con sus datos completos. Puedes conservar un borrador sin firma.</p>}
-                  <button type="button" disabled={!canAcceptDocument(activeQuote,quotes)} onClick={()=>openSignatureModal('client')}>{acceptanceStatus(activeQuote).kind==='accepted'?'Firmar de nuevo esta versión':'El cliente desea revisar y firmar'}</button>
+                  {!canAcceptDocument(activeQuote,visibleQuotes) && <p>Guarda primero esta versión con sus datos completos. Puedes conservar un borrador sin firma.</p>}
+                  <button type="button" disabled={!canAcceptDocument(activeQuote,visibleQuotes)} onClick={()=>openSignatureModal('client')}>{acceptanceStatus(activeQuote).kind==='accepted'?'Firmar de nuevo esta versión':'El cliente desea revisar y firmar'}</button>
                   <p>El cliente realiza personalmente la firma y confirma su consentimiento. Evidencia local; no se verifica su identidad.</p>
                 </section>
               </div>
@@ -2252,7 +2286,7 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
-            <CommercialQuoteDocument quote={activeQuote} company={company} quotes={quotes} qrUrl={qrUrl} />
+            <CommercialQuoteDocument quote={activeQuote} company={company} quotes={visibleQuotes} qrUrl={qrUrl} />
           </div>
         )}
 
@@ -2774,6 +2808,44 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+              <div className="flex items-center gap-4">
+                <div className="w-24 h-14 bg-white rounded-xl border border-slate-300 flex items-center justify-center overflow-hidden p-1.5">
+                  {company.signatureIssuer ? (
+                    <img src={company.signatureIssuer} alt="Firma del emisor" className="max-h-full max-w-full object-contain" />
+                  ) : (
+                    <PenTool className="w-5 h-5 text-slate-400" />
+                  )}
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-slate-200 block">Firma del Emisor (Predeterminada)</span>
+                  <p className="text-[11px] text-slate-400">Se incluirá automáticamente en la columna izquierda de tus cotizaciones.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openSignatureModal('issuer')}
+                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-lg font-semibold inline-flex items-center gap-1.5"
+                >
+                  <PenTool className="w-3.5 h-3.5" /> {company.signatureIssuer ? 'Cambiar firma' : 'Capturar firma'}
+                </button>
+                {company.signatureIssuer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveCompanyData({ ...company, signatureIssuer: '' });
+                      setActiveQuote((curr) => ({ ...curr, signatureIssuer: '' }));
+                      notify('Firma del emisor eliminada');
+                    }}
+                    className="text-rose-400 hover:bg-rose-950/50 text-xs px-2.5 py-1.5 rounded-lg font-semibold"
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="space-y-3 text-xs">
               <div>
                 <label htmlFor="company-name" className="text-slate-400 block mb-1">Nombre Comercial / Tu Nombre</label>
@@ -2978,12 +3050,12 @@ Texto del usuario: "${smartPromptText}"`;
               <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
                 <div>
                   <h2 id="quote-auth-title" className="text-lg font-bold text-slate-100">
-                    {authMode === 'register' ? 'Crea tu cuenta para emitir' : 'Inicia sesión para continuar'}
+                    {authMode === 'register' ? 'Crea tu cuenta gratis (3 créditos)' : 'Inicia sesión para continuar'}
                   </h2>
                   <p className="mt-1 text-xs leading-5 text-slate-400">
                     {authMode === 'register'
-                      ? 'Regístrate para guardar tu cotización y emitir su folio definitivo.'
-                      : 'Inicia sesión o crea una cuenta para guardar y emitir tu cotización.'}
+                      ? 'Regístrate gratis y recibe 3 créditos de bienvenida para guardar tu cotización y emitir su folio definitivo.'
+                      : 'Inicia sesión o crea una cuenta gratis con 3 créditos de bienvenida para guardar y emitir tu cotización.'}
                   </p>
                 </div>
                 <button
@@ -3041,7 +3113,7 @@ Texto del usuario: "${smartPromptText}"`;
                   disabled={isAuthenticating || (authMode === 'register' && !legalAccepted)}
                   className="flex w-full items-center justify-center rounded-xl bg-emerald-500 py-2.5 font-bold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-60"
                 >
-                  {isAuthenticating ? 'Procesando…' : authMode === 'register' ? 'Crear cuenta' : 'Iniciar sesión'}
+                  {isAuthenticating ? 'Procesando…' : authMode === 'register' ? 'Crear cuenta gratis' : 'Iniciar sesión'}
                 </button>
               </form>
               <button
