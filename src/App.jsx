@@ -207,6 +207,18 @@ function loadCompanyForAccount(accountId) {
   return { ...EMPTY_COMPANY };
 }
 
+function resolveFolioConflict(quote, accountQuotes, accountId) {
+  const nextOwner = accountId ? { ...quote, ownerAccountId: String(accountId) } : { ...quote };
+  const currentFolio = documentFolio(nextOwner);
+  const hasConflict = Boolean(currentFolio) && (accountQuotes || []).some(
+    (q) => q.id !== nextOwner.id && documentFolio(q) === currentFolio
+  );
+  if (hasConflict || (!currentFolio && quoteHasMeaningfulContent(nextOwner))) {
+    return { ...nextOwner, folio: nextDocumentFolio(accountQuotes || []) };
+  }
+  return nextOwner;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('quotes'); 
   const [viewMode, setViewMode] = useState(() => {
@@ -230,6 +242,7 @@ export default function App() {
   const [creditsRemaining, setCreditsRemaining] = useState(0);
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [resumeReviewAfterAuth, setResumeReviewAfterAuth] = useState(false);
   const [selectedPlanToBuy, setSelectedPlanToBuy] = useState(null);
   const [account, setAccount] = useState(null);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -252,6 +265,7 @@ export default function App() {
   const [showCatalogModal, setShowCatalogModal] = useState(false);
   const [waterproofPending, setWaterproofPending] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewSaveError, setReviewSaveError] = useState('');
   const [editorTool, setEditorTool] = useState(null);
   const [voiceFeedback, setVoiceFeedback] = useState('');
   const [isProcessingPrompt, setIsProcessingPrompt] = useState(false);
@@ -357,9 +371,26 @@ export default function App() {
 
       const initialCompany = loadCompanyForAccount(savedAccountId);
       setCompany(initialCompany);
-      if (initialCompany?.signatureIssuer) {
-        setActiveQuote((curr) => curr.signatureIssuer ? curr : { ...curr, signatureIssuer: initialCompany.signatureIssuer });
+
+      let parsedQuotes = [];
+      if (savedQuotes) {
+        const parsed = JSON.parse(savedQuotes);
+        if (Array.isArray(parsed)) {
+          parsedQuotes = parsed;
+          setQuotes(parsed);
+        }
       }
+
+      const initialAccountQuotes = parsedQuotes.filter((q) =>
+        !savedAccountId ? q?.ownerAccountId === 'guest' : (!q?.ownerAccountId || q.ownerAccountId === savedAccountId)
+      );
+
+      setActiveQuote((curr) => {
+        const withSignature = initialCompany?.signatureIssuer && !curr.signatureIssuer
+          ? { ...curr, signatureIssuer: initialCompany.signatureIssuer }
+          : curr;
+        return resolveFolioConflict(withSignature, initialAccountQuotes, savedAccountId);
+      });
 
       if (savedClients) {
         const parsed = JSON.parse(savedClients);
@@ -374,10 +405,6 @@ export default function App() {
           }));
           setCatalog(categorizedCatalog);
         }
-      }
-      if (savedQuotes) {
-        const parsed = JSON.parse(savedQuotes);
-        if (Array.isArray(parsed)) setQuotes(parsed);
       }
       if (savedPendingQuotes) {
         const parsed = JSON.parse(savedPendingQuotes);
@@ -520,6 +547,18 @@ export default function App() {
     notify(`${importedItems.length} conceptos agregados al catálogo`);
   };
 
+  const handleClearAccountCatalog = () => {
+    if (scopedCatalog.length === 0) return;
+    if (!window.confirm(`¿Eliminar los ${scopedCatalog.length} conceptos actuales de tu catálogo? Las cotizaciones ya emitidas conservan sus importes.`)) return;
+    const remaining = (catalog || []).filter((cat) => {
+      if (!activeAccountId) return cat?.ownerAccountId !== 'guest';
+      return cat?.ownerAccountId && cat.ownerAccountId !== activeAccountId;
+    });
+    setCatalog(remaining);
+    localStorage.setItem('cotiq_catalog', JSON.stringify(remaining));
+    notify('Catálogo vaciado');
+  };
+
   const handleClearAllStorage = () => {
     if (window.confirm("¿Deseas restablecer todos los datos guardados para iniciar 100% desde cero?")) {
       localStorage.clear();
@@ -566,6 +605,7 @@ export default function App() {
   const openNewQuoteEditor = () => {
     setWaterproofVoiceRequest(null);
     setWaterproofPending(false);
+    setReviewSaveError('');
     localStorage.removeItem('cotiq_active_draft');
     localStorage.removeItem('cotiq_active_view');
     setActiveQuote({
@@ -591,9 +631,26 @@ export default function App() {
     const userCompany = loadCompanyForAccount(accountId);
     setCompany(userCompany);
     setCompanySaveState('idle');
-    if (userCompany.signatureIssuer) {
-      setActiveQuote((curr) => curr.signatureIssuer ? curr : { ...curr, signatureIssuer: userCompany.signatureIssuer });
-    }
+
+    let storedQuotes = quotes;
+    try {
+      const raw = localStorage.getItem('cotiq_quotes');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) storedQuotes = parsed;
+      }
+    } catch {}
+
+    const accountQuotes = (storedQuotes || []).filter(
+      (q) => !q?.ownerAccountId || q.ownerAccountId === accountId
+    );
+
+    setActiveQuote((curr) => {
+      const withSig = userCompany.signatureIssuer && !curr.signatureIssuer
+        ? { ...curr, signatureIssuer: userCompany.signatureIssuer }
+        : curr;
+      return resolveFolioConflict(withSig, accountQuotes, accountId);
+    });
   };
 
   useEffect(() => {
@@ -773,12 +830,15 @@ export default function App() {
       applyAccountSnapshot(data.user);
       setAuthPassword('');
       setCheckoutError('');
+      setReviewSaveError('');
+      const shouldResumeReview = resumeReviewAfterAuth;
+      setResumeReviewAfterAuth(false);
       if (showAuthModal) {
         setShowAuthModal(false);
         setLegalAccepted(false);
         const workingOnQuote = viewMode !== 'list' && quoteHasMeaningfulContent(activeQuote);
         if (workingOnQuote) {
-          setActiveQuote((curr) => ({ ...curr, ownerAccountId: String(data.user.id) }));
+          if (shouldResumeReview) setReviewOpen(true);
           notify(authMode === 'register'
             ? 'Cuenta creada con 3 créditos gratis. Ya puedes guardar y emitir tu cotización.'
             : 'Sesión iniciada. Ya puedes guardar y emitir tu cotización actual.');
@@ -840,7 +900,9 @@ export default function App() {
 
   const handleSaveActiveQuote = async ({ silent = false } = {}) => {
     if (!canUseQuote()) return false;
+    setReviewSaveError('');
     if (!account && isOnline) {
+      setResumeReviewAfterAuth(reviewOpen);
       setReviewOpen(false);
       setAuthMode('register');
       setAuthError('');
@@ -850,7 +912,6 @@ export default function App() {
       notify('Crea tu cuenta gratis (incluye 3 créditos) o inicia sesión para guardar este folio.');
       return false;
     }
-    setReviewOpen(false);
     try {
       const basePrepared = prepareNewCommercialData(activeQuote, company, visibleQuotes);
       const preparedQuote = {
@@ -894,14 +955,16 @@ export default function App() {
             ? { ...current, plan: result.plan, credits: Number(result.credits) }
             : current);
         } catch (error) {
-          setReviewOpen(false);
-          notify(error.message || 'Necesitas créditos o licencia activa para guardar el documento.', 'error');
-          setActiveTab('plans');
+          const creditMsg = error.message || 'Necesitas créditos o licencia activa para guardar este folio.';
+          setReviewSaveError(creditMsg);
+          notify(creditMsg, 'error');
+          if (!reviewOpen) setActiveTab('plans');
           return false;
         }
         updated = [preparedQuote, ...quotes];
       }
       if (!saveQuotesList(updated)) return false;
+      setReviewOpen(false);
       if (!silent) {
         notify(existingIdx === -1 && !isOnline
           ? `Borrador ${documentFolio(preparedQuote) || preparedQuote.id} guardado sin conexión.`
@@ -909,7 +972,9 @@ export default function App() {
       }
       return true;
     } catch {
-      notify('No se pudo guardar el documento en este navegador. Mantén esta ventana abierta y vuelve a intentar.', 'error');
+      const fallbackError = 'No se pudo guardar el documento en este navegador. Mantén esta ventana abierta y vuelve a intentar.';
+      setReviewSaveError(fallbackError);
+      notify(fallbackError, 'error');
       return false;
     }
   };
@@ -933,6 +998,7 @@ export default function App() {
       setAccount(null);
       setUserPlan('gratis');
       setCreditsRemaining(0);
+      setReviewSaveError('');
       localStorage.removeItem('cotiq_account_id');
       localStorage.removeItem('cotiq_active_draft');
       localStorage.removeItem('cotiq_active_view');
@@ -1149,6 +1215,7 @@ Texto del usuario: "${smartPromptText}"`;
     if (!saveQuotesList(updated)) return;
     setWaterproofVoiceRequest(null);
     setWaterproofPending(false);
+    setReviewSaveError('');
     setActiveQuote(cloned);
     setViewMode('editor');
     notify(`Cotización duplicada como ${documentFolio(cloned) || cloned.id}`);
@@ -1739,7 +1806,7 @@ Texto del usuario: "${smartPromptText}"`;
                           <div className="flex gap-1.5 justify-end items-center relative">
                             <button
                               type="button"
-                              onClick={() => { setWaterproofPending(false); setWaterproofVoiceRequest(null); setActiveQuote(q); setViewMode('editor'); }}
+                              onClick={() => { setWaterproofPending(false); setWaterproofVoiceRequest(null); setReviewSaveError(''); setActiveQuote(q); setViewMode('editor'); }}
                               className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold min-h-[34px]"
                             >
                               Editar
@@ -1879,9 +1946,9 @@ Texto del usuario: "${smartPromptText}"`;
               onPendingChange={setWaterproofPending}
               voiceRequest={waterproofVoiceRequest}
               onVoiceHandled={setWaterproofVoiceRequest}
-              onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setActiveQuote(current => prepareNewCommercialData(current, company, visibleQuotes)); setReviewOpen(true); }}
+              onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setReviewSaveError(''); setActiveQuote(current => prepareNewCommercialData(current, company, visibleQuotes)); setReviewOpen(true); }}
             />
-            {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={visibleQuotes} onSaveBusiness={issuer=>saveCompanyData({...company,name:issuer.name||'',phone:issuer.phone||'',email:issuer.email||''})} generalTerms={company.defaultTerms} onChange={setActiveQuote} onClose={() => setReviewOpen(false)} onSave={handleSaveActiveQuote} onSignIssuer={() => openSignatureModal('issuer')} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); window.scrollTo(0,0); } }} onShare={handleWhatsApp} />}
+            {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={visibleQuotes} saveError={reviewSaveError} onOpenPlans={() => { setReviewOpen(false); setReviewSaveError(''); setActiveTab('plans'); }} onSaveBusiness={issuer=>saveCompanyData({...company,name:issuer.name||'',phone:issuer.phone||'',email:issuer.email||''})} generalTerms={company.defaultTerms} onChange={next => { setReviewSaveError(''); setActiveQuote(next); }} onClose={() => { setReviewOpen(false); setReviewSaveError(''); }} onSave={handleSaveActiveQuote} onSignIssuer={() => openSignatureModal('issuer')} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); window.scrollTo(0,0); } }} onShare={handleWhatsApp} />}
             {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
@@ -2550,6 +2617,15 @@ Texto del usuario: "${smartPromptText}"`;
                 <p className="text-xs text-slate-400">Organiza tus servicios para cargarlos en 1 clic. Las categorías de archivos se sugieren automáticamente.</p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {scopedCatalog.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearAccountCatalog}
+                    className="bg-rose-950/50 hover:bg-rose-950 text-rose-300 border border-rose-800/60 font-semibold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Vaciar catálogo
+                  </button>
+                )}
                 <input
                   ref={catalogFileInputRef}
                   type="file"
@@ -3136,7 +3212,7 @@ Texto del usuario: "${smartPromptText}"`;
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-sm sm:items-center">
             <ModalSurface
               labelledBy="quote-auth-title"
-              onClose={() => { if(!isAuthenticating)setShowAuthModal(false); }}
+              onClose={() => { if(!isAuthenticating) { setShowAuthModal(false); setResumeReviewAfterAuth(false); } }}
               className="my-auto w-full max-w-md space-y-4 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
@@ -3152,7 +3228,7 @@ Texto del usuario: "${smartPromptText}"`;
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowAuthModal(false)}
+                  onClick={() => { setShowAuthModal(false); setResumeReviewAfterAuth(false); }}
                   aria-label="Cerrar inicio de sesión"
                   className="rounded-lg p-1 text-slate-400 transition-colors hover:text-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
                 >
