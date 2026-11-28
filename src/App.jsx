@@ -67,6 +67,21 @@ const AI_MODELS = [
   { id: 'openrouter-free', name: 'IA externa · disponibilidad no verificada' }
 ];
 
+const EMPTY_COMPANY = {
+  name: '',
+  tagline: '',
+  phone: '',
+  email: '',
+  rfc: '',
+  address: '',
+  bank: '',
+  clabe: '',
+  bankHolder: '',
+  logo: '',
+  defaultTerms: '',
+  signatureIssuer: ''
+};
+
 function createQuoteId() {
   if (globalThis.crypto?.randomUUID) return `COT-${globalThis.crypto.randomUUID()}`;
   return `COT-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -169,6 +184,29 @@ function readMigratedLocalStorage(key, previousKey) {
   return value;
 }
 
+function loadCompanyForAccount(accountId) {
+  try {
+    if (!accountId) {
+      const guestSaved = localStorage.getItem('cotiq_company_guest');
+      return guestSaved ? { ...EMPTY_COMPANY, ...JSON.parse(guestSaved) } : { ...EMPTY_COMPANY };
+    }
+    const key = `cotiq_company_${accountId}`;
+    const accountSaved = localStorage.getItem(key);
+    if (accountSaved) {
+      return { ...EMPTY_COMPANY, ...JSON.parse(accountSaved) };
+    }
+    const legacySaved = readMigratedLocalStorage('cotiq_company', 'pf_company');
+    if (legacySaved) {
+      const parsed = { ...EMPTY_COMPANY, ...JSON.parse(legacySaved) };
+      localStorage.setItem(key, JSON.stringify(parsed));
+      return parsed;
+    }
+  } catch (e) {
+    console.error('Error al cargar datos de empresa:', e);
+  }
+  return { ...EMPTY_COMPANY };
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('quotes'); 
   const [viewMode, setViewMode] = useState(() => {
@@ -207,10 +245,8 @@ export default function App() {
   const [checkoutError, setCheckoutError] = useState('');
   const [legalAccepted, setLegalAccepted] = useState(false);
 
-  // Estado de Empresa (Emisor)
-  const [company, setCompany] = useState({
-    name: '', tagline: '', phone: '', email: '', rfc: '', address: '', bank: '', clabe: '', bankHolder: '', logo: '', defaultTerms: '', signatureIssuer: ''
-  });
+  // Estado de Empresa (Emisor) aislado por cuenta
+  const [company, setCompany] = useState(() => ({ ...EMPTY_COMPANY }));
 
   const [showClientModal, setShowClientModal] = useState(false);
   const [showCatalogModal, setShowCatalogModal] = useState(false);
@@ -313,19 +349,18 @@ export default function App() {
 
   useEffect(() => {
     try {
-      const savedCompany = readMigratedLocalStorage('cotiq_company', 'pf_company');
+      const savedAccountId = readMigratedLocalStorage('cotiq_account_id', 'pf_account_id');
       const savedClients = readMigratedLocalStorage('cotiq_clients', 'pf_clients');
       const savedCatalog = readMigratedLocalStorage('cotiq_catalog', 'pf_catalog');
       const savedQuotes = readMigratedLocalStorage('cotiq_quotes', 'pf_quotes');
       const savedPendingQuotes = readMigratedLocalStorage('cotiq_pending_quote_ids', 'pf_pending_quote_ids');
 
-      if (savedCompany) {
-        const parsedCompany = JSON.parse(savedCompany);
-        setCompany((prev) => ({ ...prev, ...parsedCompany }));
-        if (parsedCompany?.signatureIssuer) {
-          setActiveQuote((curr) => curr.signatureIssuer ? curr : { ...curr, signatureIssuer: parsedCompany.signatureIssuer });
-        }
+      const initialCompany = loadCompanyForAccount(savedAccountId);
+      setCompany(initialCompany);
+      if (initialCompany?.signatureIssuer) {
+        setActiveQuote((curr) => curr.signatureIssuer ? curr : { ...curr, signatureIssuer: initialCompany.signatureIssuer });
       }
+
       if (savedClients) {
         const parsed = JSON.parse(savedClients);
         if (Array.isArray(parsed)) setClients(parsed);
@@ -348,7 +383,6 @@ export default function App() {
         const parsed = JSON.parse(savedPendingQuotes);
         setPendingOfflineQuotes(normalizePendingOfflineQuotes(parsed));
       }
-      readMigratedLocalStorage('cotiq_account_id', 'pf_account_id');
       localStorage.removeItem('pf_plan');
       localStorage.removeItem('pf_credits');
       localStorage.removeItem('cotiq_plan');
@@ -368,13 +402,25 @@ export default function App() {
     };
   }, []);
 
-  // Separa cotizaciones por cuenta para que al cerrar sesión no queden visibles las de la cuenta anterior
+  // Aísla cotizaciones, clientes y catálogo por cuenta para que al cerrar sesión no queden visibles los datos de la cuenta anterior
   const activeAccountId = account?.id ? String(account.id) : null;
   const visibleQuotes = (quotes || []).filter((q) => {
     if (!activeAccountId) {
       return q?.ownerAccountId === 'guest';
     }
     return !q?.ownerAccountId || q.ownerAccountId === activeAccountId;
+  });
+  const visibleClients = (clients || []).filter((c) => {
+    if (!activeAccountId) {
+      return c?.ownerAccountId === 'guest';
+    }
+    return !c?.ownerAccountId || c.ownerAccountId === activeAccountId;
+  });
+  const scopedCatalog = (catalog || []).filter((cat) => {
+    if (!activeAccountId) {
+      return cat?.ownerAccountId === 'guest';
+    }
+    return !cat?.ownerAccountId || cat.ownerAccountId === activeAccountId;
   });
 
   const notify = (msg,tone='status') => {
@@ -452,6 +498,7 @@ export default function App() {
       .filter((item) => item.concept.trim())
       .map((item, index) => ({
         id: Date.now() + index,
+        ownerAccountId: activeAccountId || 'guest',
         concept: item.concept.trim(),
         unit: item.unit,
         price: item.price === '' || item.price === null ? null : Number(item.price),
@@ -482,10 +529,11 @@ export default function App() {
 
   const saveCompanyData = (newCompany) => {
     setCompany(newCompany);
+    const storageKey = activeAccountId ? `cotiq_company_${activeAccountId}` : 'cotiq_company_guest';
     try {
-      const serialized=JSON.stringify(newCompany);
-      localStorage.setItem('cotiq_company',serialized);
-      if(localStorage.getItem('cotiq_company')!==serialized)throw new Error('Escritura no verificada.');
+      const serialized = JSON.stringify(newCompany);
+      localStorage.setItem(storageKey, serialized);
+      if (localStorage.getItem(storageKey) !== serialized) throw new Error('Escritura no verificada.');
       setCompanySaveState('saved');
       return true;
     } catch { setCompanySaveState('error');if(companySaveState!=='error')notify('Los cambios de empresa siguen visibles, pero no se guardaron. Revisa el espacio del navegador antes de salir.','error');return false; }
@@ -533,12 +581,19 @@ export default function App() {
   };
 
   const applyAccountSnapshot = (user) => {
+    const accountId = String(user.id);
     setAccount(user);
-    localStorage.setItem('cotiq_account_id', String(user.id));
+    localStorage.setItem('cotiq_account_id', accountId);
     const plan = ['vitalicia', 'creditos'].includes(user.plan) ? user.plan : 'gratis';
     const credits = Number(user.credits);
     setUserPlan(plan);
     setCreditsRemaining(credits);
+    const userCompany = loadCompanyForAccount(accountId);
+    setCompany(userCompany);
+    setCompanySaveState('idle');
+    if (userCompany.signatureIssuer) {
+      setActiveQuote((curr) => curr.signatureIssuer ? curr : { ...curr, signatureIssuer: userCompany.signatureIssuer });
+    }
   };
 
   useEffect(() => {
@@ -546,7 +601,11 @@ export default function App() {
 
     fetch('/api/auth/me')
       .then(async (response) => {
-        if (response.status === 401) return null;
+        if (response.status === 401) {
+          localStorage.removeItem('cotiq_account_id');
+          if (active) setCompany(loadCompanyForAccount(null));
+          return null;
+        }
         const data = await readApiResponse(response, 'No se pudo comprobar la sesión.');
         return data.user;
       })
@@ -877,7 +936,10 @@ export default function App() {
       localStorage.removeItem('cotiq_account_id');
       localStorage.removeItem('cotiq_active_draft');
       localStorage.removeItem('cotiq_active_view');
-      setActiveQuote(buildEmptyQuote());
+      const guestCompany = loadCompanyForAccount(null);
+      setCompany(guestCompany);
+      setCompanySaveState('idle');
+      setActiveQuote(buildEmptyQuote(guestCompany.signatureIssuer));
       setActiveTab('quotes');
       setViewMode('list');
       notify('Sesión cerrada.');
@@ -890,7 +952,7 @@ export default function App() {
   const handleProcessSmartPrompt = async () => {
     if (isProcessingPrompt) return;
     if (!smartPromptText.trim()) { setVoiceFeedback('Escribe o dicta una instrucción para continuar.'); return; }
-    const command = parseWaterproofCommand(smartPromptText, configuredTemplates(catalog));
+    const command = parseWaterproofCommand(smartPromptText, configuredTemplates(scopedCatalog));
     if (command) {
       if (command.error) { setVoiceFeedback(command.error); notify(command.error); return; }
       setWaterproofVoiceRequest({ ...command, quoteId: activeQuote.id, requestId: crypto.randomUUID() });
@@ -1010,10 +1072,14 @@ Texto del usuario: "${smartPromptText}"`;
 
         if (fields.clientName) {
           setClients(prevClients => {
-            const exists = (prevClients || []).some(c => (c.name || '').toLowerCase() === fields.clientName.toLowerCase());
+            const exists = (prevClients || []).some(c =>
+              (c.name || '').toLowerCase() === fields.clientName.toLowerCase() &&
+              (!activeAccountId ? c?.ownerAccountId === 'guest' : (!c?.ownerAccountId || c.ownerAccountId === activeAccountId))
+            );
             if (!exists) {
-              const newClient = {
+              const createdClient = {
                 id: Date.now(),
+                ownerAccountId: activeAccountId || 'guest',
                 name: fields.clientName,
                 contact: fields.clientContact || '',
                 phone: fields.clientPhone || '',
@@ -1021,7 +1087,7 @@ Texto del usuario: "${smartPromptText}"`;
                 rfc: fields.clientRfc || '',
                 location: fields.projectLocation || ''
               };
-              const updatedClients = [newClient, ...(prevClients || [])];
+              const updatedClients = [createdClient, ...(prevClients || [])];
               localStorage.setItem('cotiq_clients', JSON.stringify(updatedClients));
               return updatedClients;
             }
@@ -1125,7 +1191,11 @@ Texto del usuario: "${smartPromptText}"`;
 
   const handleSaveQuoteClient = quote => {
     const saved = saveQuoteClient(localStorage, quote);
-    setClients(saved.clients);
+    const taggedClients = (saved.clients || []).map((c) =>
+      c.ownerAccountId ? c : { ...c, ownerAccountId: activeAccountId || 'guest' }
+    );
+    localStorage.setItem('cotiq_clients', JSON.stringify(taggedClients));
+    setClients(taggedClients);
     return saved.client;
   };
 
@@ -1245,7 +1315,11 @@ Texto del usuario: "${smartPromptText}"`;
 
   const handleSaveTemplate = (template, previous) => {
     const saved = saveWaterproofTemplate(localStorage, catalog, template, previous);
-    setCatalog(saved.catalog);
+    const taggedCatalog = (saved.catalog || []).map((item) =>
+      item.ownerAccountId ? item : { ...item, ownerAccountId: activeAccountId || 'guest' }
+    );
+    localStorage.setItem('cotiq_catalog', JSON.stringify(taggedCatalog));
+    setCatalog(taggedCatalog);
     notify('Plantilla confirmada. Los documentos anteriores conservan sus tarifas.');
     return saved.record;
   };
@@ -1296,8 +1370,21 @@ Texto del usuario: "${smartPromptText}"`;
   const totalCotizadoSum = visibleQuotes.reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
 
   const totalAprobadoSum = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Aprobado').reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
-  const visibleClients=(clients || []).filter(c=>[c?.name,c?.contact,c?.phone,c?.email].some(value=>String(value || '').toLowerCase().includes((clientSearch || '').toLowerCase())));
-  const visibleCatalog=(catalog || []).filter(cat=>`${cat?.concept || ''} ${cat?.category || suggestCatalogCategory(cat?.concept || '')}`.toLowerCase().includes((catalogSearch || '').toLowerCase())).filter(cat=>catalogCategoryFilter==='Todas' || (cat?.category || suggestCatalogCategory(cat?.concept || ''))===catalogCategoryFilter);
+  const filteredClients = visibleClients.filter(c =>
+    [c?.name, c?.contact, c?.phone, c?.email].some(value =>
+      String(value || '').toLowerCase().includes((clientSearch || '').toLowerCase())
+    )
+  );
+  const visibleCatalog = scopedCatalog
+    .filter(cat =>
+      `${cat?.concept || ''} ${cat?.category || suggestCatalogCategory(cat?.concept || '')}`
+        .toLowerCase()
+        .includes((catalogSearch || '').toLowerCase())
+    )
+    .filter(cat =>
+      catalogCategoryFilter === 'Todas' ||
+      (cat?.category || suggestCatalogCategory(cat?.concept || '')) === catalogCategoryFilter
+    );
 
   const handleWhatsApp = async () => {
     if (!canUseQuote()) return;
@@ -1775,8 +1862,8 @@ Texto del usuario: "${smartPromptText}"`;
 
             <WaterproofQuotePanel
               key={activeQuote.id}
-              catalog={catalog || []}
-              clients={clients || []}
+              catalog={scopedCatalog}
+              clients={visibleClients}
               onSelectClient={handleSelectClient}
               onSaveClient={handleSaveQuoteClient}
               quote={activeQuote}
@@ -1977,13 +2064,13 @@ Texto del usuario: "${smartPromptText}"`;
             </section>}
 
             {editorTool === 'manual' && <section className="cotiq-manual">
-            {(catalog || []).length > 0 && (
+            {scopedCatalog.length > 0 && (
               <div className="bg-slate-900/50 border border-slate-800 p-3 rounded-2xl flex items-center justify-between gap-2 overflow-x-auto">
                 <span className="text-xs font-semibold text-slate-400 flex items-center gap-1 flex-shrink-0">
                   <Package className="w-3.5 h-3.5 text-emerald-400" /> Insertar del Catálogo:
                 </span>
                 <div className="flex gap-2">
-                  {catalog.map((cat, idx) => (
+                  {scopedCatalog.map((cat, idx) => (
                     <button
                       key={cat.id ?? `catalog-select-${idx}`}
                       onClick={() => handleSelectCatalogItem(cat)}
@@ -2319,8 +2406,8 @@ Texto del usuario: "${smartPromptText}"`;
             </div>
 
             <div className="cq-client-directory grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {visibleClients.length===0 && <p role="status" className="cotiq-module-empty">{clients.length?'No hay clientes que coincidan con tu búsqueda.':'Tu directorio está listo. Registra un cliente para reutilizar sus datos al cotizar.'}</p>}
-              {visibleClients.map((c, idx) => (
+              {filteredClients.length===0 && <p role="status" className="cotiq-module-empty">{visibleClients.length?'No hay clientes que coincidan con tu búsqueda.':'Tu directorio está listo. Registra un cliente para reutilizar sus datos al cotizar.'}</p>}
+              {filteredClients.map((c, idx) => (
                   <div key={c.id ?? `client-card-${idx}`} className="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-start">
                     <div className="space-y-1">
                       <p className="font-bold text-sm text-slate-100">{c?.name || 'Sin nombre'}</p>
@@ -2372,7 +2459,11 @@ Texto del usuario: "${smartPromptText}"`;
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!newClient.name.trim()) return;
-                      const created = { id: Date.now(), ...newClient };
+                      const created = {
+                        id: Date.now(),
+                        ownerAccountId: activeAccountId || 'guest',
+                        ...newClient
+                      };
                       const updated = [created, ...(clients || [])];
                       try {
                         const serialized=JSON.stringify(updated);localStorage.setItem('cotiq_clients',serialized);
@@ -2484,7 +2575,7 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
             </div>
 
-            <WaterproofLibrary catalog={catalog || []} onSave={handleSaveTemplate} />
+            <WaterproofLibrary catalog={scopedCatalog} onSave={handleSaveTemplate} />
             <p className="text-xs text-slate-400">
               La lectura de PDF o foto requiere la integración externa configurada. Revisa los conceptos y precios; importarlos no los convierte en tarifas confirmadas.
             </p>
@@ -2618,7 +2709,7 @@ Texto del usuario: "${smartPromptText}"`;
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {visibleCatalog.length===0 && <p role="status" className="cotiq-module-empty">{catalog.length?'No hay conceptos para estos filtros.':'Configura un servicio habitual arriba o agrega un concepto con su precio confirmado.'}</p>}
+              {visibleCatalog.length===0 && <p role="status" className="cotiq-module-empty">{scopedCatalog.length?'No hay conceptos para estos filtros.':'Configura un servicio habitual arriba o agrega un concepto con su precio confirmado.'}</p>}
               {visibleCatalog.map((cat, idx) => (
                   <div key={cat.id ?? `catalog-card-${idx}`} className="cotiq-catalog-row bg-slate-900/60 border border-slate-800 p-4 rounded-2xl flex justify-between items-center hover:border-slate-700 transition-colors">
                     <div className="space-y-1">
@@ -2678,6 +2769,7 @@ Texto del usuario: "${smartPromptText}"`;
                       if (!newCatalogItem.concept.trim()) return;
                       const created = {
                         id: Date.now(),
+                        ownerAccountId: activeAccountId || 'guest',
                         concept: newCatalogItem.concept,
                         unit: newCatalogItem.unit,
                         price: Number(newCatalogItem.price) || 0,
