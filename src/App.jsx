@@ -47,6 +47,9 @@ import WaterproofQuotePanel from './WaterproofQuotePanel.jsx';
 import WaterproofLibrary from './WaterproofLibrary.jsx';
 import QuoteReview from './QuoteReview.jsx';
 import EditorToolDialog from './EditorToolDialog.jsx';
+import RoofPhotoDiagnosisPanel from './RoofPhotoDiagnosisPanel.jsx';
+import WarehouseOrderModal from './WarehouseOrderModal.jsx';
+import { syncPhotoDiagnosisMetadata } from './quote-differentiators-pro.js';
 import './editor-workbench.css';
 import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
 import { buildThreeTierComparison } from './quote-differentiators.js';
@@ -1189,10 +1192,12 @@ Texto del usuario: "${smartPromptText}"`;
     notify('Preparando fotografías…','loading');
     const results=await Promise.allSettled(files.map(prepareQuotePhoto));
     if(displayedQuoteId.current!==quoteId){notify('Cambiaste de cotización durante la carga. Vuelve a elegir las fotos en el documento correcto.','error');return;}
-    const images=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
+    const images=results
+      .filter(result=>result.status==='fulfilled')
+      .map(result=>syncPhotoDiagnosisMetadata(result.value));
     if(images.length)setActiveQuote(current=>current.id===quoteId?{...current,photos:[...(current.photos || []),...images]}:current);
     const failed=results.length-images.length;
-    notify(failed?`Se adjuntaron ${images.length} imágenes; ${failed} no se pudieron leer. Prueba con JPEG o PNG.`:'Foto(s) de obra optimizadas y adjuntadas',failed?'error':'success');
+    notify(failed?`Se adjuntaron ${images.length} imágenes; ${failed} no se pudieron leer. Prueba con JPEG o PNG.`:'Foto(s) adjuntadas: elige el diagnóstico técnico abajo',failed?'error':'success');
   };
 
   const handleDuplicateQuote = (quoteToDuplicate) => {
@@ -1908,6 +1913,21 @@ Texto del usuario: "${smartPromptText}"`;
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setEditorTool('warehouse')}
+                  className="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/30 hover:bg-emerald-950/50 text-xs font-semibold text-emerald-300 flex items-center gap-1.5"
+                >
+                  <Package size={14} aria-hidden="true" />Surtido Bodega
+                </button>
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('roof-photo-diagnosis')?.scrollIntoView({ behavior: 'smooth' })}
+                  className="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 flex items-center gap-1.5"
+                >
+                  <ImageIcon size={14} aria-hidden="true" />
+                  Diagnóstico Fotos{activeQuote.photos?.length ? ` (${activeQuote.photos.length})` : ''}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setEditorTool('financial')}
                   className="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 flex items-center gap-1.5"
                 >
@@ -1948,9 +1968,20 @@ Texto del usuario: "${smartPromptText}"`;
               onVoiceHandled={setWaterproofVoiceRequest}
               onReview={() => { if (waterproofPending) { notify('Completa el servicio, la superficie y las cantidades indicadas antes de revisar.'); return; } setReviewSaveError(''); setActiveQuote(current => prepareNewCommercialData(current, company, visibleQuotes)); setReviewOpen(true); }}
             />
+
+            <RoofPhotoDiagnosisPanel
+              quote={activeQuote}
+              onChange={(nextQuote) => setActiveQuote(nextQuote)}
+              onPhotoUpload={handlePhotoUpload}
+            />
+
             {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={visibleQuotes} saveError={reviewSaveError} onOpenPlans={() => { setReviewOpen(false); setReviewSaveError(''); setActiveTab('plans'); }} onSaveBusiness={issuer=>saveCompanyData({...company,name:issuer.name||'',phone:issuer.phone||'',email:issuer.email||''})} generalTerms={company.defaultTerms} onChange={next => { setReviewSaveError(''); setActiveQuote(next); }} onClose={() => { setReviewOpen(false); setReviewSaveError(''); }} onSave={handleSaveActiveQuote} onSignIssuer={() => openSignatureModal('issuer')} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); window.scrollTo(0,0); } }} onShare={handleWhatsApp} />}
-            {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado'})[editorTool]} description="Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión." onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
+            {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado',warehouse:'Lista de surtido para bodega'})[editorTool]} description={editorTool === 'warehouse' ? 'Panel privado para calcular cubetas, rollos y materiales comerciales antes de ir a tienda.' : 'Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión.'} onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
+            {editorTool === 'warehouse' && (
+              <WarehouseOrderModal quote={activeQuote} onNotify={notify} />
+            )}
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
+              <button type="button" onClick={() => setEditorTool('warehouse')}><Package size={18} aria-hidden="true" />Lista de surtido (bodega)</button>
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
               <button type="button" onClick={() => setEditorTool('margin')}><Calculator size={18} aria-hidden="true" />Calculadora de margen</button>
               <button type="button" onClick={() => setEditorTool('signatures')}><PenTool size={18} aria-hidden="true" />Firmas</button>
