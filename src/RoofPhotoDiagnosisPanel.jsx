@@ -56,19 +56,22 @@ function buildFormattedCaption(photo, index) {
 }
 
 function normalizePhotoItem(photo, index) {
+  const base = typeof photo === 'string' ? { dataUrl: photo } : { ...photo };
   const resolvedImage =
-    photo.dataUrl || photo.url || photo.src || photo.previewUrl || photo.preview || '';
-  const caption = buildFormattedCaption(photo, index);
+    base.dataUrl || base.url || base.src || base.image || base.previewUrl || base.preview || '';
+  const caption = buildFormattedCaption(base, index);
 
   return {
-    ...photo,
-    id: photo.id || `evidencia-${Date.now()}-${index}`,
+    ...base,
+    id: base.id || `evidencia-${Date.now()}-${index}`,
     url: resolvedImage,
     dataUrl: resolvedImage,
     src: resolvedImage,
+    image: resolvedImage,
     previewUrl: resolvedImage,
     preview: resolvedImage,
     caption,
+    note: caption,
     description: caption,
     label: caption,
   };
@@ -79,45 +82,62 @@ function fileToCompressedDataUrl(file) {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
     reader.onload = () => {
+      const rawResult = String(reader.result || '');
       const img = new Image();
-      img.onerror = () => resolve(String(reader.result || ''));
+      img.onerror = () => resolve(rawResult);
       img.onload = () => {
-        const maxWidth = 1200;
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result || ''));
-          return;
+        try {
+          const maxWidth = 1200;
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawResult);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        } catch {
+          resolve(rawResult);
         }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
       };
-      img.src = String(reader.result || '');
+      img.src = rawResult;
     };
     reader.readAsDataURL(file);
   });
 }
 
 export default function RoofPhotoDiagnosisPanel({
-  photos = [],
-  value,
+  quote,
+  photos,
   onChange,
   onPhotosChange,
 }) {
   const fileInputRef = useRef(null);
-  const currentPhotos = Array.isArray(photos) ? photos : Array.isArray(value) ? value : [];
+  const currentPhotos = Array.isArray(quote?.photos)
+    ? quote.photos
+    : Array.isArray(photos)
+      ? photos
+      : [];
 
   const emitChange = (nextList) => {
     const normalized = nextList.map((item, idx) => normalizePhotoItem(item, idx));
-    if (typeof onChange === 'function') onChange(normalized);
-    if (typeof onPhotosChange === 'function') onPhotosChange(normalized);
+    if (quote && typeof quote === 'object' && typeof onChange === 'function') {
+      onChange({ ...quote, photos: normalized });
+      return;
+    }
+    if (typeof onPhotosChange === 'function') {
+      onPhotosChange(normalized);
+    } else if (typeof onChange === 'function') {
+      onChange(normalized);
+    }
   };
 
   const handleFilesSelected = async (event) => {
     const files = Array.from(event.target.files || []);
+    event.target.value = '';
     if (!files.length) return;
 
     const uploaded = await Promise.all(
@@ -130,6 +150,7 @@ export default function RoofPhotoDiagnosisPanel({
             dataUrl,
             url: dataUrl,
             src: dataUrl,
+            image: dataUrl,
             severity: 'urgente',
             tag: '',
             finding: '',
@@ -141,12 +162,11 @@ export default function RoofPhotoDiagnosisPanel({
     );
 
     emitChange([...currentPhotos, ...uploaded]);
-    event.target.value = '';
   };
 
   const updatePhoto = (index, patch) => {
     const updated = currentPhotos.map((item, idx) =>
-      idx === index ? { ...item, ...patch } : item
+      idx === index ? { ...(typeof item === 'string' ? { dataUrl: item } : item), ...patch } : item
     );
     emitChange(updated);
   };
@@ -167,6 +187,7 @@ export default function RoofPhotoDiagnosisPanel({
 
   return (
     <section
+      id="roof-photo-diagnosis"
       style={{
         backgroundColor: '#ffffff',
         color: '#0f172a',
@@ -266,13 +287,14 @@ export default function RoofPhotoDiagnosisPanel({
           }}
         >
           {currentPhotos.map((photo, index) => {
+            const item = typeof photo === 'string' ? { dataUrl: photo } : photo;
             const thumbSrc =
-              photo.dataUrl || photo.url || photo.src || photo.previewUrl || photo.preview || '';
-            const isUrgent = (photo.severity || 'urgente') === 'urgente';
+              item.dataUrl || item.url || item.src || item.image || item.previewUrl || item.preview || '';
+            const isUrgent = (item.severity || 'urgente') === 'urgente';
 
             return (
               <div
-                key={photo.id || index}
+                key={item.id || index}
                 style={{
                   backgroundColor: '#f8fafc',
                   color: '#0f172a',
@@ -384,7 +406,7 @@ export default function RoofPhotoDiagnosisPanel({
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                       {DIAGNOSIS_PRESETS.map((preset) => {
-                        const selected = photo.tag === preset.label;
+                        const selected = item.tag === preset.label;
                         return (
                           <button
                             key={preset.id}
@@ -423,7 +445,7 @@ export default function RoofPhotoDiagnosisPanel({
                   </label>
                   <input
                     type="text"
-                    value={photo.finding || ''}
+                    value={item.finding || ''}
                     onChange={(e) => updatePhoto(index, { finding: e.target.value })}
                     placeholder="Ej. Fisura longitudinal en losa con filtración activa"
                     style={{
@@ -453,7 +475,7 @@ export default function RoofPhotoDiagnosisPanel({
                   </label>
                   <input
                     type="text"
-                    value={photo.solution || ''}
+                    value={item.solution || ''}
                     onChange={(e) => updatePhoto(index, { solution: e.target.value })}
                     placeholder="Ej. Apertura de grieta, sellado con poliuretano y refuerzo de tela"
                     style={{
