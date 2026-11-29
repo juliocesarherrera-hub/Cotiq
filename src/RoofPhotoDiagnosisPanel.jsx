@@ -1,53 +1,212 @@
 import React, { useRef } from 'react';
-import { Image as ImageIcon, Upload, Trash2, AlertTriangle, ShieldCheck } from 'lucide-react';
-import { ROOF_DEFECT_PRESETS, syncPhotoDiagnosisMetadata } from './quote-differentiators-pro.js';
+import { Camera, AlertTriangle, ShieldCheck, Trash2 } from 'lucide-react';
 
-export default function RoofPhotoDiagnosisPanel({ quote, onChange, onPhotoUpload }) {
+const DIAGNOSIS_PRESETS = [
+  {
+    id: 'grieta',
+    label: 'Grieta activa',
+    severity: 'urgente',
+    finding: 'Grieta activa en losa con riesgo directo de filtración al interior.',
+    solution: 'Apertura mecánica en "V", limpieza, sellado con poliuretano elastomérico y refuerzo con tela.',
+  },
+  {
+    id: 'pretil',
+    label: 'Pretil / chaflán',
+    severity: 'urgente',
+    finding: 'Desprendimiento o fisura en unión de pretil y chaflán perimetral.',
+    solution: 'Resane de chaflán, sellado de junta perimetral y remate reforzado a 15 cm de altura.',
+  },
+  {
+    id: 'encharcamiento',
+    label: 'Encharcamiento',
+    severity: 'preventivo',
+    finding: 'Zona con acumulación recurrente de agua pluvial por pendiente deficiente.',
+    solution: 'Refuerzo de doble capa impermeabilizante con malla de poliéster en área crítica.',
+  },
+  {
+    id: 'bajante',
+    label: 'Bajante pluvial',
+    severity: 'urgente',
+    finding: 'Boquilla o bajante pluvial con sello fatigado y obstrucción parcial.',
+    solution: 'Limpieza de boquilla, sellado perimetral hermético y refuerzo de embudo pluvial.',
+  },
+  {
+    id: 'cristalizado',
+    label: 'Sistema cristalizado',
+    severity: 'preventivo',
+    finding: 'Impermeabilizante existente reseco, cuarteado y con pérdida de elasticidad.',
+    solution: 'Retiro de material falso, aplicación de sellador primario y sistema nuevo completo.',
+  },
+];
+
+function buildFormattedCaption(photo, index) {
+  const severityTag = (photo.severity || 'urgente') === 'urgente' ? 'URGENTE' : 'PREVENTIVO';
+  const tagText = photo.tag ? ` · ${photo.tag}` : '';
+  const finding = (photo.finding || '').trim();
+  const solution = (photo.solution || '').trim();
+
+  if (!finding && !solution) {
+    return `Fotografía ${index + 1}`;
+  }
+
+  const parts = [`[${severityTag}${tagText}]`];
+  if (finding) parts.push(`Hallazgo: ${finding}`);
+  if (solution) parts.push(`Solución incluida: ${solution}`);
+  return parts.join(' ');
+}
+
+function normalizePhotoItem(photo, index) {
+  const resolvedImage =
+    photo.dataUrl || photo.url || photo.src || photo.previewUrl || photo.preview || '';
+  const caption = buildFormattedCaption(photo, index);
+
+  return {
+    ...photo,
+    id: photo.id || `evidencia-${Date.now()}-${index}`,
+    url: resolvedImage,
+    dataUrl: resolvedImage,
+    src: resolvedImage,
+    previewUrl: resolvedImage,
+    preview: resolvedImage,
+    caption,
+    description: caption,
+    label: caption,
+  };
+}
+
+function fileToCompressedDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result || ''));
+      img.onload = () => {
+        const maxWidth = 1200;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result || ''));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function RoofPhotoDiagnosisPanel({
+  photos = [],
+  value,
+  onChange,
+  onPhotosChange,
+}) {
   const fileInputRef = useRef(null);
-  const photos = Array.isArray(quote?.photos) ? quote.photos : [];
+  const currentPhotos = Array.isArray(photos) ? photos : Array.isArray(value) ? value : [];
 
-  const updatePhotoAt = (index, updates) => {
-    const nextPhotos = photos.map((photo, idx) =>
-      idx === index ? syncPhotoDiagnosisMetadata(photo, updates) : photo
-    );
-    onChange({ ...quote, photos: nextPhotos });
+  const emitChange = (nextList) => {
+    const normalized = nextList.map((item, idx) => normalizePhotoItem(item, idx));
+    if (typeof onChange === 'function') onChange(normalized);
+    if (typeof onPhotosChange === 'function') onPhotosChange(normalized);
   };
 
-  const applyPresetToPhoto = (index, preset) => {
-    updatePhotoAt(index, {
-      defectId: preset.id,
-      defectLabel: preset.label,
-      priority: preset.priority,
+  const handleFilesSelected = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    const uploaded = await Promise.all(
+      files.map(async (file, idx) => {
+        const dataUrl = await fileToCompressedDataUrl(file);
+        return normalizePhotoItem(
+          {
+            id: `evidencia-${Date.now()}-${idx}`,
+            name: file.name,
+            dataUrl,
+            url: dataUrl,
+            src: dataUrl,
+            severity: 'urgente',
+            tag: '',
+            finding: '',
+            solution: '',
+          },
+          currentPhotos.length + idx
+        );
+      })
+    );
+
+    emitChange([...currentPhotos, ...uploaded]);
+    event.target.value = '';
+  };
+
+  const updatePhoto = (index, patch) => {
+    const updated = currentPhotos.map((item, idx) =>
+      idx === index ? { ...item, ...patch } : item
+    );
+    emitChange(updated);
+  };
+
+  const applyPreset = (index, preset) => {
+    updatePhoto(index, {
+      tag: preset.label,
+      severity: preset.severity,
       finding: preset.finding,
-      solution: preset.solution
+      solution: preset.solution,
     });
   };
 
-  const removePhotoAt = (index) => {
-    const nextPhotos = photos.filter((_, idx) => idx !== index);
-    onChange({ ...quote, photos: nextPhotos });
+  const removePhoto = (index) => {
+    const filtered = currentPhotos.filter((_, idx) => idx !== index);
+    emitChange(filtered);
   };
 
   return (
     <section
-      id="roof-photo-diagnosis"
-      aria-labelledby="roof-diagnosis-title"
-      className="mt-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 space-y-4"
+      style={{
+        backgroundColor: '#ffffff',
+        color: '#0f172a',
+        border: '1px solid #cbd5e1',
+        borderRadius: '16px',
+        padding: '20px',
+        marginTop: '20px',
+        boxShadow: '0 4px 14px rgba(15, 23, 42, 0.06)',
+      }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          marginBottom: '16px',
+        }}
+      >
         <div>
-          <div className="flex items-center gap-2">
-            <ImageIcon className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            <h2 id="roof-diagnosis-title" className="text-sm font-bold text-slate-100">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <Camera size={18} color="#14532d" />
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
               Diagnóstico Fotográfico Guiado de Azotea
-            </h2>
-            {photos.length > 0 && (
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
-                {photos.length} evidencia{photos.length > 1 ? 's' : ''}
-              </span>
-            )}
+            </h3>
+            <span
+              style={{
+                backgroundColor: '#dcfce7',
+                color: '#14532d',
+                fontSize: '12px',
+                fontWeight: 700,
+                padding: '2px 10px',
+                borderRadius: '999px',
+              }}
+            >
+              {currentPhotos.length} {currentPhotos.length === 1 ? 'evidencia' : 'evidencias'}
+            </span>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#475569' }}>
             Etiqueta las fotos de tu inspección en 1 toque. El hallazgo y la solución incluida se insertan debajo de cada imagen en el PDF final.
           </p>
         </div>
@@ -58,147 +217,258 @@ export default function RoofPhotoDiagnosisPanel({ quote, onChange, onPhotoUpload
             type="file"
             accept="image/*"
             multiple
-            onChange={(e) => {
-              onPhotoUpload(e);
-              e.target.value = '';
-            }}
-            className="hidden"
-            aria-label="Subir fotografías de diagnóstico de azotea"
+            onChange={handleFilesSelected}
+            style={{ display: 'none' }}
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/15"
+            style={{
+              backgroundColor: '#14532d',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '10px',
+              padding: '10px 16px',
+              fontSize: '13px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
           >
-            <Upload className="w-3.5 h-3.5" /> Subir fotos de inspección
+            <Camera size={16} />
+            Subir fotos de inspección
           </button>
         </div>
       </div>
 
-      {photos.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 p-4 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span>
-            Agrega fotos de grietas, chaflanes, encharcamientos o bajantes para justificar técnicamente el presupuesto ante tu cliente.
-          </span>
+      {currentPhotos.length === 0 ? (
+        <div
+          style={{
+            backgroundColor: '#f8fafc',
+            border: '1px dashed #94a3b8',
+            borderRadius: '12px',
+            padding: '24px',
+            textAlign: 'center',
+            color: '#475569',
+            fontSize: '13px',
+          }}
+        >
+          Aún no hay fotografías adjuntas. Sube fotos de grietas, pretiles, bajantes o estado actual de la losa para incluir su dictamen técnico en la cotización.
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {photos.map((photo, index) => {
-            const imgSrc = photo?.dataUrl || photo?.url || photo?.src || (typeof photo === 'string' ? photo : '');
-            const priority = photo?.priority || 'Urgente';
-            const activeDefectId = photo?.defectId || '';
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: '16px',
+          }}
+        >
+          {currentPhotos.map((photo, index) => {
+            const thumbSrc =
+              photo.dataUrl || photo.url || photo.src || photo.previewUrl || photo.preview || '';
+            const isUrgent = (photo.severity || 'urgente') === 'urgente';
 
             return (
-              <article
-                key={photo?.id || `diag-photo-${index}`}
-                className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5 space-y-3"
+              <div
+                key={photo.id || index}
+                style={{
+                  backgroundColor: '#f8fafc',
+                  color: '#0f172a',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '14px',
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
               >
-                <div className="flex gap-3 items-start">
-                  {imgSrc && (
-                    <img
-                      src={imgSrc}
-                      alt={photo?.defectLabel || `Evidencia en azotea ${index + 1}`}
-                      className="w-24 h-24 rounded-xl object-cover border border-slate-800 shrink-0 bg-slate-900"
-                    />
-                  )}
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-slate-300">
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                  <div
+                    style={{
+                      width: '84px',
+                      height: '84px',
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      border: '1px solid #cbd5e1',
+                      backgroundColor: '#e2e8f0',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {thumbSrc ? (
+                      <img
+                        src={thumbSrc}
+                        alt={`Evidencia ${index + 1}`}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    ) : null}
+                  </div>
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        marginBottom: '8px',
+                      }}
+                    >
+                      <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
                         Evidencia #{index + 1}
                       </span>
-                      <div className="flex items-center gap-1.5">
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <button
                           type="button"
-                          onClick={() => updatePhotoAt(index, { priority: 'Urgente' })}
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold inline-flex items-center gap-1 border transition-colors ${
-                            priority === 'Urgente'
-                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                              : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
-                          }`}
+                          onClick={() => updatePhoto(index, { severity: 'urgente' })}
+                          style={{
+                            backgroundColor: isUrgent ? '#dc2626' : '#ffffff',
+                            color: isUrgent ? '#ffffff' : '#991b1b',
+                            border: '1px solid #fca5a5',
+                            borderRadius: '8px',
+                            padding: '4px 10px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
                         >
-                          <AlertTriangle className="w-3 h-3" /> Urgente
+                          <AlertTriangle size={13} />
+                          Urgente
                         </button>
+
                         <button
                           type="button"
-                          onClick={() => updatePhotoAt(index, { priority: 'Preventivo' })}
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold inline-flex items-center gap-1 border transition-colors ${
-                            priority === 'Preventivo'
-                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                              : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
-                          }`}
+                          onClick={() => updatePhoto(index, { severity: 'preventivo' })}
+                          style={{
+                            backgroundColor: !isUrgent ? '#14532d' : '#ffffff',
+                            color: !isUrgent ? '#ffffff' : '#14532d',
+                            border: '1px solid #86efac',
+                            borderRadius: '8px',
+                            padding: '4px 10px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
                         >
-                          <ShieldCheck className="w-3 h-3" /> Preventivo
+                          <ShieldCheck size={13} />
+                          Preventivo
                         </button>
+
                         <button
                           type="button"
-                          aria-label={`Eliminar fotografía ${index + 1}`}
-                          onClick={() => removePhotoAt(index)}
-                          className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/40"
+                          onClick={() => removePhoto(index)}
+                          title="Eliminar evidencia"
+                          style={{
+                            backgroundColor: '#ffffff',
+                            color: '#b91c1c',
+                            border: '1px solid #fecaca',
+                            borderRadius: '8px',
+                            padding: '5px 7px',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                          }}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5">
-                      {ROOF_DEFECT_PRESETS.map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => applyPresetToPhoto(index, preset)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
-                            activeDefectId === preset.id
-                              ? 'bg-emerald-500 text-emerald-950 border-emerald-400 font-bold'
-                              : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-600'
-                          }`}
-                        >
-                          {preset.shortLabel}
-                        </button>
-                      ))}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {DIAGNOSIS_PRESETS.map((preset) => {
+                        const selected = photo.tag === preset.label;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => applyPreset(index, preset)}
+                            style={{
+                              backgroundColor: selected ? '#14532d' : '#ffffff',
+                              color: selected ? '#ffffff' : '#1e293b',
+                              border: selected ? '1px solid #14532d' : '1px solid #cbd5e1',
+                              borderRadius: '8px',
+                              padding: '5px 10px',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-2 text-xs">
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
-                      Hallazgo técnico observado
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ej. Grieta longitudinal en losa con filtración activa..."
-                      value={photo?.finding || ''}
-                      onChange={(e) =>
-                        updatePhotoAt(index, {
-                          defectLabel: photo?.defectLabel || 'Punto crítico detectado en inspección',
-                          priority,
-                          finding: e.target.value
-                        })
-                      }
-                      className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
-                      Solución incluida en esta cotización
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ej. Apertura en V, sellador de poliuretano y doble membrana..."
-                      value={photo?.solution || ''}
-                      onChange={(e) =>
-                        updatePhotoAt(index, {
-                          defectLabel: photo?.defectLabel || 'Punto crítico detectado en inspección',
-                          priority,
-                          solution: e.target.value
-                        })
-                      }
-                      className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#1e293b',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    Hallazgo técnico observado
+                  </label>
+                  <input
+                    type="text"
+                    value={photo.finding || ''}
+                    onChange={(e) => updatePhoto(index, { finding: e.target.value })}
+                    placeholder="Ej. Fisura longitudinal en losa con filtración activa"
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      backgroundColor: '#ffffff',
+                      color: '#0f172a',
+                      border: '1px solid #94a3b8',
+                      borderRadius: '8px',
+                      padding: '8px 12px',
+                      fontSize: '13px',
+                    }}
+                  />
                 </div>
-              </article>
+
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#1e293b',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    Solución incluida en esta cotización
+                  </label>
+                  <input
+                    type="text"
+                    value={photo.solution || ''}
+                    onChange={(e) => updatePhoto(index, { solution: e.target.value })}
+                    placeholder="Ej. Apertura de grieta, sellado con poliuretano y refuerzo de tela"
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      backgroundColor: '#ffffff',
+                      color: '#0f172a',
+                      border: '1px solid #94a3b8',
+                      borderRadius: '8px',
+                      padding: '8px 12px',
+                      fontSize: '13px',
+                    }}
+                  />
+                </div>
+              </div>
             );
           })}
         </div>
