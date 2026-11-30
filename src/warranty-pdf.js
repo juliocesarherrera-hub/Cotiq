@@ -115,36 +115,49 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
   const border = [203, 213, 225];
 
   pdf.setFillColor(...emeraldDark);
-  pdf.rect(0, 0, 210, 34, 'F');
+  pdf.rect(0, 0, 210, 36, 'F');
 
   let textStartX = left;
   if (safeLogo) {
     try {
       const fmt = safeLogo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
       pdf.setFillColor(255, 255, 255);
-      pdf.roundedRect(left, 6, 22, 22, 2, 2, 'F');
-      pdf.addImage(safeLogo, fmt, left + 1.5, 7.5, 19, 19);
+      pdf.roundedRect(left, 7, 22, 22, 2, 2, 'F');
+      pdf.addImage(safeLogo, fmt, left + 1.5, 8.5, 19, 19);
       textStartX = left + 26;
     } catch {
       textStartX = left;
     }
   }
 
+  const maxHeaderLeftW = Math.max(60, right - textStartX - 62);
+  const fitHeaderLine = (txt) => pdf.splitTextToSize(String(txt), maxHeaderLeftW)[0] || '';
+
   pdf.setTextColor(255, 255, 255);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(13);
-  pdf.text((issuer.name || 'Contratista Especializado').slice(0, 42), textStartX, 14);
+  pdf.text(fitHeaderLine(issuer.name || 'Contratista Especializado'), textStartX, 12);
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(8.5);
-  const contactLine = [issuer.phone ? `Tel: ${issuer.phone}` : '', issuer.email || '', issuer.rfc ? `RFC: ${issuer.rfc}` : '']
+  let headerY = 17.5;
+
+  const phoneAndRfc = [issuer.phone ? `Tel: ${issuer.phone}` : '', issuer.rfc ? `RFC: ${issuer.rfc}` : '']
     .filter(Boolean)
-    .join('  |  ');
-  if (contactLine) {
-    pdf.text(contactLine.slice(0, 75), textStartX, 20);
+    .join(' · ');
+  if (phoneAndRfc) {
+    pdf.text(fitHeaderLine(phoneAndRfc), textStartX, headerY);
+    headerY += 4.8;
   }
+
+  if (issuer.email) {
+    pdf.text(fitHeaderLine(issuer.email), textStartX, headerY);
+    headerY += 4.8;
+  }
+
   if (issuer.address) {
-    pdf.text(String(issuer.address).slice(0, 75), textStartX, 25.5);
+    pdf.setFontSize(8);
+    pdf.text(fitHeaderLine(issuer.address), textStartX, headerY);
   }
 
   pdf.setFont('helvetica', 'bold');
@@ -156,7 +169,7 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
   pdf.setFontSize(8);
   pdf.text(`Vigencia: ${years} ${years === 1 ? 'año' : 'años'}`, right, 25.5, { align: 'right' });
 
-  let y = 42;
+  let y = 43;
 
   pdf.setFillColor(...emeraldLight);
   pdf.setDrawColor(134, 239, 172);
