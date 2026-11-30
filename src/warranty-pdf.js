@@ -115,77 +115,70 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
   const border = [203, 213, 225];
 
   pdf.setFillColor(...emeraldDark);
-  pdf.rect(0, 0, 210, 36, 'F');
+  pdf.rect(0, 0, 210, 5, 'F');
 
   let textStartX = left;
   if (safeLogo) {
     try {
       const fmt = safeLogo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
-      pdf.setFillColor(255, 255, 255);
-      pdf.roundedRect(left, 7, 22, 22, 2, 2, 'F');
-      pdf.addImage(safeLogo, fmt, left + 1.5, 8.5, 19, 19);
-      textStartX = left + 26;
+      pdf.addImage(safeLogo, fmt, left, 11, 20, 20);
+      textStartX = left + 24;
     } catch {
       textStartX = left;
     }
   }
 
-  const badgeW = 64;
-  const badgeX = right - badgeW;
-  const badgeY = 6.5;
-  const badgeH = 23;
-
-  const maxHeaderLeftW = Math.max(58, badgeX - textStartX - 6);
+  const maxHeaderLeftW = 92;
   const fitHeaderLine = (txt) => pdf.splitTextToSize(String(txt), maxHeaderLeftW)[0] || '';
 
-  pdf.setTextColor(255, 255, 255);
+  pdf.setTextColor(...dark);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(13);
-  pdf.text(fitHeaderLine(issuer.name || 'Contratista Especializado'), textStartX, 12.5);
+  pdf.setFontSize(14);
+  pdf.text(fitHeaderLine(issuer.name || 'Contratista Especializado'), textStartX, 15);
 
   pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(8.5);
-  let headerY = 18;
+  pdf.setFontSize(9);
+  pdf.setTextColor(...muted);
+  let headerY = 20.5;
 
-  const phoneAndRfc = [issuer.phone ? `Tel: ${issuer.phone}` : '', issuer.rfc ? `RFC: ${issuer.rfc}` : '']
+  const phoneAndRfc = [issuer.phone ? `Tel. ${issuer.phone}` : '', issuer.rfc ? `RFC: ${issuer.rfc}` : '']
     .filter(Boolean)
     .join(' \u00b7 ');
   if (phoneAndRfc) {
     pdf.text(fitHeaderLine(phoneAndRfc), textStartX, headerY);
-    headerY += 4.8;
+    headerY += 5;
   }
 
   if (issuer.email) {
     pdf.text(fitHeaderLine(issuer.email), textStartX, headerY);
-    headerY += 4.8;
+    headerY += 5;
   }
 
   if (issuer.address) {
-    pdf.setFontSize(8);
+    pdf.setFontSize(8.5);
     pdf.text(fitHeaderLine(issuer.address), textStartX, headerY);
   }
 
-  pdf.setFillColor(14, 62, 34);
-  pdf.setDrawColor(134, 239, 172);
-  pdf.setLineWidth(0.3);
-  pdf.roundedRect(badgeX, badgeY, badgeW, badgeH, 2, 2, 'FD');
+  pdf.setTextColor(...emeraldDark);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(14);
+  pdf.text('P\u00f3liza de Garant\u00eda', right, 15, { align: 'right' });
 
-  const badgeTextX = badgeX + 4;
-  pdf.setTextColor(255, 255, 255);
+  pdf.setTextColor(...dark);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(9.5);
-  pdf.text('P\u00d3LIZA DE GARANT\u00cdA', badgeTextX, 12.5);
+  pdf.text(`Folio: ${policyFolio}`, right, 20.5, { align: 'right' });
 
-  pdf.setTextColor(187, 247, 208);
-  pdf.setFontSize(8.8);
-  pdf.text(`Folio: ${policyFolio}`, badgeTextX, 18);
-
-  pdf.setTextColor(255, 255, 255);
+  pdf.setTextColor(...muted);
   pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(8.2);
-  pdf.text(`Vigencia: ${years} ${years === 1 ? 'a\u00f1o' : 'a\u00f1os'}`, badgeTextX, 23.2);
+  pdf.setFontSize(9);
+  pdf.text(`Vigencia: ${years} ${years === 1 ? 'a\u00f1o' : 'a\u00f1os'}`, right, 25.5, { align: 'right' });
 
-  let y = 43;
+  pdf.setDrawColor(...border);
+  pdf.setLineWidth(0.35);
+  pdf.line(left, 34, right, 34);
+
+  let y = 40;
 
   pdf.setFillColor(...emeraldLight);
   pdf.setDrawColor(134, 239, 172);
