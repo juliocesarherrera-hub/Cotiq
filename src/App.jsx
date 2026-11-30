@@ -49,6 +49,7 @@ import QuoteReview from './QuoteReview.jsx';
 import EditorToolDialog from './EditorToolDialog.jsx';
 import RoofPhotoDiagnosisPanel from './RoofPhotoDiagnosisPanel.jsx';
 import WarehouseOrderModal from './WarehouseOrderModal.jsx';
+import WarrantyPolicyModal from './WarrantyPolicyModal.jsx';
 import { syncPhotoDiagnosisMetadata } from './quote-differentiators-pro.js';
 import './editor-workbench.css';
 import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
@@ -1816,6 +1817,15 @@ Texto del usuario: "${smartPromptText}"`;
                             >
                               Editar
                             </button>
+                            {(documentWorkflowStatus(q) === 'Aprobado' || q.warrantyPolicy) && (
+                              <button
+                                type="button"
+                                onClick={() => { setActiveQuote(q); setEditorTool('warranty'); }}
+                                className="bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg text-xs font-bold min-h-[34px] inline-flex items-center gap-1"
+                              >
+                                <Award className="w-3.5 h-3.5" /> P\u00f3liza
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => { const issue = waterproofIssue(q) || quoteTotals(q).invalid; if (issue) { notify(issue); return; } setWaterproofPending(false); setActiveQuote(q); setViewMode('preview'); }}
@@ -1854,6 +1864,17 @@ Texto del usuario: "${smartPromptText}"`;
                                   className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-emerald-300 hover:bg-slate-800 font-medium"
                                 >
                                   <Users className="w-3.5 h-3.5" /> Presentar al cliente
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenCardMenuId(null);
+                                    setActiveQuote(q);
+                                    setEditorTool('warranty');
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-emerald-300 hover:bg-slate-800 font-medium"
+                                >
+                                  <Award className="w-3.5 h-3.5" /> P\u00f3liza de garant\u00eda
                                 </button>
                                 <button
                                   type="button"
@@ -1911,6 +1932,13 @@ Texto del usuario: "${smartPromptText}"`;
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditorTool('warranty')}
+                  className="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/30 hover:bg-emerald-950/50 text-xs font-semibold text-emerald-300 flex items-center gap-1.5"
+                >
+                  <Award size={14} aria-hidden="true" />P\u00f3liza Garant\u00eda
+                </button>
                 <button
                   type="button"
                   onClick={() => setEditorTool('warehouse')}
@@ -1976,11 +2004,12 @@ Texto del usuario: "${smartPromptText}"`;
             />
 
             {reviewOpen && <QuoteReview quote={activeQuote} company={company} quotes={visibleQuotes} saveError={reviewSaveError} onOpenPlans={() => { setReviewOpen(false); setReviewSaveError(''); setActiveTab('plans'); }} onSaveBusiness={issuer=>saveCompanyData({...company,name:issuer.name||'',phone:issuer.phone||'',email:issuer.email||''})} generalTerms={company.defaultTerms} onChange={next => { setReviewSaveError(''); setActiveQuote(next); }} onClose={() => { setReviewOpen(false); setReviewSaveError(''); }} onSave={handleSaveActiveQuote} onSignIssuer={() => openSignatureModal('issuer')} onPdf={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('preview'); } }} onClient={() => { if (canUseQuote()) { setReviewOpen(false); setViewMode('client_web'); window.scrollTo(0,0); } }} onShare={handleWhatsApp} />}
-            {editorTool && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado',warehouse:'Lista de surtido para bodega'})[editorTool]} description={editorTool === 'warehouse' ? 'Panel privado para calcular cubetas, rollos y materiales comerciales antes de ir a tienda.' : 'Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión.'} onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
+            {editorTool && editorTool !== 'warranty' && <EditorToolDialog key={editorTool} title={({tools:'Herramientas de cotización',voice:'Cotizar por texto o voz',conditions:'Condiciones comerciales',manual:'Edición manual',signatures:'Firmas del documento',financial:'Anticipo y descuento',margin:'Margen privado',warehouse:'Lista de surtido para bodega'})[editorTool]} description={editorTool === 'warehouse' ? 'Panel privado para calcular cubetas, rollos y materiales comerciales antes de ir a tienda.' : 'Los cambios se mantienen en tu cotización. Guarda el documento desde la revisión.'} onClose={() => { if (isListening) toggleVoice(); setEditorTool(null); }}>
             {editorTool === 'warehouse' && (
               <WarehouseOrderModal quote={activeQuote} onNotify={notify} />
             )}
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
+              <button type="button" onClick={() => setEditorTool('warranty')}><Award size={18} aria-hidden="true" />P\u00f3liza de garant\u00eda digital</button>
               <button type="button" onClick={() => setEditorTool('warehouse')}><Package size={18} aria-hidden="true" />Lista de surtido (bodega)</button>
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
               <button type="button" onClick={() => setEditorTool('margin')}><Calculator size={18} aria-hidden="true" />Calculadora de margen</button>
@@ -2468,11 +2497,37 @@ Texto del usuario: "${smartPromptText}"`;
                 >
                   <Send className="w-3.5 h-3.5" /> Enviar por WhatsApp
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setEditorTool('warranty')}
+                  className="px-3.5 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl transition-colors flex items-center gap-1.5"
+                >
+                  <Award className="w-3.5 h-3.5" /> P\u00f3liza de Garant\u00eda
+                </button>
               </div>
             </div>
 
             <CommercialQuoteDocument quote={activeQuote} company={company} quotes={visibleQuotes} qrUrl={qrUrl} />
           </div>
+        )}
+
+        {activeTab === 'quotes' && editorTool === 'warranty' && (
+          <EditorToolDialog
+            key="warranty-modal"
+            title="P\u00f3liza de Garant\u00eda Digital Post-Obra"
+            description="Genera el certificado oficial de entrega y garant\u00eda hidr\u00e1ulica en PDF A4 para tu cliente."
+            onClose={() => setEditorTool(null)}
+          >
+            <WarrantyPolicyModal
+              quote={activeQuote}
+              company={company}
+              onNotify={notify}
+              onSaveWarranty={(updatedQuote) => {
+                setActiveQuote(updatedQuote);
+                setQuotes((prev) => prev.map((item) => (item.id === updatedQuote.id ? updatedQuote : item)));
+              }}
+            />
+          </EditorToolDialog>
         )}
 
         {/* ==================== PESTAÑA 2: CLIENTES ==================== */}
