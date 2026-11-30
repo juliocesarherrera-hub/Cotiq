@@ -1823,7 +1823,7 @@ Texto del usuario: "${smartPromptText}"`;
                                 onClick={() => { setActiveQuote(q); setEditorTool('warranty'); }}
                                 className="bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 px-2.5 py-1.5 rounded-lg text-xs font-bold min-h-[34px] inline-flex items-center gap-1"
                               >
-                                <Award className="w-3.5 h-3.5" /> P\u00f3liza
+                                <Award className="w-3.5 h-3.5" /> Póliza
                               </button>
                             )}
                             <button
@@ -1874,7 +1874,7 @@ Texto del usuario: "${smartPromptText}"`;
                                   }}
                                   className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-emerald-300 hover:bg-slate-800 font-medium"
                                 >
-                                  <Award className="w-3.5 h-3.5" /> P\u00f3liza de garant\u00eda
+                                  <Award className="w-3.5 h-3.5" /> Póliza de garantía
                                 </button>
                                 <button
                                   type="button"
@@ -1937,7 +1937,7 @@ Texto del usuario: "${smartPromptText}"`;
                   onClick={() => setEditorTool('warranty')}
                   className="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/30 hover:bg-emerald-950/50 text-xs font-semibold text-emerald-300 flex items-center gap-1.5"
                 >
-                  <Award size={14} aria-hidden="true" />P\u00f3liza Garant\u00eda
+                  <Award size={14} aria-hidden="true" />Póliza Garantía
                 </button>
                 <button
                   type="button"
@@ -2009,7 +2009,7 @@ Texto del usuario: "${smartPromptText}"`;
               <WarehouseOrderModal quote={activeQuote} onNotify={notify} />
             )}
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
-              <button type="button" onClick={() => setEditorTool('warranty')}><Award size={18} aria-hidden="true" />P\u00f3liza de garant\u00eda digital</button>
+              <button type="button" onClick={() => setEditorTool('warranty')}><Award size={18} aria-hidden="true" />Póliza de garantía digital</button>
               <button type="button" onClick={() => setEditorTool('warehouse')}><Package size={18} aria-hidden="true" />Lista de surtido (bodega)</button>
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
               <button type="button" onClick={() => setEditorTool('margin')}><Calculator size={18} aria-hidden="true" />Calculadora de margen</button>
@@ -2502,7 +2502,7 @@ Texto del usuario: "${smartPromptText}"`;
                   onClick={() => setEditorTool('warranty')}
                   className="px-3.5 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl transition-colors flex items-center gap-1.5"
                 >
-                  <Award className="w-3.5 h-3.5" /> P\u00f3liza de Garant\u00eda
+                  <Award className="w-3.5 h-3.5" /> Póliza de Garantía
                 </button>
               </div>
             </div>
@@ -2514,8 +2514,8 @@ Texto del usuario: "${smartPromptText}"`;
         {activeTab === 'quotes' && editorTool === 'warranty' && (
           <EditorToolDialog
             key="warranty-modal"
-            title="P\u00f3liza de Garant\u00eda Digital Post-Obra"
-            description="Genera el certificado oficial de entrega y garant\u00eda hidr\u00e1ulica en PDF A4 para tu cliente."
+            title="Póliza de Garantía Digital Post-Obra"
+            description="Genera el certificado oficial de entrega y garantía hidráulica en PDF A4 para tu cliente."
             onClose={() => setEditorTool(null)}
           >
             <WarrantyPolicyModal

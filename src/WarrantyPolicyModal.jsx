@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Award, ShieldCheck, Calendar, FileText, Send, Check, AlertTriangle } from 'lucide-react';
+import { Award, ShieldCheck, Calendar, FileText, Send, Check, AlertTriangle, X } from 'lucide-react';
 import { documentFolio, documentIssuer } from './commercial-document.js';
 import { detectQuoteAreaAndSystem } from './quote-differentiators-pro.js';
 import {
@@ -54,8 +54,8 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
     onSaveWarranty?.(updated);
     onNotify?.(
       markApproved
-        ? `Cotizaci\u00f3n aprobada y P\u00f3liza POL-${quoteFolio} guardada.`
-        : `Datos de P\u00f3liza POL-${quoteFolio} guardados en el expediente.`,
+        ? `Cotización aprobada y Póliza POL-${quoteFolio} guardada.`
+        : `Datos de Póliza POL-${quoteFolio} guardados en el expediente.`,
       'success'
     );
   };
@@ -67,10 +67,10 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
       const updated = buildPolicyPayload(false);
       onSaveWarranty?.(updated);
       const res = await generateWarrantyPdf(updated, company, updated.warrantyPolicy);
-      onNotify?.(`P\u00f3liza ${res.policyFolio} descargada en PDF.`, 'success');
+      onNotify?.(`Póliza ${res.policyFolio} descargada en PDF.`, 'success');
     } catch (error) {
       console.error('Error al generar poliza PDF:', error);
-      onNotify?.('No se pudo generar el PDF de la p\u00f3liza. Intenta de nuevo.', 'error');
+      onNotify?.('No se pudo generar el PDF de la póliza. Intenta de nuevo.', 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -91,16 +91,16 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
 
       const message =
         `Estimado(a) *${clientName || 'Cliente'}*,\n\n` +
-        `Adjuntamos su *P\u00f3liza de Garant\u00eda Digital (${policyFolio})* emitida por *${issuer.name || 'nuestro equipo'}* correspondiente a los trabajos de impermeabilizaci\u00f3n realizados.\n\n` +
-        `\u2022 *Sistema:* ${systemLabel}${Number(area) > 0 ? ` (${area} m\u00b2)` : ''}\n` +
-        `\u2022 *Vigencia:* ${years} ${Number(years) === 1 ? 'a\u00f1o' : 'a\u00f1os'} (hasta el *${formatSpanishDate(endDate)}*)\n` +
-        `\u2022 *C\u00f3digo de verificaci\u00f3n:* ${verificationCode}\n\n` +
+        `Adjuntamos su *Póliza de Garantía Digital (${policyFolio})* emitida por *${issuer.name || 'nuestro equipo'}* correspondiente a los trabajos de impermeabilización realizados.\n\n` +
+        `• *Sistema:* ${systemLabel}${Number(area) > 0 ? ` (${area} m²)` : ''}\n` +
+        `• *Vigencia:* ${years} ${Number(years) === 1 ? 'año' : 'años'} (hasta el *${formatSpanishDate(endDate)}*)\n` +
+        `• *Código de verificación:* ${verificationCode}\n\n` +
         `Le recomendamos realizar limpieza preventiva de bajantes pluviales cada 6 meses para conservar su cobertura activa.`;
 
       const file = new File([blob], filename, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: `P\u00f3liza de Garant\u00eda ${policyFolio}`,
+          title: `Póliza de Garantía ${policyFolio}`,
           text: message,
           files: [file]
         });
@@ -121,10 +121,10 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
         ? `https://api.whatsapp.com/send?phone=52${cleanPhone}&text=${encodeURIComponent(message)}`
         : `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
       window.open(waUrl, '_blank', 'noopener,noreferrer');
-      onNotify?.(`P\u00f3liza "${filename}" descargada. Adj\u00fantala en el chat de WhatsApp.`, 'success');
+      onNotify?.(`Póliza "${filename}" descargada. Adjúntala en el chat de WhatsApp.`, 'success');
     } catch (error) {
       if (error?.name !== 'AbortError') {
-        onNotify?.('No se pudo compartir la p\u00f3liza autom\u00e1ticamente.', 'error');
+        onNotify?.('No se pudo compartir la póliza automáticamente.', 'error');
       }
     } finally {
       setIsGenerating(false);
@@ -140,8 +140,17 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
         padding: '18px',
         border: '1px solid #cbd5e1'
       }}
-      className="space-y-4 text-xs"
+      className="space-y-4 text-xs cotiq-warranty-panel"
     >
+      <style>{`
+        .cotiq-warranty-panel input::placeholder,
+        .cotiq-warranty-panel textarea::placeholder {
+          color: #94a3b8 !important;
+          opacity: 1 !important;
+          font-weight: 400 !important;
+        }
+      `}</style>
+
       <div
         style={{
           backgroundColor: '#ecfdf5',
@@ -159,13 +168,13 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
             </span>
           </div>
           <p style={{ color: '#334155', marginTop: '4px', fontSize: '12px' }}>
-            Respalda la entrega de tu obra con vigencia calculada, plan de mantenimiento semestral y c\u00f3digo de verificaci\u00f3n digital.
+            Respalda la entrega de tu obra con vigencia calculada, plan de mantenimiento semestral y código de verificación digital.
           </p>
         </div>
 
         <div style={{ textAlign: 'right' }}>
           <span style={{ display: 'block', fontSize: '10px', color: '#475569', fontWeight: 700 }}>
-            C\u00d3DIGO DIGITAL
+            CÓDIGO DIGITAL
           </span>
           <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '12px', color: '#14532d' }}>
             {verificationCode}
@@ -185,7 +194,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           className="flex flex-wrap items-center justify-between gap-2"
         >
           <span className="flex items-center gap-1.5 font-semibold">
-            <AlertTriangle size={15} /> Esta cotizaci\u00f3n a\u00fan figura como "{quote?.status || 'Borrador'}".
+            <AlertTriangle size={15} /> Esta cotización aún figura como "{quote?.status || 'Borrador'}".
           </span>
           <button
             type="button"
@@ -200,14 +209,14 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
               cursor: 'pointer'
             }}
           >
-            Marcar como Aprobada y activar p\u00f3liza
+            Marcar como Aprobada y activar póliza
           </button>
         </div>
       )}
 
       <div>
         <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '6px' }}>
-          Duraci\u00f3n de la garant\u00eda
+          Duración de la garantía
         </span>
         <div className="flex flex-wrap gap-2">
           {['2', '3', '5', '8', '10'].map((yr) => {
@@ -227,7 +236,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
                   cursor: 'pointer'
                 }}
               >
-                {yr} a\u00f1os
+                {yr} años
               </button>
             );
           })}
@@ -239,22 +248,20 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
             Fecha de entrega / inicio
           </span>
-          <div className="relative">
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              style={{
-                width: '100%',
-                backgroundColor: '#f8fafc',
-                color: '#0f172a',
-                border: '1px solid #94a3b8',
-                borderRadius: '10px',
-                padding: '8px 10px',
-                fontWeight: 600
-              }}
-            />
-          </div>
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            style={{
+              width: '100%',
+              backgroundColor: '#f8fafc',
+              color: '#0f172a',
+              border: '1px solid #94a3b8',
+              borderRadius: '10px',
+              padding: '8px 10px',
+              fontWeight: 600
+            }}
+          />
         </label>
 
         <div
@@ -267,22 +274,34 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           className="flex flex-col justify-center"
         >
           <span style={{ fontSize: '11px', color: '#475569', fontWeight: 600 }} className="flex items-center gap-1">
-            <Calendar size={13} /> Vencimiento autom\u00e1tico
+            <Calendar size={13} /> Vencimiento automático
           </span>
           <span style={{ fontSize: '13px', fontWeight: 800, color: '#14532d', marginTop: '2px' }}>
             {formatSpanishDate(endDate)}
           </span>
         </div>
 
-        <label className="block">
-          <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
-            Propietario / Cliente
-          </span>
+        <div className="block">
+          <div className="flex items-center justify-between mb-1">
+            <span style={{ fontWeight: 700, color: '#1e293b' }}>
+              Propietario / Cliente
+            </span>
+            {clientName && (
+              <button
+                type="button"
+                onClick={() => setClientName('')}
+                style={{ color: '#64748b', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                className="inline-flex items-center gap-0.5 hover:text-slate-900"
+              >
+                <X size={12} /> Limpiar
+              </button>
+            )}
+          </div>
           <input
             type="text"
             value={clientName}
             onChange={(e) => setClientName(e.target.value)}
-            placeholder="Nombre completo del propietario"
+            placeholder="Escribe el nombre completo del propietario"
             style={{
               width: '100%',
               backgroundColor: '#ffffff',
@@ -292,11 +311,11 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
               padding: '8px 10px'
             }}
           />
-        </label>
+        </div>
 
         <label className="block">
           <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
-            Superficie impermeabilizada (m\u00b2)
+            Superficie impermeabilizada (m²)
           </span>
           <input
             type="number"
@@ -317,15 +336,27 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
         </label>
       </div>
 
-      <label className="block">
-        <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
-          Ubicaci\u00f3n exacta del inmueble protegido
-        </span>
+      <div className="block">
+        <div className="flex items-center justify-between mb-1">
+          <span style={{ fontWeight: 700, color: '#1e293b' }}>
+            Ubicación exacta del inmueble protegido
+          </span>
+          {projectLocation && (
+            <button
+              type="button"
+              onClick={() => setProjectLocation('')}
+              style={{ color: '#64748b', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+              className="inline-flex items-center gap-0.5 hover:text-slate-900"
+            >
+              <X size={12} /> Limpiar
+            </button>
+          )}
+        </div>
         <input
           type="text"
           value={projectLocation}
           onChange={(e) => setProjectLocation(e.target.value)}
-          placeholder="Calle, n\u00famero, colonia y municipio"
+          placeholder="Escribe calle, número, colonia y municipio"
           style={{
             width: '100%',
             backgroundColor: '#ffffff',
@@ -335,17 +366,29 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
             padding: '8px 10px'
           }}
         />
-      </label>
+      </div>
 
-      <label className="block">
-        <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
-          Sistema impermeabilizante aplicado
-        </span>
+      <div className="block">
+        <div className="flex items-center justify-between mb-1">
+          <span style={{ fontWeight: 700, color: '#1e293b' }}>
+            Sistema impermeabilizante aplicado
+          </span>
+          {systemLabel && (
+            <button
+              type="button"
+              onClick={() => setSystemLabel('')}
+              style={{ color: '#64748b', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+              className="inline-flex items-center gap-0.5 hover:text-slate-900"
+            >
+              <X size={12} /> Limpiar
+            </button>
+          )}
+        </div>
         <input
           type="text"
           value={systemLabel}
           onChange={(e) => setSystemLabel(e.target.value)}
-          placeholder="Ej. Impermeabilizaci\u00f3n Prefabricada SBS 4.0 mm con Gravilla"
+          placeholder="Ej. Impermeabilización Prefabricada SBS 4.0 mm con Gravilla"
           style={{
             width: '100%',
             backgroundColor: '#ffffff',
@@ -355,7 +398,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
             padding: '8px 10px'
           }}
         />
-      </label>
+      </div>
 
       <label className="block">
         <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
@@ -389,7 +432,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
       >
         <ShieldCheck size={16} color="#14532d" className="shrink-0 mt-0.5" />
         <span>
-          El certificado PDF incluye autom\u00e1ticamente las cl\u00e1usulas de <strong>cobertura hidr\u00e1ulica</strong>, <strong>mantenimiento preventivo semestral de bajantes</strong> y <strong>exclusiones por perforaciones posteriores</strong>.
+          El certificado PDF incluye automáticamente las cláusulas de <strong>cobertura hidráulica</strong>, <strong>mantenimiento preventivo semestral de bajantes</strong> y <strong>exclusiones por perforaciones posteriores</strong>.
         </span>
       </div>
 
@@ -424,7 +467,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           }}
           className="inline-flex items-center gap-1.5"
         >
-          <FileText size={15} /> {isGenerating ? 'Generando PDF\u2026' : 'Descargar P\u00f3liza PDF'}
+          <FileText size={15} /> {isGenerating ? 'Generando PDF…' : 'Descargar Póliza PDF'}
         </button>
 
         <button
