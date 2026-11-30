@@ -130,21 +130,26 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
     }
   }
 
-  const maxHeaderLeftW = Math.max(60, right - textStartX - 62);
+  const badgeW = 64;
+  const badgeX = right - badgeW;
+  const badgeY = 6.5;
+  const badgeH = 23;
+
+  const maxHeaderLeftW = Math.max(58, badgeX - textStartX - 6);
   const fitHeaderLine = (txt) => pdf.splitTextToSize(String(txt), maxHeaderLeftW)[0] || '';
 
   pdf.setTextColor(255, 255, 255);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(13);
-  pdf.text(fitHeaderLine(issuer.name || 'Contratista Especializado'), textStartX, 12);
+  pdf.text(fitHeaderLine(issuer.name || 'Contratista Especializado'), textStartX, 12.5);
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(8.5);
-  let headerY = 17.5;
+  let headerY = 18;
 
   const phoneAndRfc = [issuer.phone ? `Tel: ${issuer.phone}` : '', issuer.rfc ? `RFC: ${issuer.rfc}` : '']
     .filter(Boolean)
-    .join(' · ');
+    .join(' \u00b7 ');
   if (phoneAndRfc) {
     pdf.text(fitHeaderLine(phoneAndRfc), textStartX, headerY);
     headerY += 4.8;
@@ -160,14 +165,25 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
     pdf.text(fitHeaderLine(issuer.address), textStartX, headerY);
   }
 
+  pdf.setFillColor(14, 62, 34);
+  pdf.setDrawColor(134, 239, 172);
+  pdf.setLineWidth(0.3);
+  pdf.roundedRect(badgeX, badgeY, badgeW, badgeH, 2, 2, 'FD');
+
+  const badgeTextX = badgeX + 4;
+  pdf.setTextColor(255, 255, 255);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(10);
-  pdf.text('PÓLIZA DE GARANTÍA DIGITAL', right, 13, { align: 'right' });
   pdf.setFontSize(9.5);
-  pdf.text(`Folio: ${policyFolio}`, right, 19.5, { align: 'right' });
+  pdf.text('P\u00d3LIZA DE GARANT\u00cdA', badgeTextX, 12.5);
+
+  pdf.setTextColor(187, 247, 208);
+  pdf.setFontSize(8.8);
+  pdf.text(`Folio: ${policyFolio}`, badgeTextX, 18);
+
+  pdf.setTextColor(255, 255, 255);
   pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(8);
-  pdf.text(`Vigencia: ${years} ${years === 1 ? 'año' : 'años'}`, right, 25.5, { align: 'right' });
+  pdf.setFontSize(8.2);
+  pdf.text(`Vigencia: ${years} ${years === 1 ? 'a\u00f1o' : 'a\u00f1os'}`, badgeTextX, 23.2);
 
   let y = 43;
 
