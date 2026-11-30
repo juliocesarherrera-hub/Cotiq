@@ -59,21 +59,21 @@ export default function WarehouseOrderModal({ quote, onNotify }) {
     <div className="space-y-4 text-xs">
       <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
-            <Package className="w-4 h-4 text-emerald-400" /> Orden de Compra / Surtido en Bodega (Uso interno)
+          <span className="text-[11px] font-bold text-[#087348] flex items-center gap-1.5">
+            <Package className="w-4 h-4 text-[#087348]" /> Orden de Compra / Surtido en Bodega (Uso interno)
           </span>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-[#52665e] mt-0.5">
             Convierte los m² del sistema cotizado en cubetas de 19 L, galones de 4 L y rollos comerciales listos para pedir.
           </p>
         </div>
-        <span className="text-[10px] font-semibold bg-slate-950 border border-slate-800 text-slate-300 px-2.5 py-1 rounded-lg">
+        <span className="text-[10px] font-semibold bg-[#ffffff] border border-[#c7d8cd] text-[#173c2b] px-2.5 py-1 rounded-lg">
           {order.systemLabel}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950/70 border border-slate-800 p-3 rounded-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#edf6f0] border border-[#c7d8cd] p-3 rounded-2xl">
         <label className="block">
-          <span className="text-[11px] text-slate-400 block mb-1">Superficie a surtir (m²)</span>
+          <span className="text-[11px] text-[#52665e] block mb-1">Superficie a surtir (m²)</span>
           <input
             type="number"
             min="0"
@@ -81,16 +81,16 @@ export default function WarehouseOrderModal({ quote, onNotify }) {
             placeholder="Ej. 60"
             value={customArea}
             onChange={(e) => setCustomArea(e.target.value)}
-            className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-100 focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-[#c7d8cd] bg-[#ffffff] px-3 py-2 text-xs font-bold text-[#20352a] focus:border-[#087348] focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="text-[11px] text-slate-400 block mb-1">Merma y traslapes (%)</span>
+          <span className="text-[11px] text-[#52665e] block mb-1">Merma y traslapes (%)</span>
           <select
             value={wastePercent}
             onChange={(e) => setWastePercent(e.target.value)}
-            className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-[#c7d8cd] bg-[#ffffff] px-3 py-2 text-xs text-[#20352a] focus:border-[#087348] focus:outline-none"
           >
             <option value="5">5% (Losa lisa / mínimo traslape)</option>
             <option value="10">10% (Estándar recomendado)</option>
@@ -98,16 +98,16 @@ export default function WarehouseOrderModal({ quote, onNotify }) {
           </select>
         </label>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 flex flex-col justify-center">
-          <span className="text-[10px] text-slate-400">Área efectiva de cobertura</span>
-          <span className="text-sm font-extrabold text-emerald-400 tabular-nums">
+        <div className="rounded-xl border border-[#c7d8cd] bg-[#ffffff] px-3 py-2 flex flex-col justify-center">
+          <span className="text-[10px] text-[#52665e]">Área efectiva de cobertura</span>
+          <span className="text-sm font-extrabold text-[#087348] tabular-nums">
             {order.effectiveArea.toFixed(1)} m²
           </span>
         </div>
       </div>
 
       {order.materials.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-slate-400">
+        <div className="rounded-xl border border-[#c7d8cd] bg-[#ffffff] p-4 text-[#52665e]">
           Ingresa los metros cuadrados arriba para calcular automáticamente las cubetas y rollos requeridos.
         </div>
       ) : (
@@ -119,8 +119,8 @@ export default function WarehouseOrderModal({ quote, onNotify }) {
                 key={item.id}
                 className={`flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors ${
                   checked
-                    ? 'border-slate-700 bg-slate-950 text-slate-100'
-                    : 'border-slate-800/60 bg-slate-950/30 text-slate-500'
+                    ? 'border-[#708879] bg-[#ffffff] text-[#20352a]'
+                    : 'border-[#dce5de] bg-[#f8fbf9] text-[#64736a]'
                 }`}
               >
                 <input
@@ -132,11 +132,11 @@ export default function WarehouseOrderModal({ quote, onNotify }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-xs">{item.name}</span>
-                    <span className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-extrabold text-emerald-300">
+                    <span className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-extrabold text-[#087348]">
                       {item.commercialQty}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-[#52665e] mt-1">
                     {item.theoretical} · {item.note}
                   </p>
                 </div>
@@ -147,11 +147,11 @@ export default function WarehouseOrderModal({ quote, onNotify }) {
       )}
 
       {order.extraTasks.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-1.5">
-          <span className="text-[11px] font-bold text-slate-300 block">
+        <div className="rounded-xl border border-[#c7d8cd] bg-[#f3f6f4] p-3 space-y-1.5">
+          <span className="text-[11px] font-bold text-[#173c2b] block">
             Trabajos adicionales incluidos en la cotización (verificar insumos en bodega):
           </span>
-          <ul className="list-disc pl-4 text-[11px] text-slate-400 space-y-0.5">
+          <ul className="list-disc pl-4 text-[11px] text-[#52665e] space-y-0.5">
             {order.extraTasks.map((task) => (
               <li key={task.id}>
                 {task.quantity} {task.unit} — {task.description}
@@ -166,15 +166,15 @@ export default function WarehouseOrderModal({ quote, onNotify }) {
           <button
             type="button"
             onClick={handleCopy}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5"
+            className="bg-[#e5eee8] hover:bg-[#d8e7d6] text-[#173c2b] border border-[#708879] font-bold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+            {copied ? <Check className="w-4 h-4 text-[#087348]" /> : <Copy className="w-4 h-4" />}
             {copied ? 'Pedido copiado' : 'Copiar lista para bodega'}
           </button>
           <button
             type="button"
             onClick={handleOpenWhatsApp}
-            className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+            className="bg-[#087348] hover:bg-[#055c38] text-white font-extrabold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
           >
             <Send className="w-4 h-4" /> Enviar pedido por WhatsApp
           </button>

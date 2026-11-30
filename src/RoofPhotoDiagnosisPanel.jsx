@@ -188,8 +188,8 @@ export default function RoofPhotoDiagnosisPanel({
       id="roof-photo-diagnosis"
       style={{
         backgroundColor: '#ffffff',
-        color: '#0f172a',
-        border: '1px solid #cbd5e1',
+        color: '#20352a',
+        border: '1px solid #c7d8cd',
         borderRadius: '16px',
         padding: '20px',
         marginTop: '20px',
@@ -208,14 +208,14 @@ export default function RoofPhotoDiagnosisPanel({
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <Camera size={18} color="#14532d" />
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+            <Camera size={18} color="#087348" />
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#20352a' }}>
               Diagnóstico Fotográfico Guiado de Azotea
             </h3>
             <span
               style={{
-                backgroundColor: '#dcfce7',
-                color: '#14532d',
+                backgroundColor: '#edf6f0',
+                color: '#087348',
                 fontSize: '12px',
                 fontWeight: 700,
                 padding: '2px 10px',
@@ -225,7 +225,7 @@ export default function RoofPhotoDiagnosisPanel({
               {currentPhotos.length} {currentPhotos.length === 1 ? 'evidencia' : 'evidencias'}
             </span>
           </div>
-          <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#475569' }}>
+          <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#52665e' }}>
             Etiqueta las fotos de tu inspección en 1 toque. El hallazgo y la solución incluida se insertan debajo de cada imagen en el PDF final.
           </p>
         </div>
@@ -243,7 +243,7 @@ export default function RoofPhotoDiagnosisPanel({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             style={{
-              backgroundColor: '#14532d',
+              backgroundColor: '#087348',
               color: '#ffffff',
               border: 'none',
               borderRadius: '10px',
@@ -265,12 +265,12 @@ export default function RoofPhotoDiagnosisPanel({
       {currentPhotos.length === 0 ? (
         <div
           style={{
-            backgroundColor: '#f8fafc',
-            border: '1px dashed #94a3b8',
+            backgroundColor: '#f3f6f4',
+            border: '1px dashed #708879',
             borderRadius: '12px',
             padding: '24px',
             textAlign: 'center',
-            color: '#475569',
+            color: '#52665e',
             fontSize: '13px',
           }}
         >
@@ -294,9 +294,9 @@ export default function RoofPhotoDiagnosisPanel({
               <div
                 key={item.id || index}
                 style={{
-                  backgroundColor: '#f8fafc',
-                  color: '#0f172a',
-                  border: '1px solid #cbd5e1',
+                  backgroundColor: '#f3f6f4',
+                  color: '#20352a',
+                  border: '1px solid #c7d8cd',
                   borderRadius: '14px',
                   padding: '16px',
                   display: 'flex',
@@ -311,8 +311,8 @@ export default function RoofPhotoDiagnosisPanel({
                       height: '84px',
                       borderRadius: '10px',
                       overflow: 'hidden',
-                      border: '1px solid #cbd5e1',
-                      backgroundColor: '#e2e8f0',
+                      border: '1px solid #c7d8cd',
+                      backgroundColor: '#e5eee8',
                       flexShrink: 0,
                     }}
                   >
@@ -335,7 +335,7 @@ export default function RoofPhotoDiagnosisPanel({
                         marginBottom: '8px',
                       }}
                     >
-                      <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 700, color: '#20352a' }}>
                         Evidencia #{index + 1}
                       </span>
 
@@ -344,9 +344,9 @@ export default function RoofPhotoDiagnosisPanel({
                           type="button"
                           onClick={() => updatePhoto(index, { severity: 'urgente' })}
                           style={{
-                            backgroundColor: isUrgent ? '#dc2626' : '#ffffff',
-                            color: isUrgent ? '#ffffff' : '#991b1b',
-                            border: '1px solid #fca5a5',
+                            backgroundColor: isUrgent ? '#932b2b' : '#ffffff',
+                            color: isUrgent ? '#ffffff' : '#932b2b',
+                            border: '1px solid #f1c5ca',
                             borderRadius: '8px',
                             padding: '4px 10px',
                             fontSize: '12px',
@@ -365,9 +365,9 @@ export default function RoofPhotoDiagnosisPanel({
                           type="button"
                           onClick={() => updatePhoto(index, { severity: 'preventivo' })}
                           style={{
-                            backgroundColor: !isUrgent ? '#14532d' : '#ffffff',
-                            color: !isUrgent ? '#ffffff' : '#14532d',
-                            border: '1px solid #86efac',
+                            backgroundColor: !isUrgent ? '#087348' : '#ffffff',
+                            color: !isUrgent ? '#ffffff' : '#087348',
+                            border: '1px solid #b9d8c4',
                             borderRadius: '8px',
                             padding: '4px 10px',
                             fontSize: '12px',
@@ -388,8 +388,8 @@ export default function RoofPhotoDiagnosisPanel({
                           title="Eliminar evidencia"
                           style={{
                             backgroundColor: '#ffffff',
-                            color: '#b91c1c',
-                            border: '1px solid #fecaca',
+                            color: '#932b2b',
+                            border: '1px solid #f1c5ca',
                             borderRadius: '8px',
                             padding: '5px 7px',
                             cursor: 'pointer',
@@ -411,9 +411,9 @@ export default function RoofPhotoDiagnosisPanel({
                             type="button"
                             onClick={() => applyPreset(index, preset)}
                             style={{
-                              backgroundColor: selected ? '#14532d' : '#ffffff',
-                              color: selected ? '#ffffff' : '#1e293b',
-                              border: selected ? '1px solid #14532d' : '1px solid #cbd5e1',
+                              backgroundColor: selected ? '#087348' : '#ffffff',
+                              color: selected ? '#ffffff' : '#173c2b',
+                              border: selected ? '1px solid #087348' : '1px solid #c7d8cd',
                               borderRadius: '8px',
                               padding: '5px 10px',
                               fontSize: '12px',
@@ -435,7 +435,7 @@ export default function RoofPhotoDiagnosisPanel({
                       display: 'block',
                       fontSize: '12px',
                       fontWeight: 700,
-                      color: '#1e293b',
+                      color: '#173c2b',
                       marginBottom: '4px',
                     }}
                   >
@@ -450,8 +450,8 @@ export default function RoofPhotoDiagnosisPanel({
                       width: '100%',
                       boxSizing: 'border-box',
                       backgroundColor: '#ffffff',
-                      color: '#0f172a',
-                      border: '1px solid #94a3b8',
+                      color: '#20352a',
+                      border: '1px solid #708879',
                       borderRadius: '8px',
                       padding: '8px 12px',
                       fontSize: '13px',
@@ -465,7 +465,7 @@ export default function RoofPhotoDiagnosisPanel({
                       display: 'block',
                       fontSize: '12px',
                       fontWeight: 700,
-                      color: '#1e293b',
+                      color: '#173c2b',
                       marginBottom: '4px',
                     }}
                   >
@@ -480,8 +480,8 @@ export default function RoofPhotoDiagnosisPanel({
                       width: '100%',
                       boxSizing: 'border-box',
                       backgroundColor: '#ffffff',
-                      color: '#0f172a',
-                      border: '1px solid #94a3b8',
+                      color: '#20352a',
+                      border: '1px solid #708879',
                       borderRadius: '8px',
                       padding: '8px 12px',
                       fontSize: '13px',

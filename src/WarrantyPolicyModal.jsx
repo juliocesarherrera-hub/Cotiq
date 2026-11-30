@@ -135,17 +135,17 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
     <div
       style={{
         backgroundColor: '#ffffff',
-        color: '#0f172a',
+        color: '#20352a',
         borderRadius: '16px',
         padding: '18px',
-        border: '1px solid #cbd5e1'
+        border: '1px solid #c7d8cd'
       }}
       className="space-y-4 text-xs cotiq-warranty-panel"
     >
       <style>{`
         .cotiq-warranty-panel input::placeholder,
         .cotiq-warranty-panel textarea::placeholder {
-          color: #94a3b8 !important;
+          color: #708879 !important;
           opacity: 1 !important;
           font-weight: 400 !important;
         }
@@ -153,8 +153,8 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
 
       <div
         style={{
-          backgroundColor: '#ecfdf5',
-          border: '1px solid #86efac',
+          backgroundColor: '#edf6f0',
+          border: '1px solid #b9d8c4',
           borderRadius: '12px',
           padding: '14px'
         }}
@@ -162,21 +162,21 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
       >
         <div>
           <div className="flex items-center gap-2">
-            <Award size={18} color="#14532d" />
-            <span style={{ color: '#14532d', fontWeight: 800, fontSize: '14px' }}>
+            <Award size={18} color="#087348" />
+            <span style={{ color: '#087348', fontWeight: 800, fontSize: '14px' }}>
               Certificado POL-{quoteFolio}
             </span>
           </div>
-          <p style={{ color: '#334155', marginTop: '4px', fontSize: '12px' }}>
+          <p style={{ color: '#405349', marginTop: '4px', fontSize: '12px' }}>
             Respalda la entrega de tu obra con vigencia calculada, plan de mantenimiento semestral y código de verificación digital.
           </p>
         </div>
 
         <div style={{ textAlign: 'right' }}>
-          <span style={{ display: 'block', fontSize: '10px', color: '#475569', fontWeight: 700 }}>
+          <span style={{ display: 'block', fontSize: '10px', color: '#52665e', fontWeight: 700 }}>
             CÓDIGO DIGITAL
           </span>
-          <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '12px', color: '#14532d' }}>
+          <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '12px', color: '#087348' }}>
             {verificationCode}
           </span>
         </div>
@@ -185,11 +185,11 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
       {quote?.status !== 'Aprobado' && (
         <div
           style={{
-            backgroundColor: '#fffbeb',
-            border: '1px solid #fcd34d',
+            backgroundColor: '#fff7e5',
+            border: '1px solid #e4d2a6',
             borderRadius: '12px',
             padding: '12px',
-            color: '#92400e'
+            color: '#68420b'
           }}
           className="flex flex-wrap items-center justify-between gap-2"
         >
@@ -200,7 +200,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
             type="button"
             onClick={() => handleSaveOnly(true)}
             style={{
-              backgroundColor: '#14532d',
+              backgroundColor: '#087348',
               color: '#ffffff',
               borderRadius: '8px',
               padding: '6px 12px',
@@ -215,7 +215,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
       )}
 
       <div>
-        <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '6px' }}>
+        <span style={{ display: 'block', fontWeight: 700, color: '#173c2b', marginBottom: '6px' }}>
           Duración de la garantía
         </span>
         <div className="flex flex-wrap gap-2">
@@ -227,9 +227,9 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
                 type="button"
                 onClick={() => setYears(yr)}
                 style={{
-                  backgroundColor: active ? '#14532d' : '#f8fafc',
-                  color: active ? '#ffffff' : '#0f172a',
-                  border: active ? '1px solid #14532d' : '1px solid #cbd5e1',
+                  backgroundColor: active ? '#087348' : '#f3f6f4',
+                  color: active ? '#ffffff' : '#20352a',
+                  border: active ? '1px solid #087348' : '1px solid #c7d8cd',
                   borderRadius: '10px',
                   padding: '7px 14px',
                   fontWeight: 700,
@@ -245,7 +245,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block">
-          <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
+          <span style={{ display: 'block', fontWeight: 700, color: '#173c2b', marginBottom: '4px' }}>
             Fecha de entrega / inicio
           </span>
           <input
@@ -254,9 +254,9 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
             onChange={(e) => setStartDate(e.target.value)}
             style={{
               width: '100%',
-              backgroundColor: '#f8fafc',
-              color: '#0f172a',
-              border: '1px solid #94a3b8',
+              backgroundColor: '#f3f6f4',
+              color: '#20352a',
+              border: '1px solid #708879',
               borderRadius: '10px',
               padding: '8px 10px',
               fontWeight: 600
@@ -266,31 +266,31 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
 
         <div
           style={{
-            backgroundColor: '#f1f5f9',
-            border: '1px solid #cbd5e1',
+            backgroundColor: '#edf6f0',
+            border: '1px solid #c7d8cd',
             borderRadius: '10px',
             padding: '8px 12px'
           }}
           className="flex flex-col justify-center"
         >
-          <span style={{ fontSize: '11px', color: '#475569', fontWeight: 600 }} className="flex items-center gap-1">
+          <span style={{ fontSize: '11px', color: '#52665e', fontWeight: 600 }} className="flex items-center gap-1">
             <Calendar size={13} /> Vencimiento automático
           </span>
-          <span style={{ fontSize: '13px', fontWeight: 800, color: '#14532d', marginTop: '2px' }}>
+          <span style={{ fontSize: '13px', fontWeight: 800, color: '#087348', marginTop: '2px' }}>
             {formatSpanishDate(endDate)}
           </span>
         </div>
 
         <div className="block">
           <div className="flex items-center justify-between mb-1">
-            <span style={{ fontWeight: 700, color: '#1e293b' }}>
+            <span style={{ fontWeight: 700, color: '#173c2b' }}>
               Propietario / Cliente
             </span>
             {clientName && (
               <button
                 type="button"
                 onClick={() => setClientName('')}
-                style={{ color: '#64748b', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ color: '#52665e', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
                 className="inline-flex items-center gap-0.5 hover:text-slate-900"
               >
                 <X size={12} /> Limpiar
@@ -305,8 +305,8 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
             style={{
               width: '100%',
               backgroundColor: '#ffffff',
-              color: '#0f172a',
-              border: '1px solid #94a3b8',
+              color: '#20352a',
+              border: '1px solid #708879',
               borderRadius: '10px',
               padding: '8px 10px'
             }}
@@ -314,7 +314,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
         </div>
 
         <label className="block">
-          <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
+          <span style={{ display: 'block', fontWeight: 700, color: '#173c2b', marginBottom: '4px' }}>
             Superficie impermeabilizada (m²)
           </span>
           <input
@@ -327,8 +327,8 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
             style={{
               width: '100%',
               backgroundColor: '#ffffff',
-              color: '#0f172a',
-              border: '1px solid #94a3b8',
+              color: '#20352a',
+              border: '1px solid #708879',
               borderRadius: '10px',
               padding: '8px 10px'
             }}
@@ -338,14 +338,14 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
 
       <div className="block">
         <div className="flex items-center justify-between mb-1">
-          <span style={{ fontWeight: 700, color: '#1e293b' }}>
+          <span style={{ fontWeight: 700, color: '#173c2b' }}>
             Ubicación exacta del inmueble protegido
           </span>
           {projectLocation && (
             <button
               type="button"
               onClick={() => setProjectLocation('')}
-              style={{ color: '#64748b', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+              style={{ color: '#52665e', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               className="inline-flex items-center gap-0.5 hover:text-slate-900"
             >
               <X size={12} /> Limpiar
@@ -360,8 +360,8 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           style={{
             width: '100%',
             backgroundColor: '#ffffff',
-            color: '#0f172a',
-            border: '1px solid #94a3b8',
+            color: '#20352a',
+            border: '1px solid #708879',
             borderRadius: '10px',
             padding: '8px 10px'
           }}
@@ -370,14 +370,14 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
 
       <div className="block">
         <div className="flex items-center justify-between mb-1">
-          <span style={{ fontWeight: 700, color: '#1e293b' }}>
+          <span style={{ fontWeight: 700, color: '#173c2b' }}>
             Sistema impermeabilizante aplicado
           </span>
           {systemLabel && (
             <button
               type="button"
               onClick={() => setSystemLabel('')}
-              style={{ color: '#64748b', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+              style={{ color: '#52665e', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               className="inline-flex items-center gap-0.5 hover:text-slate-900"
             >
               <X size={12} /> Limpiar
@@ -392,8 +392,8 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           style={{
             width: '100%',
             backgroundColor: '#ffffff',
-            color: '#0f172a',
-            border: '1px solid #94a3b8',
+            color: '#20352a',
+            border: '1px solid #708879',
             borderRadius: '10px',
             padding: '8px 10px'
           }}
@@ -401,7 +401,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
       </div>
 
       <label className="block">
-        <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
+        <span style={{ display: 'block', fontWeight: 700, color: '#173c2b', marginBottom: '4px' }}>
           Notas particulares de entrega (opcional)
         </span>
         <textarea
@@ -412,8 +412,8 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           style={{
             width: '100%',
             backgroundColor: '#ffffff',
-            color: '#0f172a',
-            border: '1px solid #94a3b8',
+            color: '#20352a',
+            border: '1px solid #708879',
             borderRadius: '10px',
             padding: '8px 10px'
           }}
@@ -422,15 +422,15 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
 
       <div
         style={{
-          backgroundColor: '#f8fafc',
-          border: '1px solid #cbd5e1',
+          backgroundColor: '#f3f6f4',
+          border: '1px solid #c7d8cd',
           borderRadius: '10px',
           padding: '10px 12px',
-          color: '#334155'
+          color: '#405349'
         }}
         className="flex items-start gap-2"
       >
-        <ShieldCheck size={16} color="#14532d" className="shrink-0 mt-0.5" />
+        <ShieldCheck size={16} color="#087348" className="shrink-0 mt-0.5" />
         <span>
           El certificado PDF incluye automáticamente las cláusulas de <strong>cobertura hidráulica</strong>, <strong>mantenimiento preventivo semestral de bajantes</strong> y <strong>exclusiones por perforaciones posteriores</strong>.
         </span>
@@ -441,8 +441,8 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           type="button"
           onClick={() => handleSaveOnly(false)}
           style={{
-            backgroundColor: '#e2e8f0',
-            color: '#0f172a',
+            backgroundColor: '#e5eee8',
+            color: '#20352a',
             borderRadius: '10px',
             padding: '10px 14px',
             fontWeight: 700,
@@ -458,7 +458,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           disabled={isGenerating}
           onClick={handleDownloadPdf}
           style={{
-            backgroundColor: '#0f172a',
+            backgroundColor: '#20352a',
             color: '#ffffff',
             borderRadius: '10px',
             padding: '10px 16px',
@@ -475,7 +475,7 @@ export default function WarrantyPolicyModal({ quote, company, onSaveWarranty, on
           disabled={isGenerating}
           onClick={handleShareWhatsApp}
           style={{
-            backgroundColor: '#14532d',
+            backgroundColor: '#087348',
             color: '#ffffff',
             borderRadius: '10px',
             padding: '10px 16px',

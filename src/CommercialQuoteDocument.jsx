@@ -167,7 +167,7 @@ export default function CommercialQuoteDocument({ quote, company, quotes = [], q
                     <small>{quote.includeIVA ? 'IVA incluido' : 'Subtotal MXN'}</small>
                   </div>
                   {isInteractive && !isSelectedBase && (
-                    <small style={{ color: '#059669', fontWeight: 600, marginTop: '6px', display: 'block' }}>
+                    <small style={{ color: '0059669', fontWeight: 600, marginTop: '6px', display: 'block' }}>
                       Seleccionar este sistema →
                     </small>
                   )}
