@@ -199,12 +199,16 @@ export default function CommercialQuoteDocument({ quote, company, quotes = [], q
         <section className="commercial-photos">
           <h3>Evidencia fotográfica</h3>
           <div>
-            {quote.photos.map((src, index) => (
-              <figure key={index}>
-                <img src={src} width="300" height="190" alt={`${documentId === 'live-quote-document' ? 'Fotografía del documento' : 'Evidencia'} ${index + 1}`} />
-                <figcaption>Fotografía {index + 1}</figcaption>
-              </figure>
-            ))}
+            {quote.photos.map((photo, index) => {
+              const imgSrc = typeof photo === 'string' ? photo : (photo?.dataUrl || photo?.url || photo?.src || '');
+              const captionText = (typeof photo === 'object' && photo?.caption) ? photo.caption : `Fotografía ${index + 1}`;
+              return (
+                <figure key={photo?.id || index}>
+                  <img src={imgSrc} width="300" height="190" alt={`${documentId === 'live-quote-document' ? 'Fotografía del documento' : 'Evidencia'} ${index + 1}`} />
+                  <figcaption style={{ whiteSpace: 'pre-line', lineHeight: 1.4 }}>{captionText}</figcaption>
+                </figure>
+              );
+            })}
           </div>
         </section>
       )}

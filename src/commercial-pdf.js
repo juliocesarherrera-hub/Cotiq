@@ -186,18 +186,27 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
 
   if(quote.photos?.length){
     const photoHeight=48;
-    const firstRowHeight=Math.max(...quote.photos.slice(0,2).map(source=>imageSize(source,(width-10)/2,photoHeight).height));
-    ensure(firstRowHeight+20);paragraph('Evidencia fotográfica',{bold:true,gap:3});
+    const getPhotoSrc=(item)=>typeof item==='string'?item:(item?.dataUrl||item?.url||item?.src||'');
+    const getPhotoCaption=(item,idx)=>(typeof item==='object'&&item?.caption)?item.caption:('Fotografía '+(idx+1));
+    const firstRowHeight=Math.max(...quote.photos.slice(0,2).map(item=>imageSize(getPhotoSrc(item),(width-10)/2,photoHeight).height));
+    ensure(firstRowHeight+24);paragraph('Evidencia fotogrífica',{bold:true,gap:3});
     for(let index=0;index<quote.photos.length;index+=2){
       const photos=quote.photos.slice(index,index+2),cellWidth=(width-10)/2;
-      const rowHeight=Math.max(...photos.map(source=>imageSize(source,cellWidth,photoHeight).height));
-      ensure(rowHeight+12);
+      const rowHeight=Math.max(...photos.map(item=>imageSize(getPhotoSrc(item),cellWidth,photoHeight).height));
+      const captionBlocks=photos.map((item,col)=>wrapped(getPhotoCaption(item,index+col),cellWidth,8.5));
+      const maxCaptionLines=Math.max(...captionBlocks.map(lines=>lines.length),1);
+      const captionHeight=maxCaptionLines*4.2+6;
+      ensure(rowHeight+captionHeight+4);
       for(let column=0;column<photos.length;column++){
         const x=left+column*(cellWidth+10);
-        image(photos[column],x,y,cellWidth,photoHeight);font(9,false,muted);
-        pdf.text('Fotografía '+(index+column+1),x,y+rowHeight+5);
+        const src=getPhotoSrc(photos[column]);
+        if(src)image(src,x,y,cellWidth,photoHeight);
+        font(8.5,false,muted);
+        captionBlocks[column].forEach((line,lineIdx)=>{
+          pdf.text(line,x,y+rowHeight+5+(lineIdx*4.2));
+        });
       }
-      y+=rowHeight+12;
+      y+=rowHeight+captionHeight+4;
     }
   }
   const acceptance=acceptanceStatus(acceptanceSource);
@@ -243,7 +252,14 @@ export async function downloadCommercialPdf(quote,company,quotes,filename,qrUrl=
   const prepared=structuredClone(quote);
   prepared.issuerSnapshot=structuredClone(quote.issuerSnapshot || {});
   prepared.issuerSnapshot.logo=await compatibleImage(prepared.issuerSnapshot.logo);
-  prepared.photos=await Promise.all((prepared.photos || []).map(compatibleImage));
+  prepared.photos=await Promise.all((prepared.photos || []).map(async (item) => {
+    if (item && typeof item === 'object') {
+      const raw = item.dataUrl || item.url || item.src || '';
+      const cleanSrc = await compatibleImage(raw);
+      return { ...item, dataUrl: cleanSrc, url: cleanSrc, src: cleanSrc };
+    }
+    return await compatibleImage(item);
+  }));
   prepared.signatureIssuer=await compatibleImage(prepared.signatureIssuer);
   prepared.signatureClient=await compatibleImage(prepared.signatureClient);
   let qrData=null;
