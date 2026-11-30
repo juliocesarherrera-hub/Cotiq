@@ -189,7 +189,7 @@ export async function createCommercialPdf(quote,company,quotes=[],qrData=null,ac
     const getPhotoSrc=(item)=>typeof item==='string'?item:(item?.dataUrl||item?.url||item?.src||'');
     const getPhotoCaption=(item,idx)=>(typeof item==='object'&&item?.caption)?item.caption:('Fotografía '+(idx+1));
     const firstRowHeight=Math.max(...quote.photos.slice(0,2).map(item=>imageSize(getPhotoSrc(item),(width-10)/2,photoHeight).height));
-    ensure(firstRowHeight+24);paragraph('Evidencia fotogrífica',{bold:true,gap:3});
+    ensure(firstRowHeight+24);paragraph('Evidencia fotográfica',{bold:true,gap:3});
     for(let index=0;index<quote.photos.length;index+=2){
       const photos=quote.photos.slice(index,index+2),cellWidth=(width-10)/2;
       const rowHeight=Math.max(...photos.map(item=>imageSize(getPhotoSrc(item),cellWidth,photoHeight).height));

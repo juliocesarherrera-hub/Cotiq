@@ -2524,7 +2524,10 @@ Texto del usuario: "${smartPromptText}"`;
               onNotify={notify}
               onSaveWarranty={(updatedQuote) => {
                 setActiveQuote(updatedQuote);
-                setQuotes((prev) => prev.map((item) => (item.id === updatedQuote.id ? updatedQuote : item)));
+                const nextQuotes = quotes.some((item) => item.id === updatedQuote.id)
+                  ? quotes.map((item) => (item.id === updatedQuote.id ? updatedQuote : item))
+                  : [updatedQuote, ...quotes];
+                saveQuotesList(nextQuotes);
               }}
             />
           </EditorToolDialog>

@@ -260,7 +260,22 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
     drawSection('4. OBSERVACIONES PARTICULARES DE ENTREGA', [customNotes]);
   }
 
-  const sigY = Math.max(y + 4, 240);
+  if (y + 34 > 276) {
+    pdf.addPage();
+    pdf.setFillColor(...emeraldDark);
+    pdf.rect(0, 0, 210, 5, 'F');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9.5);
+    pdf.setTextColor(...emeraldDark);
+    pdf.text('Póliza de Garantía · Continuación', left, 14);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(...muted);
+    pdf.text(`Folio: ${policyFolio}`, right, 14, { align: 'right' });
+    y = 22;
+  }
+
+  const sigY = Math.max(y + 4, 238);
   const sigW = (width - 18) / 2;
 
   if (safeIssuerSig) {
@@ -281,11 +296,14 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
   pdf.line(left, sigY + 18, left + sigW, sigY + 18);
   pdf.line(left + sigW + 18, sigY + 18, right, sigY + 18);
 
+  const safeIssuerLabel = pdf.splitTextToSize(issuer.name || 'Emisor / Contratista', sigW - 4)[0] || 'Emisor / Contratista';
+  const safeClientLabel = pdf.splitTextToSize(clientName, sigW - 4)[0] || 'Propietario / Cliente';
+
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(8.8);
   pdf.setTextColor(...dark);
-  pdf.text(issuer.name || 'Emisor / Contratista', left + sigW / 2, sigY + 22.5, { align: 'center' });
-  pdf.text(clientName, left + sigW + 18 + sigW / 2, sigY + 22.5, { align: 'center' });
+  pdf.text(safeIssuerLabel, left + sigW / 2, sigY + 22.5, { align: 'center' });
+  pdf.text(safeClientLabel, left + sigW + 18 + sigW / 2, sigY + 22.5, { align: 'center' });
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(7.8);
@@ -293,13 +311,18 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
   pdf.text('Responsable Técnico / Empresa Emisora', left + sigW / 2, sigY + 26.5, { align: 'center' });
   pdf.text('Propietario / Recibe Obra de Conformidad', left + sigW + 18 + sigW / 2, sigY + 26.5, { align: 'center' });
 
-  pdf.setDrawColor(...border);
-  pdf.setLineWidth(0.25);
-  pdf.line(left, 282, right, 282);
-  pdf.setFontSize(7.8);
-  pdf.setTextColor(...muted);
-  pdf.text(`Certificado digital emitido con COTIQ · Código de verificación: ${verificationCode}`, left, 287.5);
-  pdf.text('Página 1 / 1', right, 287.5, { align: 'right' });
+  const totalPages = pdf.getNumberOfPages();
+  for (let pageNum = 1; pageNum <= totalPages; pageNum += 1) {
+    pdf.setPage(pageNum);
+    pdf.setDrawColor(...border);
+    pdf.setLineWidth(0.25);
+    pdf.line(left, 282, right, 282);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7.8);
+    pdf.setTextColor(...muted);
+    pdf.text(`Certificado digital emitido con COTIQ · Código de verificación: ${verificationCode}`, left, 287.5);
+    pdf.text(`Página ${pageNum} / ${totalPages}`, right, 287.5, { align: 'right' });
+  }
 
   const safeFilename = `${policyFolio}_${clientName.replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`;
 
