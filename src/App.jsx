@@ -2009,8 +2009,8 @@ Texto del usuario: "${smartPromptText}"`;
               <WarehouseOrderModal quote={activeQuote} onNotify={notify} />
             )}
             {editorTool === 'tools' && <div className="cotiq-tool-grid">
-              <button type="button" onClick={() => setEditorTool('warranty')}><Award size={18} aria-hidden="true" />Póliza de garantía digital</button>
-              <button type="button" onClick={() => setEditorTool('warehouse')}><Package size={18} aria-hidden="true" />Lista de surtido (bodega)</button>
+              <button type="button" onClick={() => setEditorTool('warranty')}><Award size={18} aria-hidden="true" />Póliza de garantía (post-obra)</button>
+              <button type="button" onClick={() => setEditorTool('warehouse')}><Package size={18} aria-hidden="true" />Surtido de material (bodega)</button>
               <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
               <button type="button" onClick={() => setEditorTool('margin')}><Calculator size={18} aria-hidden="true" />Calculadora de margen</button>
               <button type="button" onClick={() => setEditorTool('signatures')}><PenTool size={18} aria-hidden="true" />Firmas</button>
@@ -2462,7 +2462,7 @@ Texto del usuario: "${smartPromptText}"`;
                   {acceptanceStatus(activeQuote).kind==='accepted' && <p>{activeQuote.clientAcceptance.consentText}</p>}
                   {activeQuote.acceptanceHistory?.length>0 && <details><summary>Aceptaciones anteriores ({activeQuote.acceptanceHistory.length})</summary><p>Referencias históricas; no aceptan condiciones posteriores.</p>{activeQuote.acceptanceHistory.map((record,index)=><p key={index}>{record.acceptedAt} · SHA-256: {record.sha256}</p>)}</details>}
                   {activeQuote.waterproof?.preliminary && <p>Estimación preliminar: la firma no confirma un precio definitivo ni sustituye la inspección.</p>}
-                  {!canAcceptDocument(activeQuote,visibleQuotes) && <p>Guarda primero esta versión con sus datos completos. Puedes conservar un borrador sin firma.</p>}
+                  {!canAcceptDocument(activeQuote,visibleQuotes) && <p>{!account ? 'Inicia sesión y guarda esta cotización para habilitar la firma digital del cliente.' : (!String(activeQuote.clientName || '').trim() ? 'Agrega el nombre del cliente y guarda el documento para habilitar la firma.' : (waterproofIssue(activeQuote) || quoteTotals(activeQuote).invalid || 'Guarda esta versión actualizada para habilitar la firma del cliente.'))}</p>}
                   <button type="button" disabled={!canAcceptDocument(activeQuote,visibleQuotes)} onClick={()=>openSignatureModal('client')}>{acceptanceStatus(activeQuote).kind==='accepted'?'Firmar de nuevo esta versión':'El cliente desea revisar y firmar'}</button>
                   <p>El cliente realiza personalmente la firma y confirma su consentimiento. Evidencia local; no se verifica su identidad.</p>
                 </section>
@@ -2497,13 +2497,13 @@ Texto del usuario: "${smartPromptText}"`;
                 >
                   <Send className="w-3.5 h-3.5" /> Enviar por WhatsApp
                 </button>
-                <button
+                {(documentWorkflowStatus(activeQuote) === 'Aprobado' || activeQuote.warrantyPolicy) && (<button
                   type="button"
                   onClick={() => setEditorTool('warranty')}
                   className="px-3.5 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl transition-colors flex items-center gap-1.5"
                 >
                   <Award className="w-3.5 h-3.5" /> Póliza de Garantía
-                </button>
+                </button>)}
               </div>
             </div>
 
