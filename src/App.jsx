@@ -1603,7 +1603,7 @@ Texto del usuario: "${smartPromptText}"`;
       )}
 
       {/* Shell global: Sidebar izquierdo + Barra superior + Contenido */}
-      <div className="cq-shell-layout flex-1 flex">
+      <div className={`cq-shell-layout flex-1 flex ${!(activeTab === 'quotes' && viewMode !== 'list') && sidebarOpen ? 'has-desktop-sidebar' : ''}`}>
         {!(activeTab === 'quotes' && viewMode !== 'list') && sidebarOpen && (
         <aside className="cotiq-sidebar cq-sidebar print:hidden" aria-label="Navegación principal">
           <div className="cq-sidebar-brand">

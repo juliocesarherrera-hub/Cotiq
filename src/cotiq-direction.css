@@ -1086,21 +1086,50 @@
 
 /* === FIX LOGO TOPBAR Y FOOTER INTEGRADO === */
 html,
-body {
-  background-color: #f6f8f7;
+body,
+#root,
+#root > div {
+  background-color: #f6f8f7 !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
 }
 
 .cq-topbar-brand-btn.is-hidden-desktop {
   display: none !important;
 }
 
-.cq-main-column > footer {
-  margin-top: auto;
-  width: 100%;
-  background-color: transparent !important;
-  border-top: 1px solid #e2e8e5;
-  padding: 1.15rem 1.75rem 1.5rem !important;
+@media (min-width: 901px) {
+  .cotiq-sidebar.cq-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 244px !important;
+    height: 100vh !important;
+    z-index: 30 !important;
+  }
+
+  .cq-shell-layout.has-desktop-sidebar .cq-main-column {
+    margin-left: 244px !important;
+    width: calc(100% - 244px) !important;
+  }
+}
+
+.cq-main-column {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.cq-main-column > footer,
+.cq-main-column > .cq-legal-footer {
+  margin-top: auto !important;
   margin-bottom: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  background-color: transparent !important;
+  border-top: 1px solid #e2e8e5 !important;
+  padding: 1.1rem 1.75rem 1.35rem !important;
 }
 
 @media (max-width: 900px) {
@@ -1108,11 +1137,17 @@ body {
     display: inline-flex !important;
   }
 
-  .cq-main-content {
-    padding-bottom: 1.5rem !important;
+  .cq-shell-layout.has-desktop-sidebar .cq-main-column {
+    margin-left: 0 !important;
+    width: 100% !important;
   }
 
-  .cq-main-column > footer {
-    padding: 1rem 1rem 5.5rem !important;
+  .cq-main-content {
+    padding-bottom: 1.25rem !important;
+  }
+
+  .cq-main-column > footer,
+  .cq-main-column > .cq-legal-footer {
+    padding: 1rem 1rem 5.25rem !important;
   }
 }
