@@ -1561,3 +1561,16 @@ body,
   color: #059669 !important;
   border-color: #bbf7d0 !important;
 }
+
+/* === COTIA BOTON CREAR NUEVA COTIZACION ESMERALDA === */
+button.cq-btn-hero-full {
+  background: #10b981 !important;
+  background-color: #10b981 !important;
+  background-image: none !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+.cq-main-column button:has(svg) {
+  background-image: none;
+}
