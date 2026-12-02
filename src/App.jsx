@@ -240,7 +240,6 @@ export default function App() {
   const [globalSearch, setGlobalSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showAlertsPopover, setShowAlertsPopover] = useState(false);
-  const pendingActionQuotes = visibleQuotes.filter((q) => ['Borrador', 'Enviado'].includes(documentWorkflowStatus(q)));
   const [viewMode, setViewMode] = useState(() => {
     try {
       const savedDraft = localStorage.getItem('cotiq_active_draft');
@@ -1462,6 +1461,7 @@ Texto del usuario: "${smartPromptText}"`;
   const draftQuotesCount = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Borrador').length;
   const sentQuotesCount = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Enviado').length;
   const approvedQuotesCount = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Aprobado').length;
+  const pendingActionQuotes = visibleQuotes.filter((q) => ['Borrador', 'Enviado'].includes(documentWorkflowStatus(q)));
   const approvalRatePercent = visibleQuotes.length > 0 ? Math.round((approvedQuotesCount / visibleQuotes.length) * 100) : 0;
 
   const normalizedGlobalSearch = globalSearch.trim().toLowerCase();
