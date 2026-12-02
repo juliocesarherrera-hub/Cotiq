@@ -41,6 +41,7 @@ import {
   LogOut,
   MoreVertical,
   LayoutDashboard,
+  Bell,
   PanelLeft
 } from 'lucide-react';
 import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } from './catalog-import.js';
@@ -238,6 +239,8 @@ export default function App() {
   });
   const [globalSearch, setGlobalSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [showAlertsPopover, setShowAlertsPopover] = useState(false);
+  const pendingActionQuotes = visibleQuotes.filter((q) => ['Borrador', 'Enviado'].includes(documentWorkflowStatus(q)));
   const [viewMode, setViewMode] = useState(() => {
     try {
       const savedDraft = localStorage.getItem('cotiq_active_draft');
@@ -1610,8 +1613,12 @@ Texto del usuario: "${smartPromptText}"`;
             {company.logo ? (
               <img src={company.logo} alt="Logo" className="w-9 h-9 rounded-xl object-cover shrink-0" />
             ) : (
-              <div className="cotiq-brand-mark w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm tracking-wider shrink-0">
-                C
+              <div className="cotiq-brand-mark w-9 h-9 rounded-xl flex items-center justify-center shrink-0" aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none">
+                  <path d="M7 3.5h6.5L18 8v11a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" fill="#ffffff" fillOpacity="0.16" stroke="#ffffff" strokeWidth="1.75" strokeLinejoin="round"/>
+                  <path d="M13.5 3.5V8H18" stroke="#ffffff" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M8.75 13.75 11 16l4.5-4.5" stroke="#34d399" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
               </div>
             )}
             <div className="min-w-0">
@@ -1753,8 +1760,11 @@ Texto del usuario: "${smartPromptText}"`;
                 className={`cq-topbar-brand-btn ${!(activeTab === 'quotes' && viewMode !== 'list') && sidebarOpen ? 'is-hidden-desktop' : ''}`}
                 title="Ir al Dashboard"
               >
-                <div className="cotiq-brand-mark w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs">
-                  C
+                <div className="cotiq-brand-mark w-8 h-8 rounded-lg flex items-center justify-center" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
+                    <path d="M7 3.5h6.5L18 8v11a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" fill="#ffffff" fillOpacity="0.16" stroke="#ffffff" strokeWidth="1.8" strokeLinejoin="round"/>
+                    <path d="M8.75 13.75 11 16l4.5-4.5" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
                 </div>
                 <span className="font-extrabold text-sm text-[#173c2b]">Cotia</span>
               </button>
@@ -1788,21 +1798,90 @@ Texto del usuario: "${smartPromptText}"`;
             </div>
 
             <div className="cq-topbar-actions">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowAlertsPopover((prev) => !prev)}
+                  className="cq-bell-btn"
+                  aria-label="Cotizaciones pendientes por cerrar"
+                  aria-expanded={showAlertsPopover}
+                  title="Pendientes por cerrar"
+                >
+                  <Bell className="w-4 h-4" aria-hidden="true" />
+                  {pendingActionQuotes.length > 0 && (
+                    <span className="cq-bell-badge tabular-nums">{pendingActionQuotes.length}</span>
+                  )}
+                </button>
+
+                {showAlertsPopover && (
+                  <div className="cq-alerts-popover" role="region" aria-label="Seguimiento rápido">
+                    <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[#eef2f0]">
+                      <strong className="text-xs font-bold text-[#173c2b]">Seguimiento rápido</strong>
+                      <button
+                        type="button"
+                        onClick={() => setShowAlertsPopover(false)}
+                        className="text-xs text-[#52665e] hover:text-[#173c2b]"
+                        aria-label="Cerrar avisos"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    {pendingActionQuotes.length === 0 ? (
+                      <p className="text-xs text-[#52665e] py-1">
+                        Todo al día. No tienes borradores ni cotizaciones enviadas pendientes.
+                      </p>
+                    ) : (
+                      <ul className="space-y-1.5 max-h-56 overflow-y-auto">
+                        {pendingActionQuotes.slice(0, 5).map((q) => (
+                          <li key={q.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowAlertsPopover(false);
+                                setActiveQuote(q);
+                                setActiveTab('quotes');
+                                setViewMode('editor');
+                              }}
+                              className="w-full text-left p-2 rounded-lg hover:bg-[#f3f6f4] transition flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <span className="block text-xs font-bold text-[#173c2b] truncate">
+                                  {documentFolio(q) || 'Borrador'} · {q?.clientName || 'Sin cliente'}
+                                </span>
+                                <span className="block text-[11px] text-[#52665e]">
+                                  {documentWorkflowStatus(q)}
+                                </span>
+                              </div>
+                              <span className="text-[11px] font-bold text-[#087348] shrink-0">Abrir</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={() => setActiveTab('settings')}
-                className="cq-profile-chip"
-                title="Perfil de empresa"
+                className="cq-profile-stacked"
+                title="Configurar perfil y empresa"
               >
                 {company.logo ? (
-                  <img src={company.logo} alt="" className="w-7 h-7 rounded-full object-cover" />
+                  <img src={company.logo} alt="" className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#dce4e0]" />
                 ) : (
                   <span className="cq-profile-avatar">
-                    {(company.name || account?.email || 'C').trim().charAt(0).toUpperCase()}
+                    {(account?.email || company.name || 'C').trim().charAt(0).toUpperCase()}
                   </span>
                 )}
-                <span className="cq-profile-name">
-                  {company.name?.trim() || account?.email?.split('@')[0] || 'Mi Empresa'}
+                <span className="cq-profile-lines">
+                  <strong className="cq-profile-user">
+                    {account?.email?.split('@')[0] || company.name?.trim() || 'Usuario'}
+                  </strong>
+                  <small className="cq-profile-company">
+                    {company.name?.trim() || 'Cotia Cotizaciones'}
+                  </small>
                 </span>
               </button>
 
@@ -1935,12 +2014,12 @@ Texto del usuario: "${smartPromptText}"`;
                               <td className="font-bold text-[#173c2b] whitespace-nowrap">{folioTitle}</td>
                               <td className="max-w-[180px] truncate">{q?.clientName || 'Por confirmar'}</td>
                               <td className="font-semibold tabular-nums whitespace-nowrap">
-                                ${tot.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                ${tot.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-[11px] font-medium text-[#52665e]">MXN</span>
                               </td>
                               <td className="text-xs text-[#52665e] whitespace-nowrap">{q?.date || '—'}</td>
                               <td>
                                 <span className={`cq-status-pill is-${wfStatus.toLowerCase()}`}>
-                                  {wfStatus}
+                                  {wfStatus === 'Aprobado' ? 'Aprobado ✓' : wfStatus}
                                 </span>
                               </td>
                               <td>
@@ -1958,7 +2037,7 @@ Texto del usuario: "${smartPromptText}"`;
                                     className="cq-row-btn cq-row-btn--primary"
                                     title="Ver PDF"
                                   >
-                                    PDF
+                                    Ver PDF
                                   </button>
                                   <button
                                     type="button"
@@ -2014,35 +2093,51 @@ Texto del usuario: "${smartPromptText}"`;
                       Tus cotizaciones válidas listas para exportar aparecerán aquí para abrir su PDF en 1 clic.
                     </p>
                   ) : (
-                    <ul className="cq-pdf-list">
+                    <div className="cq-pdf-thumb-grid">
                       {recentPdfQuotes.map((q) => {
                         const tot = quoteTotals(q).totalVal;
+                        const folio = documentFolio(q) || 'Borrador';
                         return (
-                          <li key={q.id} className="cq-pdf-item">
-                            <div className="min-w-0">
-                              <strong className="block text-xs font-bold text-[#173c2b] truncate">
-                                {documentFolio(q) || 'Borrador'} · {q?.clientName || 'Sin cliente'}
-                              </strong>
-                              <span className="text-[11px] text-[#52665e] tabular-nums">
-                                ${tot.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
-                              </span>
+                          <button
+                            key={q.id}
+                            type="button"
+                            onClick={() => {
+                              setWaterproofPending(false);
+                              setActiveQuote(q);
+                              setActiveTab('quotes');
+                              setViewMode('preview');
+                            }}
+                            className="cq-pdf-thumb-card"
+                            title={`Abrir PDF de ${folio}`}
+                          >
+                            <div className="cq-a4-sheet" aria-hidden="true">
+                              <div className="cq-a4-sheet-head">
+                                <span className="cq-a4-dot" />
+                                <span className="cq-a4-head-bar" />
+                              </div>
+                              <div className="cq-a4-sheet-body">
+                                <span className="cq-a4-line w-4/5" />
+                                <span className="cq-a4-line w-3/5" />
+                                <div className="cq-a4-table-box">
+                                  <span className="cq-a4-line w-full" />
+                                  <span className="cq-a4-line w-5/6" />
+                                  <span className="cq-a4-line w-2/3" />
+                                </div>
+                              </div>
+                              <div className="cq-a4-sheet-foot">
+                                <span className="cq-a4-badge-total" />
+                                <span className="cq-a4-qr-box" />
+                              </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setWaterproofPending(false);
-                                setActiveQuote(q);
-                                setActiveTab('quotes');
-                                setViewMode('preview');
-                              }}
-                              className="cq-row-btn cq-row-btn--primary"
-                            >
-                              <Printer className="w-3.5 h-3.5" aria-hidden="true" /> Abrir
-                            </button>
-                          </li>
+                            <strong className="cq-pdf-thumb-folio">{folio}</strong>
+                            <span className="cq-pdf-thumb-client">{q?.clientName || 'Sin cliente'}</span>
+                            <span className="cq-pdf-thumb-amount tabular-nums">
+                              ${tot.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} MXN
+                            </span>
+                          </button>
                         );
                       })}
-                    </ul>
+                    </div>
                   )}
                 </section>
 
