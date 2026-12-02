@@ -6,6 +6,35 @@ import {acceptanceStatus,acceptanceContent,canAcceptDocument,recordAcceptance,ap
 import { downloadCommercialPdf } from './commercial-pdf.js';
 import { documentReadiness, documentIssuer, documentFolio, nextDocumentFolio, prepareNewCommercialData } from './commercial-document.js';
 import { LEGAL_TERMS_VERSION } from '../legal-config.js';
+
+function formatProfileIdentity(account, company) {
+  const explicitUser = [
+    company?.ownerName,
+    company?.representative,
+    company?.contactName,
+    account?.name,
+    account?.fullName,
+  ].find((v) => typeof v === 'string' && v.trim().length > 0);
+
+  let userLabel = explicitUser ? explicitUser.trim() : '';
+  if (!userLabel && typeof account?.email === 'string' && account.email.includes('@')) {
+    const rawHandle = account.email.split('@')[0].replace(/[0-9]+$/g, '');
+    const parts = rawHandle.split(/[._-]+/).filter(Boolean);
+    if (parts.length >= 2) {
+      userLabel = `${parts[0].charAt(0).toUpperCase()}${parts[0].slice(1)} ${parts[1].charAt(0).toUpperCase()}.`;
+    } else if (parts.length === 1) {
+      userLabel = `${parts[0].charAt(0).toUpperCase()}${parts[0].slice(1)}`;
+    }
+  }
+  if (!userLabel) userLabel = 'Usuario';
+
+  const companyLabel = typeof company?.name === 'string' && company.name.trim()
+    ? company.name.trim()
+    : 'Configurar empresa';
+
+  const initial = (userLabel || companyLabel || 'C').trim().charAt(0).toUpperCase();
+  return { userLabel, companyLabel, initial };
+}
 import { 
   FileText, 
   Plus, 
@@ -1862,28 +1891,33 @@ Texto del usuario: "${smartPromptText}"`;
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('settings')}
-                className="cq-profile-stacked"
-                title="Configurar perfil y empresa"
-              >
-                {company.logo ? (
-                  <img src={company.logo} alt="" className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#dce4e0]" />
-                ) : (
-                  <span className="cq-profile-avatar">
-                    {(account?.email || company.name || 'C').trim().charAt(0).toUpperCase()}
-                  </span>
-                )}
-                <span className="cq-profile-lines">
-                  <strong className="cq-profile-user">
-                    {account?.email?.split('@')[0] || company.name?.trim() || 'Usuario'}
-                  </strong>
-                  <small className="cq-profile-company">
-                    {company.name?.trim() || 'Cotia Cotizaciones'}
-                  </small>
-                </span>
-              </button>
+              {(() => {
+                const profileId = formatProfileIdentity(account, company);
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('settings')}
+                    className="cq-profile-stacked"
+                    title="Configurar titular y empresa"
+                  >
+                    {company.logo ? (
+                      <img src={company.logo} alt="" className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#dce4e0]" />
+                    ) : (
+                      <span className="cq-profile-avatar">
+                        {profileId.initial}
+                      </span>
+                    )}
+                    <span className="cq-profile-lines">
+                      <strong className="cq-profile-user">
+                        {profileId.userLabel}
+                      </strong>
+                      <small className="cq-profile-company">
+                        {profileId.companyLabel}
+                      </small>
+                    </span>
+                  </button>
+                );
+              })()}
 
               <button
                 type="button"
