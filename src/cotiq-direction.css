@@ -1724,3 +1724,21 @@ input.cq-password-input::-ms-clear {
     padding: 0.42rem !important;
   }
 }
+
+/* === COTIA MOBILE EDITOR TOOLBAR GRID === */
+@media (max-width: 640px) {
+  .cq-main-content div:has(> button:has(svg)):has(> button:nth-child(5)) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+
+  .cq-main-content div:has(> button:has(svg)):has(> button:nth-child(5)) > button {
+    width: 100% !important;
+    min-height: 2.65rem !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    font-size: 0.78rem !important;
+    padding: 0.5rem 0.65rem !important;
+  }
+}
