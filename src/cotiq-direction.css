@@ -1525,3 +1525,85 @@ body,
   border-color: #10b981 !important;
   box-shadow: 0 6px 14px rgba(16, 185, 129, 0.12) !important;
 }
+
+/* === COTIA AJUSTE FINO COLORES REFERENCIA === */
+
+/* 1. Botones principales (Crear Nueva Cotización y + Nueva Cotización) en verde #10b981 */
+.cq-topbar-cta,
+.cq-hero-cta,
+.cq-dashboard-cta,
+.cq-create-cta,
+.cq-banner-cta,
+.cq-btn-hero-full {
+  background: #10b981 !important;
+  background-color: #10b981 !important;
+  background-image: none !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+.cq-topbar-cta:hover,
+.cq-hero-cta:hover,
+.cq-dashboard-cta:hover,
+.cq-create-cta:hover,
+.cq-banner-cta:hover,
+.cq-btn-hero-full:hover {
+  background: #059669 !important;
+  background-color: #059669 !important;
+  background-image: none !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+}
+
+/* 2. Nombre de marca "Cotia" en negro/carbón en el menú lateral */
+.cotiq-sidebar .cotiq-brand-title,
+.cotiq-sidebar .cotiq-brand-name,
+.cotiq-sidebar .cq-brand-name,
+.cotiq-sidebar .min-w-0 > div:first-child,
+.cotiq-sidebar .min-w-0 > span:first-child,
+.cotiq-sidebar .min-w-0 > strong:first-child {
+  color: #111827 !important;
+}
+
+/* 3. Pestaña activa del menú lateral (Dashboard) en azul claro como la referencia */
+.cotiq-sidebar nav button.active,
+.cotiq-sidebar nav button[aria-current="page"],
+.cotiq-sidebar nav a.active,
+.cotiq-sidebar nav a[aria-current="page"],
+.cotiq-sidebar .cq-nav-item.is-active,
+.cotiq-sidebar .cq-nav-item.active,
+.cotiq-sidebar .cotiq-nav-item.is-active,
+.cotiq-sidebar .cotiq-nav-item.active,
+.cotiq-sidebar nav button[class*="emerald"],
+.cotiq-sidebar nav button[class*="active"] {
+  background: #eff6ff !important;
+  background-color: #eff6ff !important;
+  background-image: none !important;
+  border-color: #dbeafe !important;
+  color: #2563eb !important;
+}
+
+.cotiq-sidebar nav button.active svg,
+.cotiq-sidebar nav button[aria-current="page"] svg,
+.cotiq-sidebar .cq-nav-item.is-active svg,
+.cotiq-sidebar .cq-nav-item.active svg,
+.cotiq-sidebar .cotiq-nav-item.is-active svg,
+.cotiq-sidebar .cotiq-nav-item.active svg,
+.cotiq-sidebar nav button[class*="emerald"] svg,
+.cotiq-sidebar nav button[class*="active"] svg {
+  color: #2563eb !important;
+  stroke: #2563eb !important;
+}
+
+/* 4. Títulos de sección ("Cotizaciones Recientes", "Últimos PDF") y folios en negro */
+.cq-shell-layout .cq-card-title,
+.cq-shell-layout .cq-section-title,
+.cq-shell-layout .cq-panel-title,
+.cq-shell-layout section h2,
+.cq-shell-layout section h3,
+.cq-shell-layout article h2,
+.cq-shell-layout article h3,
+.cq-shell-layout table tbody td:first-child,
+.cq-shell-layout table tbody td:first-child * {
+  color: #111827 !important;
+}
