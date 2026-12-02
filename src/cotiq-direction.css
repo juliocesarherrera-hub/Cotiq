@@ -1083,3 +1083,36 @@
     padding-bottom: 5.5rem !important;
   }
 }
+
+/* === FIX LOGO TOPBAR Y FOOTER INTEGRADO === */
+html,
+body {
+  background-color: #f6f8f7;
+}
+
+.cq-topbar-brand-btn.is-hidden-desktop {
+  display: none !important;
+}
+
+.cq-main-column > footer {
+  margin-top: auto;
+  width: 100%;
+  background-color: transparent !important;
+  border-top: 1px solid #e2e8e5;
+  padding: 1.15rem 1.75rem 1.5rem !important;
+  margin-bottom: 0 !important;
+}
+
+@media (max-width: 900px) {
+  .cq-topbar-brand-btn.is-hidden-desktop {
+    display: inline-flex !important;
+  }
+
+  .cq-main-content {
+    padding-bottom: 1.5rem !important;
+  }
+
+  .cq-main-column > footer {
+    padding: 1rem 1rem 5.5rem !important;
+  }
+}

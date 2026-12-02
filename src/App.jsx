@@ -1750,7 +1750,7 @@ Texto del usuario: "${smartPromptText}"`;
               <button
                 type="button"
                 onClick={() => setActiveTab('dashboard')}
-                className={`cq-topbar-brand-btn ${!(activeTab === 'quotes' && viewMode !== 'list') && sidebarOpen ? 'lg:hidden' : ''}`}
+                className={`cq-topbar-brand-btn ${!(activeTab === 'quotes' && viewMode !== 'list') && sidebarOpen ? 'is-hidden-desktop' : ''}`}
                 title="Ir al Dashboard"
               >
                 <div className="cotiq-brand-mark w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs">
@@ -3958,7 +3958,6 @@ Texto del usuario: "${smartPromptText}"`;
         {showSignatureModal && <QuoteSignature quote={activeQuote} target={signatureTarget} onCancel={()=>setShowSignatureModal(false)} onConfirm={confirmSignature} />}
 
       </main>
-
           <footer className="print:hidden mx-auto flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 border-t border-slate-800 px-4 py-6 text-xs text-slate-400">
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#terminos">Términos</a>
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#privacidad">Privacidad</a>
@@ -3966,6 +3965,7 @@ Texto del usuario: "${smartPromptText}"`;
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#compras">Compras y reembolsos</a>
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="mailto:herrera.jchm08@gmail.com">Contacto</a>
       </footer>
+
         </div>
       </div>
     </div>
