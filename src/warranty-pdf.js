@@ -39,7 +39,7 @@ export function formatSpanishDate(isoDate) {
 
 export function buildWarrantyVerificationCode(quote, policyData) {
   const raw = [
-    documentFolio(quote) || quote?.id || 'COTIQ',
+    documentFolio(quote) || quote?.id || 'Cotia',
     quote?.clientName || '',
     policyData?.startDate || '',
     policyData?.years || 5,
@@ -320,7 +320,7 @@ export async function generateWarrantyPdf(quote, company, policyData, { returnBl
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(7.8);
     pdf.setTextColor(...muted);
-    pdf.text(`Certificado digital emitido con COTIQ · Código de verificación: ${verificationCode}`, left, 287.5);
+    pdf.text(`Certificado digital emitido con Cotia · Código de verificación: ${verificationCode}`, left, 287.5);
     pdf.text(`Página ${pageNum} / ${totalPages}`, right, 287.5, { align: 'right' });
   }
 

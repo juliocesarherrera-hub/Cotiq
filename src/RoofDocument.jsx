@@ -4,7 +4,7 @@ import { money } from './roof-model.js';
 export default function RoofDocument({ quote }) {
   const { service, calculation: c } = quote;
   return <article className="roof-document">
-    <header><span>Cotiq / Cotización residencial</span><h2>{quote.issuer?.name || 'Impermeabilización de azotea'}</h2>
+    <header><span>Cotia / Cotización residencial</span><h2>{quote.issuer?.name || 'Impermeabilización de azotea'}</h2>
       {quote.issuer?.phone && <p>{quote.issuer.phone}</p>}
       <p>{new Date(quote.createdAt).toLocaleDateString('es-MX')} · Folio {quote.id.slice(0, 8)}</p>
       {quote.preliminary && <p className="roof-warning"><strong>Estimación preliminar. Requiere inspección antes de confirmar el trabajo.</strong></p>}
