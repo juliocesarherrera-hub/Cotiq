@@ -39,7 +39,8 @@ import {
   Wifi,
   ArrowLeft,
   LogOut,
-  MoreVertical
+  MoreVertical,
+  LayoutDashboard
 } from 'lucide-react';
 import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } from './catalog-import.js';
 import { parseSmartQuoteDraft } from './quote-ai-draft-parser.js';
@@ -224,7 +225,17 @@ function resolveFolioConflict(quote, accountQuotes, accountId) {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('quotes'); 
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const savedDraft = localStorage.getItem('cotiq_active_draft');
+      const savedView = localStorage.getItem('cotiq_active_view');
+      if (savedDraft && ['editor', 'preview', 'client_web'].includes(savedView)) {
+        return 'quotes';
+      }
+    } catch {}
+    return 'dashboard';
+  });
+  const [globalSearch, setGlobalSearch] = useState('');
   const [viewMode, setViewMode] = useState(() => {
     try {
       const savedDraft = localStorage.getItem('cotiq_active_draft');
@@ -1443,45 +1454,79 @@ Texto del usuario: "${smartPromptText}"`;
   const totalCotizadoSum = visibleQuotes.reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
 
   const totalAprobadoSum = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Aprobado').reduce((acc, q) => acc + quoteTotals(q).totalVal, 0);
+  const draftQuotesCount = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Borrador').length;
+  const sentQuotesCount = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Enviado').length;
+  const approvedQuotesCount = visibleQuotes.filter(q => documentWorkflowStatus(q) === 'Aprobado').length;
+  const approvalRatePercent = visibleQuotes.length > 0 ? Math.round((approvedQuotesCount / visibleQuotes.length) * 100) : 0;
+
+  const normalizedGlobalSearch = globalSearch.trim().toLowerCase();
+  const quoteMatchesGlobalSearch = (q) => {
+    if (!normalizedGlobalSearch) return true;
+    const folio = documentFolio(q) || 'borrador sin folio';
+    return [folio, q?.clientName, q?.type, q?.projectLocation, q?.date].some(value =>
+      String(value || '').toLowerCase().includes(normalizedGlobalSearch)
+    );
+  };
+  const recentDashboardQuotes = visibleQuotes.filter(quoteMatchesGlobalSearch).slice(0, 8);
+  const recentPdfQuotes = visibleQuotes
+    .filter((q) => !(waterproofIssue(q) || quoteTotals(q).invalid))
+    .slice(0, 4);
+
+  const effectiveClientSearch = (clientSearch || globalSearch || '').trim().toLowerCase();
   const filteredClients = visibleClients.filter(c =>
     [c?.name, c?.contact, c?.phone, c?.email].some(value =>
-      String(value || '').toLowerCase().includes((clientSearch || '').toLowerCase())
+      String(value || '').toLowerCase().includes(effectiveClientSearch)
     )
   );
+  const effectiveCatalogSearch = (catalogSearch || globalSearch || '').trim().toLowerCase();
   const visibleCatalog = scopedCatalog
     .filter(cat =>
       `${cat?.concept || ''} ${cat?.category || suggestCatalogCategory(cat?.concept || '')}`
         .toLowerCase()
-        .includes((catalogSearch || '').toLowerCase())
+        .includes(effectiveCatalogSearch)
     )
     .filter(cat =>
       catalogCategoryFilter === 'Todas' ||
       (cat?.category || suggestCatalogCategory(cat?.concept || '')) === catalogCategoryFilter
     );
 
-  const handleWhatsApp = async () => {
-    if (!canUseQuote()) return;
-    const safeQuotes = await syncQuoteBeforeEmit();
+  const handleWhatsAppForQuote = async (targetQuote = activeQuote) => {
+    if (!targetQuote) return;
+    if (targetQuote.id === activeQuote.id) {
+      if (!canUseQuote()) return;
+    } else {
+      const issue = waterproofIssue(targetQuote) || quoteTotals(targetQuote).invalid;
+      if (issue) {
+        notify(issue);
+        return;
+      }
+    }
+    const safeQuotes = targetQuote.id === activeQuote.id ? await syncQuoteBeforeEmit() : visibleQuotes;
     if (!safeQuotes) return;
 
-    const readiness = documentReadiness(activeQuote, company, safeQuotes);
+    const targetTotals = quoteTotals(targetQuote);
+    const readiness = documentReadiness(targetQuote, company, safeQuotes);
     const folioLabel = readiness.folio || 'SIN FOLIO';
-    const docType = activeQuote.type || 'Cotización';
+    const docType = targetQuote.type || 'Cotización';
     const filename = `${readiness.ready ? '' : 'BORRADOR_'}${readiness.folio || 'Cotizacion'}.pdf`.replace(/[/\\]/g, '-');
+    const targetIssuer = documentIssuer(targetQuote, company);
+    const targetQrUrl = targetIssuer.clabe && isOnline
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CLABE:${encodeURIComponent(targetIssuer.clabe)}`
+      : null;
 
     const text =
-      `Estimado(a) *${activeQuote.clientName || 'Cliente'}*,\n\n` +
-      `Le compartimos en formato PDF su *${docType}* (*${folioLabel}*) emitida por *${readiness.issuer.name || 'nuestro equipo'}* por un total de *$${totalVal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*` +
-      `${taxPercent > 0 ? ' (IVA incluido)' : ''}.\n\n` +
+      `Estimado(a) *${targetQuote.clientName || 'Cliente'}*,\n\n` +
+      `Le compartimos en formato PDF su *${docType}* (*${folioLabel}*) emitida por *${readiness.issuer.name || 'nuestro equipo'}* por un total de *$${targetTotals.totalVal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN*` +
+      `${targetTotals.taxPercent > 0 ? ' (IVA incluido)' : ''}.\n\n` +
       `En el documento adjunto encontrará el desglose técnico completo, alcances, garantía y condiciones comerciales. Quedamos a sus órdenes para cualquier duda.`;
 
     try {
       const pdfBlob = await downloadCommercialPdf(
-        activeQuote,
+        targetQuote,
         company,
         safeQuotes,
         filename,
-        activeQuote.includePaymentQr ? qrUrl : null,
+        targetQuote.includePaymentQr ? targetQrUrl : null,
         { returnBlob: true }
       );
 
@@ -1511,13 +1556,15 @@ Texto del usuario: "${smartPromptText}"`;
       notify('No se pudo adjuntar el PDF automáticamente. Se abrirá WhatsApp con el mensaje ejecutivo.', 'error');
     }
 
-    const cleanPhone = (activeQuote.clientPhone || '').replace(/\D/g, '');
+    const cleanPhone = (targetQuote.clientPhone || '').replace(/\D/g, '');
     const encoded = encodeURIComponent(text);
     const url = cleanPhone
       ? `https://api.whatsapp.com/send?phone=52${cleanPhone}&text=${encoded}`
       : `https://api.whatsapp.com/send?text=${encoded}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
+
+  const handleWhatsApp = () => handleWhatsAppForQuote(activeQuote);
 
   const paymentIssuer=documentIssuer(activeQuote,company);
   const qrUrl = paymentIssuer.clabe && isOnline ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CLABE:${encodeURIComponent(paymentIssuer.clabe)}` : null;
@@ -1553,34 +1600,42 @@ Texto del usuario: "${smartPromptText}"`;
         </div>
       )}
 
-      {/* Header con marca Cotia */}
-      <header className="cotiq-header print:hidden sticky top-0 z-40 px-4 py-3">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          
-          <div className="flex items-center gap-3">
+      {/* Shell global: Sidebar izquierdo + Barra superior + Contenido */}
+      <div className="cq-shell-layout flex-1 flex">
+        <aside className="cotiq-sidebar cq-sidebar print:hidden" aria-label="Navegación principal">
+          <div className="cq-sidebar-brand">
             {company.logo ? (
-              <img src={company.logo} alt="Logo" className="w-8 h-8 rounded-lg object-cover" />
+              <img src={company.logo} alt="Logo" className="w-9 h-9 rounded-xl object-cover shrink-0" />
             ) : (
-              <div className="cotiq-brand-mark w-9 h-9 bg-emerald-500 text-emerald-950 rounded-xl flex items-center justify-center font-black text-sm tracking-wider">
+              <div className="cotiq-brand-mark w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm tracking-wider shrink-0">
                 C
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-base text-slate-100 tracking-tight">Cotia</span>
-                <span className="cotiq-credit-badge text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-semibold flex items-center gap-1 tabular-nums">
-                  <ShieldCheck className="w-3 h-3 text-emerald-400" /> 
-                  {userPlan === 'vitalicia' ? 'VITALICIA PRO' : account ? `CRÉDITOS: ${creditsRemaining}` : 'MODO PRUEBA'}
-                </span>
+                <span className="font-extrabold text-base tracking-tight text-white">Cotia</span>
               </div>
-              <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                Cotizaciones de impermeabilización
+              <span className="cotiq-credit-badge inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums mt-0.5">
+                <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                {userPlan === 'vitalicia' ? 'VITALICIA PRO' : account ? `CRÉDITOS: ${creditsRemaining}` : 'MODO PRUEBA'}
               </span>
             </div>
           </div>
 
-          <nav aria-label="Secciones principales" className="cotiq-nav w-full sm:w-auto min-w-0 max-w-full flex items-center gap-1 p-1 rounded-xl text-xs overflow-x-auto overscroll-x-contain">
+          <nav aria-label="Secciones principales" className="cotiq-nav">
             <button
+              type="button"
+              aria-label="Dashboard"
+              aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+              onClick={() => setActiveTab('dashboard')}
+              className={`cotiq-nav-item ${activeTab === 'dashboard' ? 'is-active' : ''}`}
+            >
+              <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Dashboard</span>
+            </button>
+
+            <button
+              type="button"
               aria-label="Cotizaciones"
               aria-current={activeTab === 'quotes' ? 'page' : undefined}
               onClick={() => {
@@ -1588,78 +1643,432 @@ Texto del usuario: "${smartPromptText}"`;
                   setViewMode('list');
                 } else {
                   setActiveTab('quotes');
+                  setViewMode('list');
                 }
               }}
-              className={`cotiq-nav-item shrink-0 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-1.5 ${activeTab === 'quotes' ? 'is-active' : ''}`}
+              className={`cotiq-nav-item ${activeTab === 'quotes' ? 'is-active' : ''}`}
             >
-              <FileText className="w-3.5 h-3.5" aria-hidden="true" /><span className="cq-nav-full">Cotizaciones</span><span className="cq-nav-short" aria-hidden="true">Cotiza</span>
+              <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="cq-nav-full">Cotizaciones</span>
+              <span className="cq-nav-short" aria-hidden="true">Cotiza</span>
             </button>
 
             <button
+              type="button"
               aria-current={activeTab === 'clients' ? 'page' : undefined}
               onClick={() => setActiveTab('clients')}
-              className={`cotiq-nav-item shrink-0 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-1.5 ${activeTab === 'clients' ? 'is-active' : ''}`}
+              className={`cotiq-nav-item ${activeTab === 'clients' ? 'is-active' : ''}`}
             >
-              <Users className="w-3.5 h-3.5" /> Clientes
+              <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Clientes</span>
             </button>
 
             <button
+              type="button"
+              aria-label="Productos y Servicios"
               aria-current={activeTab === 'catalog' ? 'page' : undefined}
               onClick={() => setActiveTab('catalog')}
-              className={`cotiq-nav-item shrink-0 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-1.5 ${activeTab === 'catalog' ? 'is-active' : ''}`}
+              className={`cotiq-nav-item ${activeTab === 'catalog' ? 'is-active' : ''}`}
             >
-              <Package className="w-3.5 h-3.5" /> Catálogo
+              <Package className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="cq-nav-full">Productos y Servicios</span>
+              <span className="cq-nav-short" aria-hidden="true">Catálogo</span>
             </button>
 
             <button
+              type="button"
               aria-current={activeTab === 'settings' ? 'page' : undefined}
               onClick={() => setActiveTab('settings')}
-              className={`cotiq-nav-item shrink-0 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-1.5 ${activeTab === 'settings' ? 'is-active' : ''}`}
+              className={`cotiq-nav-item ${activeTab === 'settings' ? 'is-active' : ''}`}
             >
-              <Settings className="w-3.5 h-3.5" /> Mi Empresa
+              <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="cq-nav-full">Mi Empresa</span>
+              <span className="cq-nav-short" aria-hidden="true">Empresa</span>
             </button>
 
             <button
+              type="button"
               aria-current={activeTab === 'plans' ? 'page' : undefined}
               onClick={() => setActiveTab('plans')}
-              className={`cotiq-nav-item cotiq-license-link shrink-0 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-1.5 ${activeTab === 'plans' ? 'is-active' : ''}`}
+              className={`cotiq-nav-item cotiq-license-link ${activeTab === 'plans' ? 'is-active' : ''}`}
             >
-              <Award className="w-3.5 h-3.5" aria-hidden="true" /> Licencia
+              <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Licencia</span>
             </button>
           </nav>
 
-          {account ? (
-            <div className="flex items-center justify-between sm:justify-end gap-2 text-xs">
-              <span className="max-w-44 truncate text-slate-400" title={account.email}>{account.email}</span>
+          <div className="cq-sidebar-footer">
+            {account ? (
+              <div className="cq-sidebar-account">
+                <span className="truncate text-xs text-emerald-100/80" title={account.email}>{account.email}</span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="cq-sidebar-auth-btn"
+                  aria-label="Cerrar sesión"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Cerrar sesión</span>
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={handleLogout}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 font-semibold text-slate-300 transition-colors hover:border-slate-500 hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2"
-                aria-label="Cerrar sesión"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError('');
+                  setAuthPassword('');
+                  setLegalAccepted(false);
+                  setShowAuthModal(true);
+                }}
+                className="cq-sidebar-auth-btn"
               >
-                <LogOut className="h-3.5 w-3.5" /> Cerrar sesión
+                Iniciar sesión
+              </button>
+            )}
+          </div>
+        </aside>
+
+        <div className="cq-main-column flex-1 min-w-0 flex flex-col">
+          <header className="cotiq-topbar cq-topbar print:hidden">
+            <div className="cq-topbar-mobile-brand">
+              <div className="cotiq-brand-mark w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs">
+                C
+              </div>
+              <span className="font-extrabold text-sm text-[#173c2b]">Cotia</span>
+            </div>
+
+            <div className="cq-topbar-search">
+              <Search className="w-4 h-4 text-[#52665e] shrink-0" aria-hidden="true" />
+              <input
+                type="search"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !['dashboard', 'quotes', 'clients', 'catalog'].includes(activeTab)) {
+                    setActiveTab('quotes');
+                    setViewMode('list');
+                  }
+                }}
+                placeholder="Buscar cotizaciones, folios o clientes..."
+                aria-label="Buscar cotizaciones o clientes"
+              />
+              {globalSearch && (
+                <button
+                  type="button"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => setGlobalSearch('')}
+                  className="cq-topbar-clear"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="cq-topbar-actions">
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className="cq-profile-chip"
+                title="Perfil de empresa"
+              >
+                {company.logo ? (
+                  <img src={company.logo} alt="" className="w-7 h-7 rounded-full object-cover" />
+                ) : (
+                  <span className="cq-profile-avatar">
+                    {(company.name || account?.email || 'C').trim().charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="cq-profile-name">
+                  {company.name?.trim() || account?.email?.split('@')[0] || 'Mi Empresa'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCreateNewQuote}
+                className="cq-topbar-cta"
+              >
+                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Nueva Cotización</span>
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError('');
-                setAuthPassword('');
-                setLegalAccepted(false);
-                setShowAuthModal(true);
-              }}
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-500 hover:text-emerald-300"
-            >
-              Iniciar sesión
-            </button>
-          )}
+          </header>
 
-        </div>
-      </header>
+          <main id="cotiq-main" tabIndex={-1} className="cq-main-content w-full flex-1 mx-auto">
 
-      <main id="cotiq-main" tabIndex={-1} className="w-full max-w-6xl flex-1 mx-auto p-4 sm:p-7">
+        {/* ==================== PESTAÑA 0: DASHBOARD ==================== */}
+        {activeTab === 'dashboard' && (
+          <div className="cq-dashboard space-y-6">
+            <div className="cq-dashboard-hero">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                  Hola, {company.name?.trim() || account?.email?.split('@')[0] || 'Bienvenido'}
+                </h1>
+                <p className="mt-1 text-sm text-[#43574f]">
+                  {visibleQuotes.length === 0
+                    ? 'Aún no tienes cotizaciones guardadas. Crea la primera en segundos.'
+                    : `Tienes ${draftQuotesCount} borrador${draftQuotesCount === 1 ? '' : 'es'} y ${sentQuotesCount} enviada${sentQuotesCount === 1 ? '' : 's'} por cerrar.`}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {quoteHasMeaningfulContent(activeQuote) && (
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab('quotes'); setViewMode('editor'); }}
+                    className="cq-btn-outline"
+                  >
+                    <PenTool size={16} aria-hidden="true" />
+                    Continuar borrador
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCreateNewQuote}
+                  className="cq-btn-primary-wide"
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  Crear Nueva Cotización
+                </button>
+              </div>
+            </div>
+
+            <div className="cq-kpi-grid">
+              <div className="cq-kpi-card">
+                <span className="cq-kpi-label">Monto Cotizado (Total)</span>
+                <strong className="cq-kpi-value tabular-nums">
+                  ${totalCotizadoSum.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <small>MXN</small>
+                </strong>
+                <span className="cq-kpi-meta">
+                  Aprobado: ${totalAprobadoSum.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
+                </span>
+              </div>
+
+              <div className="cq-kpi-card">
+                <span className="cq-kpi-label">Cotizaciones Creadas</span>
+                <strong className="cq-kpi-value tabular-nums">{visibleQuotes.length}</strong>
+                <span className="cq-kpi-meta">
+                  {draftQuotesCount} borrador{draftQuotesCount === 1 ? '' : 'es'} · {approvedQuotesCount} aprobada{approvedQuotesCount === 1 ? '' : 's'}
+                </span>
+              </div>
+
+              <div className="cq-kpi-card">
+                <span className="cq-kpi-label">Tasa de Aprobación</span>
+                <strong className="cq-kpi-value cq-kpi-value--emerald tabular-nums">{approvalRatePercent}%</strong>
+                <span className="cq-kpi-meta">
+                  {approvedQuotesCount} de {visibleQuotes.length} cerradas
+                </span>
+              </div>
+            </div>
+
+            <div className="cq-dashboard-columns">
+              <section className="cq-card cq-recent-table-card" aria-labelledby="dashboard-recent-title">
+                <div className="cq-card-header">
+                  <div>
+                    <h2 id="dashboard-recent-title" className="text-base font-bold text-[#173c2b]">Cotizaciones Recientes</h2>
+                    <p className="text-xs text-[#52665e]">Accede directo al PDF, edición, póliza o WhatsApp.</p>
+                  </div>
+                  {visibleQuotes.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => { setActiveTab('quotes'); setViewMode('list'); }}
+                      className="cq-link-btn"
+                    >
+                      Ver todas ({visibleQuotes.length})
+                    </button>
+                  )}
+                </div>
+
+                {recentDashboardQuotes.length === 0 ? (
+                  <div className="cq-empty-inline">
+                    <p>
+                      {normalizedGlobalSearch
+                        ? 'No hay cotizaciones que coincidan con tu búsqueda.'
+                        : 'Todavía no hay cotizaciones registradas.'}
+                    </p>
+                    <button type="button" onClick={handleCreateNewQuote} className="cq-btn-outline">
+                      <Plus size={15} aria-hidden="true" /> Crear primera cotización
+                    </button>
+                  </div>
+                ) : (
+                  <div className="cq-table-scroll">
+                    <table className="cq-table">
+                      <thead>
+                        <tr>
+                          <th>Código</th>
+                          <th>Cliente</th>
+                          <th>Monto</th>
+                          <th>Fecha</th>
+                          <th>Estatus</th>
+                          <th className="text-right">Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recentDashboardQuotes.map((q) => {
+                          const tot = quoteTotals(q).totalVal;
+                          const wfStatus = documentWorkflowStatus(q);
+                          const folioTitle = documentFolio(q) || 'Borrador';
+                          return (
+                            <tr key={q.id}>
+                              <td className="font-bold text-[#173c2b] whitespace-nowrap">{folioTitle}</td>
+                              <td className="max-w-[180px] truncate">{q?.clientName || 'Por confirmar'}</td>
+                              <td className="font-semibold tabular-nums whitespace-nowrap">
+                                ${tot.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="text-xs text-[#52665e] whitespace-nowrap">{q?.date || '—'}</td>
+                              <td>
+                                <span className={`cq-status-pill is-${wfStatus.toLowerCase()}`}>
+                                  {wfStatus}
+                                </span>
+                              </td>
+                              <td>
+                                <div className="cq-row-actions">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const issue = waterproofIssue(q) || quoteTotals(q).invalid;
+                                      if (issue) { notify(issue); return; }
+                                      setWaterproofPending(false);
+                                      setActiveQuote(q);
+                                      setActiveTab('quotes');
+                                      setViewMode('preview');
+                                    }}
+                                    className="cq-row-btn cq-row-btn--primary"
+                                    title="Ver PDF"
+                                  >
+                                    PDF
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setWaterproofPending(false);
+                                      setWaterproofVoiceRequest(null);
+                                      setReviewSaveError('');
+                                      setActiveQuote(q);
+                                      setActiveTab('quotes');
+                                      setViewMode('editor');
+                                    }}
+                                    className="cq-row-btn"
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveQuote(q);
+                                      setActiveTab('quotes');
+                                      setEditorTool('warranty');
+                                    }}
+                                    className="cq-row-btn"
+                                  >
+                                    Póliza
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleWhatsAppForQuote(q)}
+                                    className="cq-row-btn cq-row-btn--whatsapp"
+                                  >
+                                    WhatsApp
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+
+              <aside className="space-y-4">
+                <section className="cq-card" aria-labelledby="dashboard-pdfs-title">
+                  <div className="cq-card-header">
+                    <h2 id="dashboard-pdfs-title" className="text-base font-bold text-[#173c2b]">Últimos PDF</h2>
+                    <FileText className="w-4 h-4 text-[#087348]" aria-hidden="true" />
+                  </div>
+                  {recentPdfQuotes.length === 0 ? (
+                    <p className="text-xs text-[#52665e]">
+                      Tus cotizaciones válidas listas para exportar aparecerán aquí para abrir su PDF en 1 clic.
+                    </p>
+                  ) : (
+                    <ul className="cq-pdf-list">
+                      {recentPdfQuotes.map((q) => {
+                        const tot = quoteTotals(q).totalVal;
+                        return (
+                          <li key={q.id} className="cq-pdf-item">
+                            <div className="min-w-0">
+                              <strong className="block text-xs font-bold text-[#173c2b] truncate">
+                                {documentFolio(q) || 'Borrador'} · {q?.clientName || 'Sin cliente'}
+                              </strong>
+                              <span className="text-[11px] text-[#52665e] tabular-nums">
+                                ${tot.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWaterproofPending(false);
+                                setActiveQuote(q);
+                                setActiveTab('quotes');
+                                setViewMode('preview');
+                              }}
+                              className="cq-row-btn cq-row-btn--primary"
+                            >
+                              <Printer className="w-3.5 h-3.5" aria-hidden="true" /> Abrir
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+
+                <section className="cq-card" aria-labelledby="dashboard-quick-title">
+                  <h2 id="dashboard-quick-title" className="text-base font-bold text-[#173c2b] mb-3">Acciones Rápidas</h2>
+                  <div className="cq-quick-actions">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = recentPdfQuotes[0] || activeQuote;
+                        handleWhatsAppForQuote(target);
+                      }}
+                      className="cq-quick-action-btn"
+                    >
+                      <Send className="w-4 h-4 text-[#087348]" aria-hidden="true" />
+                      <div>
+                        <strong>Enviar por WhatsApp</strong>
+                        <small>Comparte la cotización más reciente</small>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('catalog')}
+                      className="cq-quick-action-btn"
+                    >
+                      <Package className="w-4 h-4 text-[#087348]" aria-hidden="true" />
+                      <div>
+                        <strong>Ver Catálogo</strong>
+                        <small>{scopedCatalog.length} conceptos configurados</small>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('clients')}
+                      className="cq-quick-action-btn"
+                    >
+                      <Users className="w-4 h-4 text-[#087348]" aria-hidden="true" />
+                      <div>
+                        <strong>Clientes Frecuentes</strong>
+                        <small>{visibleClients.length} clientes guardados</small>
+                      </div>
+                    </button>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </div>
+        )}
 
         {/* ==================== PESTAÑA 1: COTIZACIONES ==================== */}
         {activeTab === 'quotes' && viewMode === 'list' && (
@@ -1780,6 +2189,7 @@ Texto del usuario: "${smartPromptText}"`;
               <div className="cq-quotes-list grid grid-cols-1 md:grid-cols-2 gap-3">
                 {visibleQuotes
                   .filter(q => statusFilter === 'todos' || documentWorkflowStatus(q) === statusFilter)
+                  .filter(quoteMatchesGlobalSearch)
                   .map((q) => {
                     const tot = quoteTotals(q).totalVal;
                     const acceptance=acceptanceStatus(q);
@@ -3526,6 +3936,8 @@ Texto del usuario: "${smartPromptText}"`;
         {showSignatureModal && <QuoteSignature quote={activeQuote} target={signatureTarget} onCancel={()=>setShowSignatureModal(false)} onConfirm={confirmSignature} />}
 
       </main>
+        </div>
+      </div>
       <footer className="print:hidden mx-auto flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 border-t border-slate-800 px-4 py-6 text-xs text-slate-400">
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#terminos">Términos</a>
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#privacidad">Privacidad</a>
