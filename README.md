@@ -1,8 +1,8 @@
-# Cotiq
+# Cotia
 
 Versión documental actual: **`refine/cotiq-documento-profesional`**, base `4019a7e`, recuperación `checkpoint/cotiq-integrado-4019a7e`. Conserva la dirección integrada y mejora cliente, entrega y PDF vectorial. [Pruebas y ejemplos](DOCUMENT-PROFESSIONAL-VALIDATION.md). Abre **http://127.0.0.1:5173/**; si ya usabas otro origen local, consérvalo para consultar su almacenamiento. Los ejemplos sintéticos se generan en `output/pdf/` y no se incorporan a tu catálogo.
 
-Versión integrada local: **`design/cotiq-producto-integrado`**, punto funcional `5bfdfcc`. Abre **http://127.0.0.1:5173/**. La aplicación usa sus funciones reales de catálogo, clientes, empresa, revisión, guardado, PDF y aceptación. [Sistema de diseño](COTIQ-DESIGN-SYSTEM.md) · [Pruebas, capturas y límites](INTEGRATED-PRODUCT-VALIDATION.md). Con el entorno ya preparado, `npm run dev`; si ya está activo, basta con recargar. No se publicó.
+Versión integrada local: **`design/cotiq-producto-integrado`**, punto funcional `5bfdfcc`. Abre **http://127.0.0.1:5173/**. La aplicación usa sus funciones reales de catálogo, clientes, empresa, revisión, guardado, PDF y aceptación. [Sistema de diseño](Cotia-DESIGN-SYSTEM.md) · [Pruebas, capturas y límites](INTEGRATED-PRODUCT-VALIDATION.md). Con el entorno ya preparado, `npm run dev`; si ya está activo, basta con recargar. No se publicó.
 
 La propuesta aislada anterior se conserva como referencia histórica en `design/cotiq-propuesta-flujo-completo` (`97ce31e`), junto con sus [evidencias](design-proposal/WORKSPACE-REVIEW.md). La dirección integrada se prueba en `/`, no en `/design-proposal/`.
 
@@ -96,11 +96,11 @@ Pruebas: `npm test`, `npm run lint`, `npm run build`. El script actual de navega
 
 La documentación siguiente describe el backend original, que no fue modificado en esta recuperación visual.
 
-Cotiq es una aplicación React/Vite con una API Express y PostgreSQL para cuentas, créditos y pagos únicos mediante Mercado Pago Checkout Pro.
+Cotia es una aplicación React/Vite con una API Express y PostgreSQL para cuentas, créditos y pagos únicos mediante Mercado Pago Checkout Pro.
 
 ## Solución recomendada
 
-Checkout Pro es la mejor opción para los dos productos actuales de Cotiq: un paquete de 50 créditos (MXN $149) y una licencia vitalicia PRO (MXN $699). El comprador paga en la página segura de Mercado Pago; el servidor crea la preferencia y solo el webhook firmado, contrastado con la API de pagos, entrega la compra. Los importes y productos se definen en el servidor, nunca en el navegador.
+Checkout Pro es la mejor opción para los dos productos actuales de Cotia: un paquete de 50 créditos (MXN $149) y una licencia vitalicia PRO (MXN $699). El comprador paga en la página segura de Mercado Pago; el servidor crea la preferencia y solo el webhook firmado, contrastado con la API de pagos, entrega la compra. Los importes y productos se definen en el servidor, nunca en el navegador.
 
 ## Desarrollo local
 
@@ -108,10 +108,10 @@ Requisitos: Node.js 20.19 o posterior y PostgreSQL 13 o posterior.
 
 Para usar el prompt inteligente, configura `OPENROUTER_API_KEY` solo en el servidor. Para habilitar acceso ilimitado de pruebas en una cuenta propia, define `ADMIN_EMAILS` con una lista de correos separados por coma. El usuario todavía debe iniciar sesión con su contraseña; este valor no debe exponerse como una variable `VITE_*`.
 
-1. Crea una base de datos PostgreSQL para Cotiq y configura `DATABASE_URL` para apuntar a ella.
+1. Crea una base de datos PostgreSQL para Cotia y configura `DATABASE_URL` para apuntar a ella.
 2. Copia `.env.example` a `.env` y configura `DATABASE_URL`, un `SESSION_SECRET` aleatorio de al menos 32 bytes y tus credenciales de prueba de Mercado Pago. En desarrollo se aceptan credenciales de prueba `TEST-` y `APP_USR-` (Checkout Pro puede usar este último prefijo también en la pestaña **Prueba**); el checkout local siempre usa la URL sandbox. En producción exige `NODE_ENV=production`, `APP_ORIGIN` HTTPS y un token de producción `APP_USR-`.
 3. En Mercado Pago Developers crea una aplicación de tipo pagos online, activa Checkout Pro y copia el **Access token de prueba** y el **secreto de firma de webhooks** a `.env`. Son credenciales distintas: `MERCADOPAGO_WEBHOOK_SECRET` no debe contener el Access Token. No pongas ninguna credencial `ACCESS_TOKEN` en `src/` ni en variables `VITE_*`.
-4. Configura las notificaciones de pago para el evento **Payments**. En desarrollo, expón el puerto 3001 mediante un túnel HTTPS temporal y asigna la URL pública completa `/api/payments/webhook` a `WEBHOOK_URL`; registra esa misma URL en el panel. El navegador y la API de Cotiq se comunican localmente a través del proxy de Vite.
+4. Configura las notificaciones de pago para el evento **Payments**. En desarrollo, expón el puerto 3001 mediante un túnel HTTPS temporal y asigna la URL pública completa `/api/payments/webhook` a `WEBHOOK_URL`; registra esa misma URL en el panel. El navegador y la API de Cotia se comunican localmente a través del proxy de Vite.
 5. En dos terminales ejecuta:
 
    ```sh
@@ -127,7 +127,7 @@ Las claves de licencia escritas en el navegador no conceden acceso. La licencia 
 
 ## Uso sin conexión
 
-Abre Cotiq al menos una vez con conexión para que el navegador guarde la aplicación y sus recursos, y luego instálala desde el menú del navegador o agrégala a la pantalla de inicio. Después podrás abrir la app sin internet y seguir usando cotizaciones, clientes, catálogo y perfil de empresa; esos datos se guardan localmente en ese dispositivo y no se sincronizan entre dispositivos. Las cotizaciones nuevas guardadas sin conexión quedan como borradores locales: al recuperar la conexión se valida el crédito de la cuenta y el documento permanece en el dispositivo. El inicio de sesión, la compra de créditos, la verificación de pagos y las funciones que abren servicios externos sí requieren conexión. El modo sin conexión no sustituye una copia de seguridad; exporta o imprime los documentos importantes cuando puedas.
+Abre Cotia al menos una vez con conexión para que el navegador guarde la aplicación y sus recursos, y luego instálala desde el menú del navegador o agrégala a la pantalla de inicio. Después podrás abrir la app sin internet y seguir usando cotizaciones, clientes, catálogo y perfil de empresa; esos datos se guardan localmente en ese dispositivo y no se sincronizan entre dispositivos. Las cotizaciones nuevas guardadas sin conexión quedan como borradores locales: al recuperar la conexión se valida el crédito de la cuenta y el documento permanece en el dispositivo. El inicio de sesión, la compra de créditos, la verificación de pagos y las funciones que abren servicios externos sí requieren conexión. El modo sin conexión no sustituye una copia de seguridad; exporta o imprime los documentos importantes cuando puedas.
 
 Si Mercado Pago rechaza el checkout con HTTP 401, comprueba que `MERCADOPAGO_ACCESS_TOKEN` sea vigente y pertenezca a la aplicación/cuenta vendedora correcta. Con HTTP 403, verifica que Checkout Pro esté habilitado para esa aplicación y que la cuenta vendedora pueda recibir pagos. Usa credenciales de prueba con cuentas de prueba y credenciales de producción para cobros reales. El backend registra y devuelve al modal el estado, el mensaje, los códigos y las descripciones de política devueltos por Mercado Pago, sin registrar el Access Token. No pongas credenciales en el frontend ni las compartas en mensajes.
 
@@ -149,8 +149,8 @@ Documentación oficial: [Checkout Pro](https://www.mercadopago.com.mx/developers
 - Neon está enlazado al proyecto y la rama `production`. `neon.ts` declara Managed Auth y la función `cotiqhealth`, que comprueba PostgreSQL con `SELECT 1`; en producción su endpoint es el valor de `NEON_FUNCTION_COTIQHEALTH_BASE_URL` seguido de `/`. Consulta la URL emitida por `neon deploy` o la variable en `.env`.
 - El inicio de sesión de la aplicación conserva sus cuentas y sesiones de Express en PostgreSQL. Aunque Neon Managed Auth está habilitado en el proyecto, no se usa como proveedor de identidad para evitar migrar o duplicar las cuentas existentes.
 - En Vercel configura `DATABASE_URL` con la conexión pooled de Neon, `DATABASE_SSL=true`, `SESSION_SECRET` (al menos 32 bytes aleatorios), `MERCADOPAGO_ACCESS_TOKEN` y `MERCADOPAGO_WEBHOOK_SECRET`. Añade también `NODEJS_HELPERS=0` para que Express procese las solicitudes JSON con sus límites de tamaño habituales. No uses `DATABASE_URL_UNPOOLED` para las solicitudes de la app; se reserva para migraciones y tareas administrativas.
-- El esquema de Cotiq, incluida la tabla de sesiones, se inicializa idempotentemente en una transacción serializada con un advisory lock; la URL pooled funciona para el tráfico y el arranque de la aplicación.
-- Después del primer despliegue, configura `APP_ORIGIN` con el origen HTTPS asignado a Vercel, por ejemplo `https://cotiq.vercel.app` (sin rutas ni barra final), y vuelve a desplegar. Puedes dejar `WEBHOOK_URL` vacía para que Cotiq derive la URL de notificaciones, o configurarla como `https://TU-DOMINIO/api/payments/webhook`.
+- El esquema de Cotia, incluida la tabla de sesiones, se inicializa idempotentemente en una transacción serializada con un advisory lock; la URL pooled funciona para el tráfico y el arranque de la aplicación.
+- Después del primer despliegue, configura `APP_ORIGIN` con el origen HTTPS asignado a Vercel, por ejemplo `https://cotiq.vercel.app` (sin rutas ni barra final), y vuelve a desplegar. Puedes dejar `WEBHOOK_URL` vacía para que Cotia derive la URL de notificaciones, o configurarla como `https://TU-DOMINIO/api/payments/webhook`.
 - En Mercado Pago registra `https://TU-DOMINIO/api/payments/webhook` y activa el evento **Payments**. Usa el Access token y el secreto de firma de webhook de producción; son valores diferentes. No pegues secretos en el frontend, no los prefijes con `VITE_` y no subas `.env`.
 - El webhook debe poder volver a consultar la API de Mercado Pago. Solo pagos aprobados otorgan acceso; los reembolsos y contracargos revocan la compra correspondiente. Las notificaciones repetidas recalculan beneficios de forma idempotente.
 

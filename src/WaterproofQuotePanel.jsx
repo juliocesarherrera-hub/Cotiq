@@ -459,7 +459,7 @@ export default function WaterproofQuotePanel({ quote, catalog, clients, company,
               </button>
             </div>
           ) : (
-            <p className="cotiq-composer-help">Confirma tu tarifa una vez. Cotiq la reutiliza en cada trabajo.</p>
+            <p className="cotiq-composer-help">Confirma tu tarifa una vez. Cotia la reutiliza en cada trabajo.</p>
           )}
         </div>
 
