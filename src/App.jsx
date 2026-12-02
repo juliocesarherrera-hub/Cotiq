@@ -1909,6 +1909,7 @@ Texto del usuario: "${smartPromptText}"`;
               {account ? (() => {
                 const profileId = formatProfileIdentity(account, company);
                 return (
+                  <>
                   <button
                     type="button"
                     onClick={() => setActiveTab('settings')}
@@ -1931,6 +1932,17 @@ Texto del usuario: "${smartPromptText}"`;
                       </small>
                     </span>
                   </button>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="cq-mobile-logout-btn"
+                      title="Cerrar sesión"
+                      aria-label="Cerrar sesión"
+                    >
+                      <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Salir</span>
+                    </button>
+                  </>
                 );
               })() : (
                 <button

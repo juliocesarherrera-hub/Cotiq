@@ -1618,8 +1618,40 @@ input.cq-password-input::-ms-clear {
 }
 
 /* === COTIA SINGLE LOGIN BUTTON DESKTOP/MOBILE === */
+
+/* Un solo botón Iniciar sesión arriba a la derecha en PC y móvil */
+.cq-topbar-login-btn {
+  display: inline-flex !important;
+}
+
+/* Oculta Iniciar sesión del menú lateral cuando no hay sesión (mantiene Cerrar sesión) */
+.cotiq-sidebar .cq-sidebar-auth-btn:not(:has(svg)) {
+  display: none !important;
+}
+
+/* Botón rápido Salir en barra superior solo para móvil */
+.cq-mobile-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 0.7rem;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cq-mobile-logout-btn:hover {
+  border-color: #fecdd3;
+  background-color: #fff1f2;
+  color: #be123c;
+}
+
 @media (min-width: 901px) {
-  .cq-topbar-login-btn {
+  .cq-mobile-logout-btn {
     display: none !important;
   }
 }
