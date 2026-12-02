@@ -1616,3 +1616,10 @@ input.cq-password-input::-ms-clear {
     font-size: 0.76rem !important;
   }
 }
+
+/* === COTIA SINGLE LOGIN BUTTON DESKTOP/MOBILE === */
+@media (min-width: 901px) {
+  .cq-topbar-login-btn {
+    display: none !important;
+  }
+}
