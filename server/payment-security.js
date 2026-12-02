@@ -2,13 +2,13 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const PRODUCTS = Object.freeze({
   credits_50: Object.freeze({
-    title: 'Paquete de 50 Créditos Cotiq',
+    title: 'Paquete de 50 Créditos Cotia',
     amountCents: 14900,
     credits: 50,
     lifetime: false
   }),
   lifetime_pro: Object.freeze({
-    title: 'Licencia Vitalicia PRO Cotiq',
+    title: 'Licencia Vitalicia PRO Cotia',
     amountCents: 69900,
     credits: 0,
     lifetime: true

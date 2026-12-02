@@ -6,8 +6,8 @@ try {
   const { default: app, initializeServer } = await import('./index.js');
   await initializeServer();
   const port = Number(process.env.PORT || 3001);
-  app.listen(port, () => console.log(`Cotiq API escuchando en el puerto ${port}.`));
+  app.listen(port, () => console.log(`Cotia API escuchando en el puerto ${port}.`));
 } catch (error) {
-  console.error('No se pudo iniciar Cotiq API:', error);
+  console.error('No se pudo iniciar Cotia API:', error);
   process.exitCode = 1;
 }

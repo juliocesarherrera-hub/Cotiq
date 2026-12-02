@@ -1,4 +1,4 @@
-# COTIQ — REPORTE DE VALIDACIÓN TÉCNICA Y FUNCIONAL
+# Cotia — REPORTE DE VALIDACIÓN TÉCNICA Y FUNCIONAL
 ## Biblioteca de Plantillas y Precios Verificables para Querétaro
 
 **Fecha de validación:** 24 de noviembre de 2026  
@@ -11,7 +11,7 @@
 
 Implementar una biblioteca de servicios y cotizaciones predeterminadas especializada en **impermeabilización de azoteas residenciales en Querétaro, México**, con fecha de corte de investigación del **24 de noviembre de 2026**.
 
-El objetivo es que un usuario abra Cotiq, seleccione el servicio requerido, ingrese los metros cuadrados (ej. 60 m²), y obtenga una cotización prácticamente preparada con conceptos, cantidades, desglose técnico de materiales comerciales redondeados al entero superior y referencias de precios reales de Querétaro, sin construir la cotización desde cero y conservando intacta la capacidad de modificar cualquier partida.
+El objetivo es que un usuario abra Cotia, seleccione el servicio requerido, ingrese los metros cuadrados (ej. 60 m²), y obtenga una cotización prácticamente preparada con conceptos, cantidades, desglose técnico de materiales comerciales redondeados al entero superior y referencias de precios reales de Querétaro, sin construir la cotización desde cero y conservando intacta la capacidad de modificar cualquier partida.
 
 ---
 
@@ -87,7 +87,7 @@ Se ejecutaron 9 pruebas exhaustivas con Node Test Runner nativo:
 ## 4. CUMPLIMIENTO DE REGLAS DE NEGOCIO Y SEGURIDAD
 
 1. **Separación estricta de precios:** Ninguna referencia de mercado sustituye silenciosamente las tarifas confirmadas del contratista.
-2. **Imposibilidad de emitir documentos no confirmados:** El emisor de cotizaciones de Cotiq valida que `template.confirmedAt` sea una fecha válida antes de permitir la emisión comercial del documento.
+2. **Imposibilidad de emitir documentos no confirmados:** El emisor de cotizaciones de Cotia valida que `template.confirmedAt` sea una fecha válida antes de permitir la emisión comercial del documento.
 3. **No rediseño de interfaz:** Se respetó la cabecera verde aprobada, la navegación de 5 pestañas, la composición del editor a dos columnas, la vista previa en vivo y el generador de PDF existente.
 4. **Modo AntiSlop:** Se mantuvo la directiva `DURING` configurada en `AGENTS.md`.
 5. **Aislamiento local:** No se realizaron despliegues en Vercel, no se hicieron pushes a GitHub ni se modificaron credenciales, autenticación o esquemas de base de datos.

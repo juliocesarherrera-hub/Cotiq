@@ -1,0 +1,509 @@
+
+=== A. PERSISTENCIA, SINCRONIZACION Y CORTES DE PDF ===
+2. GUARDADO Y SINCRONIZACION DE DATOS (App.jsx)
+==========================================
+L52: import WarrantyPolicyModal from './WarrantyPolicyModal.jsx';
+L53: import { syncPhotoDiagnosisMetadata } from './quote-differentiators-pro.js';
+L55: import { configuredTemplates, parseWaterproofCommand, waterproofIssue } from './waterproofing.js';
+L182: function readMigratedLocalStorage(key, previousKey) {
+L183: let value = localStorage.getItem(key);
+L185: value = localStorage.getItem(previousKey);
+L186: if (value !== null) localStorage.setItem(key, value);
+L194: const guestSaved = localStorage.getItem('cotiq_company_guest');
+L198: const accountSaved = localStorage.getItem(key);
+L202: const legacySaved = readMigratedLocalStorage('cotiq_company', 'pf_company');
+L205: localStorage.setItem(key, JSON.stringify(parsed));
+L230: const savedDraft = localStorage.getItem('cotiq_active_draft');
+L231: const savedView = localStorage.getItem('cotiq_active_view');
+L312: const savedDraft = localStorage.getItem('cotiq_active_draft');
+L341: // Autoguardado automático en localStorage con debounce de 400ms para máxima fluidez al escribir
+L346: localStorage.setItem('cotiq_active_draft', JSON.stringify(activeQuote));
+L347: localStorage.setItem('cotiq_active_view', viewMode);
+L349: localStorage.removeItem('cotiq_active_draft');
+L350: localStorage.removeItem('cotiq_active_view');
+L370: const savedAccountId = readMigratedLocalStorage('cotiq_account_id', 'pf_account_id');
+L371: const savedClients = readMigratedLocalStorage('cotiq_clients', 'pf_clients');
+L372: const savedCatalog = readMigratedLocalStorage('cotiq_catalog', 'pf_catalog');
+L373: const savedQuotes = readMigratedLocalStorage('cotiq_quotes', 'pf_quotes');
+L374: const savedPendingQuotes = readMigratedLocalStorage('cotiq_pending_quote_ids', 'pf_pending_quote_ids');
+L384: setQuotes(parsed);
+L417: localStorage.removeItem('pf_plan');
+L418: localStorage.removeItem('pf_credits');
+L419: localStorage.removeItem('cotiq_plan');
+L420: localStorage.removeItem('cotiq_credits');
+L542: localStorage.setItem('cotiq_catalog', JSON.stringify(updated));
+L562: localStorage.setItem('cotiq_catalog', JSON.stringify(remaining));
+L568: localStorage.clear();
+L578: localStorage.setItem(storageKey, serialized);
+L579: if (localStorage.getItem(storageKey) !== serialized) throw new Error('Escritura no verificada.');
+L585: const saveQuotesList = (newQuotes) => {
+L588: localStorage.setItem('cotiq_quotes', serialized);
+L589: if (localStorage.getItem('cotiq_quotes') !== serialized) throw new Error('No se pudo verificar el guardado.');
+L590: setQuotes(newQuotes);
+L606: localStorage.setItem('cotiq_pending_quote_ids', JSON.stringify(pendingQuotes));
+L613: localStorage.removeItem('cotiq_active_draft');
+L614: localStorage.removeItem('cotiq_active_view');
+L630: localStorage.setItem('cotiq_account_id', accountId);
+L641: const raw = localStorage.getItem('cotiq_quotes');
+L666: localStorage.removeItem('cotiq_account_id');
+L937: userId: account?.id ? String(account.id) : localStorage.getItem('cotiq_account_id')
+L970: if (!saveQuotesList(updated)) return false;
+L1006: localStorage.removeItem('cotiq_account_id');
+L1007: localStorage.removeItem('cotiq_active_draft');
+L1008: localStorage.removeItem('cotiq_active_view');
+L1161: localStorage.setItem('cotiq_clients', JSON.stringify(updatedClients));
+L1198: .map(result=>syncPhotoDiagnosisMetadata(result.value));
+L1217: userId: account?.id ? String(account.id) : localStorage.getItem('cotiq_account_id')
+L1221: if (!saveQuotesList(updated)) return;
+L1233: if (!saveQuotesList(updated)) return;
+L1238: localStorage.removeItem('cotiq_active_draft');
+L1239: localStorage.removeItem('cotiq_active_view');
+L1266: const saved = saveQuoteClient(localStorage, quote);
+L1270: localStorage.setItem('cotiq_clients', JSON.stringify(taggedClients));
+L1322: const stored = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+L1326: const fresh = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+L1329: if (!saveQuotesList(fresh.map(saved=>saved.id===original.id ? accepted : saved))) throw new Error('No se pudo guardar la aceptación. La firma sigue aquí para reintentar.');
+L1384: const issue = waterproofPending ? 'Completa el servicio, la superficie y las cantidades indicadas antes de revisar o guardar.' : waterproofIssue(activeQuote) || quoteTotals(activeQuote).invalid;
+L1390: const saved = saveWaterproofTemplate(localStorage, catalog, template, previous);
+L1394: localStorage.setItem('cotiq_catalog', JSON.stringify(taggedCatalog));
+L1411: const latestQuotes = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+L1820: {(documentWorkflowStatus(q) === 'Aprobado' || q.warrantyPolicy) && (
+L1831: onClick={() => { const issue = waterproofIssue(q) || quoteTotals(q).invalid; if (issue) { notify(issue); return; } setWaterproofPending(false); setActiveQuote(q); setViewMode('preview'); }}
+L1858: const issue = waterproofIssue(q) || quoteTotals(q).invalid;
+L2521: <WarrantyPolicyModal
+L2527: setQuotes((prev) => prev.map((item) => (item.id === updatedQuote.id ? updatedQuote : item)));
+L2589: localStorage.setItem('cotiq_clients', JSON.stringify(updated));
+L2622: const serialized=JSON.stringify(updated);localStorage.setItem('cotiq_clients',serialized);
+L2623: if(localStorage.getItem('cotiq_clients')!==serialized)throw new Error('Guardado no verificado.');
+L2906: localStorage.setItem('cotiq_catalog', JSON.stringify(updated));
+L2942: const serialized=JSON.stringify(updated);localStorage.setItem('cotiq_catalog',serialized);
+L2943: if(localStorage.getItem('cotiq_catalog')!==serialized)throw new Error('Guardado no verificado.');
+
+==========================================
+3. PAGINACION, FOTOS Y CORTES EN PDF
+==========================================
+commercial-pdf.js:L38: pdf.addPage();y=15;font(9,true);
+commercial-pdf.js:L51: if(text.length<=8)ensure(text.length*paragraphLeading);
+commercial-pdf.js:L52: for(const row of text){ensure(paragraphLeading);font(size,bold,color);pdf.text(row,left,y);y+=paragraphLeading;}
+commercial-pdf.js:L58: ensure(8+(first.length<=8?first.length:3)*leading);
+commercial-pdf.js:L87: if(issuer.logo){ensure(25);y+=image(issuer.logo,left,y,40,14).height+7;}
+commercial-pdf.js:L106: for(const detail of [quote.clientContact&&'Contacto: '+quote.clientContact,[quote.clientPhone,quote.clientEmail].filter(Boolean).join(' · '),quote.clientRfc&&'RFC: '+quote.clientRfc,quote.projectLocation&&'Ubicación del trabajo: '+quote.projectLocation].filter(Boolean)){
+commercial-pdf.js:L120: ensure(18);pdf.setFillColor(229,238,232);pdf.rect(left,y-4.5,width,9,'F');
+commercial-pdf.js:L153: ensure(summaryRows.length*8+18);y+=4;
+commercial-pdf.js:L173: const height=Math.max(block.height,other.height);ensure(height);
+commercial-pdf.js:L184: if(qrData){ensure(36);image(qrData,left,y,28,28);y+=34;}
+commercial-pdf.js:L188: const photoHeight=48;
+commercial-pdf.js:L191: const firstRowHeight=Math.max(...quote.photos.slice(0,2).map(item=>imageSize(getPhotoSrc(item),(width-10)/2,photoHeight).height));
+commercial-pdf.js:L192: ensure(firstRowHeight+24);paragraph('Evidencia fotogrífica',{bold:true,gap:3});
+commercial-pdf.js:L195: const rowHeight=Math.max(...photos.map(item=>imageSize(getPhotoSrc(item),cellWidth,photoHeight).height));
+commercial-pdf.js:L199: ensure(rowHeight+captionHeight+4);
+commercial-pdf.js:L203: if(src)image(src,x,y,cellWidth,photoHeight);
+commercial-pdf.js:L216: if(evidenceHeight<100)ensure(evidenceHeight+30);
+commercial-pdf.js:L229: ensure(signatureHeight+8+nameHeight+labelHeight);y+=3;
+commercial-pdf.js:L243: pdf.setPage(page);pdf.setDrawColor(...line);pdf.setLineWidth(.25);pdf.line(left,282,right,282);font(9,false,muted);
+warranty-pdf.js:L97: const location = (policyData?.projectLocation || quote?.projectLocation || 'Domicilio registrado del cliente').trim();
+warranty-pdf.js:L263: const sigY = Math.max(y + 4, 240);
+warranty-pdf.js:L269: pdf.addImage(safeIssuerSig, fmt, left + 12, sigY, 45, 16);
+warranty-pdf.js:L275: pdf.addImage(safeClientSig, fmt, left + sigW + 30, sigY, 45, 16);
+warranty-pdf.js:L281: pdf.line(left, sigY + 18, left + sigW, sigY + 18);
+warranty-pdf.js:L282: pdf.line(left + sigW + 18, sigY + 18, right, sigY + 18);
+warranty-pdf.js:L287: pdf.text(issuer.name || 'Emisor / Contratista', left + sigW / 2, sigY + 22.5, { align: 'center' });
+warranty-pdf.js:L288: pdf.text(clientName, left + sigW + 18 + sigW / 2, sigY + 22.5, { align: 'center' });
+warranty-pdf.js:L293: pdf.text('Responsable Técnico / Empresa Emisora', left + sigW / 2, sigY + 26.5, { align: 'center' });
+warranty-pdf.js:L294: pdf.text('Propietario / Recibe Obra de Conformidad', left + sigW + 18 + sigW / 2, sigY + 26.5, { align: 'center' });
+warranty-pdf.js:L298: pdf.line(left, 282, right, 282);
+
+==========================================
+4. BOTONES, MODALES Y FRICCION EN App.jsx
+==========================================
+L98: status: 'Borrador',
+L228: const [viewMode, setViewMode] = useState(() => {
+L273: const [editorTool, setEditorTool] = useState(null);
+L309: // Cotización Activa (restaura borrador en curso si se recargó la página o al volver de otra app)
+L353: console.error('No se pudo autoguardar el borrador activo:', e);
+L624: setViewMode('editor');
+L701: notify('Conexión recuperada. Inicia sesión para validar los borradores guardados sin conexión.');
+L713: notify('Inicia sesión con la misma cuenta que usabas al guardar estos borradores.');
+L728: notify('Inicia sesión para validar los créditos de tus borradores pendientes.');
+L732: notify('Tus borradores siguen guardados en este dispositivo, pero necesitas créditos para validarlos.');
+L736: const result = await readApiResponse(response, 'No se pudo validar el crédito del borrador.');
+L754: console.error('No se pudieron validar los borradores sin conexión:', error);
+L755: if (active) notify('No se pudieron validar los borradores. Permanecen guardados en este dispositivo.');
+L974: ? `Borrador ${documentFolio(preparedQuote) || preparedQuote.id} guardado sin conexión.`
+L1014: setViewMode('list');
+L1030: setEditorTool(null);
+L1039: setEditorTool(null);
+L1106: setEditorTool(null);
+L1176: setEditorTool(null);
+L1211: status: 'Borrador'
+L1226: setViewMode('editor');
+L1278: setEditorTool(null);
+L1400: // Autoguarda el documento si hay sesión iniciada antes de emitir PDF o WhatsApp; sin sesión permite probar PDF borrador sin bloquear
+L1415: const handleDownloadPDF = async () => {
+L1426: const filename=`${readiness.ready?'':'BORRADOR_'}${readiness.folio || 'Cotizacion'}.pdf`.replace(/[/\\]/g,'-');
+L1428: notify(readiness.ready?'PDF oficial guardado y listo.':'PDF de borrador generado; inicia sesión y guarda el documento para emitir el definitivo.','success');
+L1462: const handleWhatsApp = async () => {
+L1470: const filename = `${readiness.ready ? '' : 'BORRADOR_'}${readiness.folio || 'Cotizacion'}.pdf`.replace(/[/\\]/g, '-');
+L1549: ? `Validando créditos de ${pendingOfflineQuotes.length} borrador(es) guardado(s) sin conexión.`
+L1550: : `${pendingOfflineQuotes.length} borrador(es) guardado(s) localmente esperan validación de crédito.`
+L1551: : 'Sin conexión: puedes crear y guardar borradores. Inicio de sesión y pagos requieren internet.'}
+L1588: setViewMode('list');
+L1676: onClick={() => setViewMode('editor')}
+L1679: <PenTool size={16} aria-hidden="true" />Continuar borrador
+
+=== B. COLORES FUERA DE PALETA EN MODALES Y PANELES ===
+WarrantyPolicyModal.jsx:L137: backgroundColor: '#ffffff',
+WarrantyPolicyModal.jsx:L138: color: '#0f172a',
+WarrantyPolicyModal.jsx:L141: border: '1px solid #cbd5e1'
+WarrantyPolicyModal.jsx:L148: color: #94a3b8 !important;
+WarrantyPolicyModal.jsx:L156: backgroundColor: '#ecfdf5',
+WarrantyPolicyModal.jsx:L157: border: '1px solid #86efac',
+WarrantyPolicyModal.jsx:L165: <Award size={18} color="#14532d" />
+WarrantyPolicyModal.jsx:L166: <span style={{ color: '#14532d', fontWeight: 800, fontSize: '14px' }}>
+WarrantyPolicyModal.jsx:L170: <p style={{ color: '#334155', marginTop: '4px', fontSize: '12px' }}>
+WarrantyPolicyModal.jsx:L176: <span style={{ display: 'block', fontSize: '10px', color: '#475569', fontWeight: 700 }}>
+WarrantyPolicyModal.jsx:L179: <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '12px', color: '#14532d' }}>
+WarrantyPolicyModal.jsx:L188: backgroundColor: '#fffbeb',
+WarrantyPolicyModal.jsx:L189: border: '1px solid #fcd34d',
+WarrantyPolicyModal.jsx:L192: color: '#92400e'
+WarrantyPolicyModal.jsx:L203: backgroundColor: '#14532d',
+WarrantyPolicyModal.jsx:L204: color: '#ffffff',
+WarrantyPolicyModal.jsx:L218: <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '6px' }}>
+WarrantyPolicyModal.jsx:L230: backgroundColor: active ? '#14532d' : '#f8fafc',
+WarrantyPolicyModal.jsx:L231: color: active ? '#ffffff' : '#0f172a',
+WarrantyPolicyModal.jsx:L232: border: active ? '1px solid #14532d' : '1px solid #cbd5e1',
+WarrantyPolicyModal.jsx:L248: <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
+WarrantyPolicyModal.jsx:L257: backgroundColor: '#f8fafc',
+WarrantyPolicyModal.jsx:L258: color: '#0f172a',
+WarrantyPolicyModal.jsx:L259: border: '1px solid #94a3b8',
+WarrantyPolicyModal.jsx:L269: backgroundColor: '#f1f5f9',
+WarrantyPolicyModal.jsx:L270: border: '1px solid #cbd5e1',
+WarrantyPolicyModal.jsx:L276: <span style={{ fontSize: '11px', color: '#475569', fontWeight: 600 }} className="flex items-center gap-1">
+WarrantyPolicyModal.jsx:L279: <span style={{ fontSize: '13px', fontWeight: 800, color: '#14532d', marginTop: '2px' }}>
+WarrantyPolicyModal.jsx:L286: <span style={{ fontWeight: 700, color: '#1e293b' }}>
+WarrantyPolicyModal.jsx:L293: style={{ color: '#64748b', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+WarrantyPolicyModal.jsx:L294: className="inline-flex items-center gap-0.5 hover:text-slate-900"
+WarrantyPolicyModal.jsx:L307: backgroundColor: '#ffffff',
+WarrantyPolicyModal.jsx:L308: color: '#0f172a',
+WarrantyPolicyModal.jsx:L309: border: '1px solid #94a3b8',
+WarrantyPolicyModal.jsx:L317: <span style={{ display: 'block', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
+RoofPhotoDiagnosisPanel.jsx:L192: backgroundColor: '#ffffff',
+RoofPhotoDiagnosisPanel.jsx:L193: color: '#0f172a',
+RoofPhotoDiagnosisPanel.jsx:L194: border: '1px solid #cbd5e1',
+RoofPhotoDiagnosisPanel.jsx:L213: <Camera size={18} color="#14532d" />
+RoofPhotoDiagnosisPanel.jsx:L214: <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+RoofPhotoDiagnosisPanel.jsx:L219: backgroundColor: '#dcfce7',
+RoofPhotoDiagnosisPanel.jsx:L220: color: '#14532d',
+RoofPhotoDiagnosisPanel.jsx:L230: <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#475569' }}>
+RoofPhotoDiagnosisPanel.jsx:L248: backgroundColor: '#14532d',
+RoofPhotoDiagnosisPanel.jsx:L249: color: '#ffffff',
+RoofPhotoDiagnosisPanel.jsx:L270: backgroundColor: '#f8fafc',
+RoofPhotoDiagnosisPanel.jsx:L271: border: '1px dashed #94a3b8',
+RoofPhotoDiagnosisPanel.jsx:L275: color: '#475569',
+RoofPhotoDiagnosisPanel.jsx:L299: backgroundColor: '#f8fafc',
+RoofPhotoDiagnosisPanel.jsx:L300: color: '#0f172a',
+RoofPhotoDiagnosisPanel.jsx:L301: border: '1px solid #cbd5e1',
+RoofPhotoDiagnosisPanel.jsx:L316: border: '1px solid #cbd5e1',
+RoofPhotoDiagnosisPanel.jsx:L317: backgroundColor: '#e2e8f0',
+RoofPhotoDiagnosisPanel.jsx:L340: <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+RoofPhotoDiagnosisPanel.jsx:L349: backgroundColor: isUrgent ? '#dc2626' : '#ffffff',
+RoofPhotoDiagnosisPanel.jsx:L350: color: isUrgent ? '#ffffff' : '#991b1b',
+RoofPhotoDiagnosisPanel.jsx:L351: border: '1px solid #fca5a5',
+RoofPhotoDiagnosisPanel.jsx:L370: backgroundColor: !isUrgent ? '#14532d' : '#ffffff',
+RoofPhotoDiagnosisPanel.jsx:L371: color: !isUrgent ? '#ffffff' : '#14532d',
+RoofPhotoDiagnosisPanel.jsx:L372: border: '1px solid #86efac',
+RoofPhotoDiagnosisPanel.jsx:L392: backgroundColor: '#ffffff',
+RoofPhotoDiagnosisPanel.jsx:L393: color: '#b91c1c',
+RoofPhotoDiagnosisPanel.jsx:L394: border: '1px solid #fecaca',
+RoofPhotoDiagnosisPanel.jsx:L416: backgroundColor: selected ? '#14532d' : '#ffffff',
+RoofPhotoDiagnosisPanel.jsx:L417: color: selected ? '#ffffff' : '#1e293b',
+RoofPhotoDiagnosisPanel.jsx:L418: border: selected ? '1px solid #14532d' : '1px solid #cbd5e1',
+RoofPhotoDiagnosisPanel.jsx:L440: color: '#1e293b',
+RoofPhotoDiagnosisPanel.jsx:L454: backgroundColor: '#ffffff',
+RoofPhotoDiagnosisPanel.jsx:L455: color: '#0f172a',
+RoofPhotoDiagnosisPanel.jsx:L456: border: '1px solid #94a3b8',
+WarehouseOrderModal.jsx:L65: <p className="text-[11px] text-slate-400 mt-0.5">
+WarehouseOrderModal.jsx:L69: <span className="text-[10px] font-semibold bg-slate-950 border border-slate-800 text-slate-300 px-2.5 py-1 rounded-lg">
+WarehouseOrderModal.jsx:L74: <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950/70 border border-slate-800 p-3 rounded-2xl">
+WarehouseOrderModal.jsx:L76: <span className="text-[11px] text-slate-400 block mb-1">Superficie a surtir (m²)</span>
+WarehouseOrderModal.jsx:L84: className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-100 focus:border-emerald-500 focus:outline-none"
+WarehouseOrderModal.jsx:L89: <span className="text-[11px] text-slate-400 block mb-1">Merma y traslapes (%)</span>
+WarehouseOrderModal.jsx:L93: className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+WarehouseOrderModal.jsx:L101: <div className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 flex flex-col justify-center">
+WarehouseOrderModal.jsx:L102: <span className="text-[10px] text-slate-400">Área efectiva de cobertura</span>
+WarehouseOrderModal.jsx:L110: <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-slate-400">
+WarehouseOrderModal.jsx:L122: ? 'border-slate-700 bg-slate-950 text-slate-100'
+WarehouseOrderModal.jsx:L123: : 'border-slate-800/60 bg-slate-950/30 text-slate-500'
+WarehouseOrderModal.jsx:L139: <p className="text-[11px] text-slate-400 mt-1">
+WarehouseOrderModal.jsx:L150: <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-1.5">
+WarehouseOrderModal.jsx:L151: <span className="text-[11px] font-bold text-slate-300 block">
+WarehouseOrderModal.jsx:L154: <ul className="list-disc pl-4 text-[11px] text-slate-400 space-y-0.5">
+WarehouseOrderModal.jsx:L169: className="bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5"
+CommercialQuoteDocument.jsx:L170: <small style={{ color: '#059669', fontWeight: 600, marginTop: '6px', display: 'block' }}>
+
+=== C. INVENTARIO DE BOTONES EN EDITOR Y REVISION ===
+App.jsx:L1583: <button
+App.jsx:L1598: <button
+App.jsx:L1606: <button
+App.jsx:L1614: <button
+App.jsx:L1622: <button
+App.jsx:L1634: <button
+App.jsx:L1644: <button
+App.jsx:L1674: <button
+App.jsx:L1682: <button type="button" onClick={handleCreateNewQuote} className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2">
+App.jsx:L1712: <button
+App.jsx:L1737: <button
+App.jsx:L1744: <button
+App.jsx:L1813: <button
+App.jsx:L1821: <button
+App.jsx:L1829: <button
+App.jsx:L1836: <button
+App.jsx:L1854: <button
+App.jsx:L1868: <button
+App.jsx:L1879: <button
+App.jsx:L1889: <button
+App.jsx:L1918: <button
+App.jsx:L1935: <button
+App.jsx:L1942: <button
+App.jsx:L1949: <button
+App.jsx:L1957: <button
+App.jsx:L1967: <button
+App.jsx:L1974: <button type="button" aria-label="Herramientas" title="Herramientas de cotización" className="cotiq-editor-tool-button" onClick={() => setEditorTool('tools')}><Settings size={16} aria-hidden="true" />Más</button>
+App.jsx:L2012: <button type="button" onClick={() => setEditorTool('warranty')}><Award size={18} aria-hidden="true" />Póliza de garantía digital</button>
+App.jsx:L2013: <button type="button" onClick={() => setEditorTool('warehouse')}><Package size={18} aria-hidden="true" />Lista de surtido (bodega)</button>
+App.jsx:L2014: <button type="button" onClick={() => setEditorTool('manual')}><FileText size={18} aria-hidden="true" />Edición manual completa</button>
+App.jsx:L2015: <button type="button" onClick={() => setEditorTool('margin')}><Calculator size={18} aria-hidden="true" />Calculadora de margen</button>
+App.jsx:L2016: <button type="button" onClick={() => setEditorTool('signatures')}><PenTool size={18} aria-hidden="true" />Firmas</button>
+App.jsx:L2017: <button type="button" onClick={() => setEditorTool('financial')}><SlidersHorizontal size={18} aria-hidden="true" />Anticipo y descuento</button>
+App.jsx:L2018: <button type="button" onClick={handleConvertType}><ArrowRightLeft size={18} aria-hidden="true" />{activeQuote.type === 'Cotización' ? 'Convertir a Recibo' : 'Convertir a Cotización'}</button>
+App.jsx:L2085: <button
+App.jsx:L2110: <button
+App.jsx:L2201: <button
+App.jsx:L2227: <button
+App.jsx:L2238: <button
+App.jsx:L2338: <button
+App.jsx:L2365: <button
+App.jsx:L2378: <button
+App.jsx:L2446: <button
+App.jsx:L2466: <button type="button" disabled={!canAcceptDocument(activeQuote,visibleQuotes)} onClick={()=>openSignatureModal('client')}>{acceptanceStatus(activeQuote).kind==='accepted'?'Firmar de nuevo esta versión':'El cliente desea revisar y firmar'}</button>
+App.jsx:L2481: <button
+App.jsx:L2487: <button
+App.jsx:L2494: <button
+App.jsx:L2500: <button
+App.jsx:L2541: <button
+App.jsx:L2573: <button
+App.jsx:L2583: <button
+App.jsx:L2606: <button aria-label="Cerrar formulario de cliente" onClick={() => setShowClientModal(false)} className="text-slate-400 hover:text-slate-200">
+App.jsx:L2675: <button
+App.jsx:L2682: <button
+App.jsx:L2707: <button
+App.jsx:L2723: <button
+App.jsx:L2731: <button
+App.jsx:L2764: <button
+App.jsx:L2826: <button
+App.jsx:L2838: <button
+App.jsx:L2890: <button
+App.jsx:L2900: <button
+App.jsx:L2923: <button aria-label="Cerrar formulario de catálogo" onClick={() => setShowCatalogModal(false)} className="text-slate-400 hover:text-slate-200">
+App.jsx:L3007: <button
+App.jsx:L3014: <button
+App.jsx:L3036: <button
+App.jsx:L3080: <button
+App.jsx:L3088: <button
+App.jsx:L3256: <button
+App.jsx:L3281: <button
+App.jsx:L3315: <button
+App.jsx:L3365: <button
+App.jsx:L3373: <button
+App.jsx:L3401: <button
+App.jsx:L3474: <button
+App.jsx:L3485: <button
+App.jsx:L3504: <button
+WaterproofQuotePanel.jsx:L319: <button type="button" disabled={!interpreted} onClick={() => { if (selectTemplate(interpreted, request.area)) onVoiceHandled(null); }}>Usar interpretación</button>
+WaterproofQuotePanel.jsx:L320: <button type="button" onClick={() => onVoiceHandled(null)}>Descartar</button>
+WaterproofQuotePanel.jsx:L332: <button
+WaterproofQuotePanel.jsx:L372: <button
+WaterproofQuotePanel.jsx:L392: <button
+WaterproofQuotePanel.jsx:L413: <button
+WaterproofQuotePanel.jsx:L436: <button type="button" className="cotiq-popover-custom-btn" onClick={() => setShowBlankPresets(true)}>
+WaterproofQuotePanel.jsx:L442: <button key={p.id} type="button" onClick={() => chooseById(`preset:${p.id}`)}>
+WaterproofQuotePanel.jsx:L454: <button type="button" className="cq-template-edit" onClick={() => setEditing(structuredClone(latest || template))}>
+WaterproofQuotePanel.jsx:L457: <button type="button" className="cq-template-edit" onClick={() => chooseById('')}>
+WaterproofQuotePanel.jsx:L470: <button type="button" aria-label="Restar 1 m²" onClick={() => step(-1)} disabled={!area || Number(area.replace(',', '.')) <= 1}>−</button>
+WaterproofQuotePanel.jsx:L486: <button type="button" aria-label="Sumar 1 m²" onClick={() => step(1)}>+</button>
+WaterproofQuotePanel.jsx:L490: <button
+WaterproofQuotePanel.jsx:L508: <button type="button" onClick={() => selectTemplate(latest)}>Usar la tarifa actual del catálogo</button>
+WaterproofQuotePanel.jsx:L525: <button type="button" onClick={onReview}>Revisar cotización</button>
+WaterproofQuotePanel.jsx:L541: <button type="button" aria-label="Texto o voz" className="cotiq-voice-access" onClick={() => onTool('voice')}>
+WaterproofQuotePanel.jsx:L567: <button type="button" className="cotiq-btn-confirm-express" onClick={handleConfirmAsMyTemplate}>
+WaterproofQuotePanel.jsx:L570: <button type="button" className="cotiq-btn-customize-draft" onClick={() => setEditing(structuredClone(template))}>
+WaterproofQuotePanel.jsx:L582: <button type="button" onClick={() => handleSyncToBenchmarkRate(benchmarkMatch)}>
+WaterproofQuotePanel.jsx:L655: <button
+WaterproofQuotePanel.jsx:L757: <button
+QuoteClientFields.jsx:L87: <button
+QuoteClientFields.jsx:L97: <button
+QuoteClientFields.jsx:L135: <button
+QuoteClientFields.jsx:L157: <button
+QuoteClientFields.jsx:L191: <button
+QuoteClientFields.jsx:L208: <button
+QuoteClientFields.jsx:L227: <button
+QuoteClientFields.jsx:L240: <button
+QuoteClientFields.jsx:L252: <button
+QuoteClientFields.jsx:L273: <button
+QuoteClientFields.jsx:L365: <button
+QuoteClientFields.jsx:L375: <button
+
+=== D. MANEJO DE FOTOS Y LIMITES DE PESO ===
+quote-photo.js: export function prepareQuotePhoto(file) {
+quote-photo.js:   return new Promise((resolve,reject)=>{
+quote-photo.js:     if(!file.type.startsWith('image/')){reject(new Error('El archivo no es una imagen.'));return;}
+quote-photo.js:     const reader=new FileReader();
+quote-photo.js:     reader.onerror=()=>reject(new Error('No se pudo leer el archivo.'));
+quote-photo.js:     reader.onload=event=>{
+quote-photo.js:       const image=new Image();
+quote-photo.js:       image.onerror=()=>reject(new Error('No se pudo decodificar la imagen.'));
+quote-photo.js:       image.onload=()=>{
+quote-photo.js:         try{
+quote-photo.js:           if(!image.width || !image.height)throw new Error('Imagen sin dimensiones.');
+quote-photo.js:           const scale=Math.min(1,1200/Math.max(image.width,image.height));
+quote-photo.js:           const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+quote-photo.js:           canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+quote-photo.js:           resolve(canvas.toDataURL('image/jpeg',0.72));
+quote-photo.js:         }catch(error){reject(error);}
+quote-photo.js:       };
+quote-photo.js:       image.src=event.target.result;
+quote-photo.js:     };
+quote-photo.js:     reader.readAsDataURL(file);
+quote-photo.js:   });
+quote-photo.js: }
+RoofPhotoDiagnosisPanel.jsx:L80: function fileToCompressedDataUrl(file) {
+RoofPhotoDiagnosisPanel.jsx:L90: const maxWidth = 1200;
+RoofPhotoDiagnosisPanel.jsx:L91: const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+RoofPhotoDiagnosisPanel.jsx:L101: resolve(canvas.toDataURL('image/jpeg', 0.82));
+RoofPhotoDiagnosisPanel.jsx:L108: reader.readAsDataURL(file);
+RoofPhotoDiagnosisPanel.jsx:L145: const dataUrl = await fileToCompressedDataUrl(file);
+App.jsx:L182: function readMigratedLocalStorage(key, previousKey) {
+App.jsx:L183: let value = localStorage.getItem(key);
+App.jsx:L185: value = localStorage.getItem(previousKey);
+App.jsx:L186: if (value !== null) localStorage.setItem(key, value);
+App.jsx:L194: const guestSaved = localStorage.getItem('cotiq_company_guest');
+App.jsx:L198: const accountSaved = localStorage.getItem(key);
+App.jsx:L202: const legacySaved = readMigratedLocalStorage('cotiq_company', 'pf_company');
+App.jsx:L205: localStorage.setItem(key, JSON.stringify(parsed));
+App.jsx:L230: const savedDraft = localStorage.getItem('cotiq_active_draft');
+App.jsx:L231: const savedView = localStorage.getItem('cotiq_active_view');
+App.jsx:L312: const savedDraft = localStorage.getItem('cotiq_active_draft');
+App.jsx:L341: // Autoguardado automático en localStorage con debounce de 400ms para máxima fluidez al escribir
+App.jsx:L346: localStorage.setItem('cotiq_active_draft', JSON.stringify(activeQuote));
+App.jsx:L347: localStorage.setItem('cotiq_active_view', viewMode);
+App.jsx:L349: localStorage.removeItem('cotiq_active_draft');
+App.jsx:L350: localStorage.removeItem('cotiq_active_view');
+App.jsx:L370: const savedAccountId = readMigratedLocalStorage('cotiq_account_id', 'pf_account_id');
+App.jsx:L371: const savedClients = readMigratedLocalStorage('cotiq_clients', 'pf_clients');
+App.jsx:L372: const savedCatalog = readMigratedLocalStorage('cotiq_catalog', 'pf_catalog');
+App.jsx:L373: const savedQuotes = readMigratedLocalStorage('cotiq_quotes', 'pf_quotes');
+App.jsx:L374: const savedPendingQuotes = readMigratedLocalStorage('cotiq_pending_quote_ids', 'pf_pending_quote_ids');
+App.jsx:L417: localStorage.removeItem('pf_plan');
+App.jsx:L418: localStorage.removeItem('pf_credits');
+App.jsx:L419: localStorage.removeItem('cotiq_plan');
+App.jsx:L420: localStorage.removeItem('cotiq_credits');
+App.jsx:L542: localStorage.setItem('cotiq_catalog', JSON.stringify(updated));
+App.jsx:L562: localStorage.setItem('cotiq_catalog', JSON.stringify(remaining));
+App.jsx:L568: localStorage.clear();
+App.jsx:L578: localStorage.setItem(storageKey, serialized);
+App.jsx:L579: if (localStorage.getItem(storageKey) !== serialized) throw new Error('Escritura no verificada.');
+App.jsx:L588: localStorage.setItem('cotiq_quotes', serialized);
+App.jsx:L589: if (localStorage.getItem('cotiq_quotes') !== serialized) throw new Error('No se pudo verificar el guardado.');
+App.jsx:L606: localStorage.setItem('cotiq_pending_quote_ids', JSON.stringify(pendingQuotes));
+App.jsx:L613: localStorage.removeItem('cotiq_active_draft');
+App.jsx:L614: localStorage.removeItem('cotiq_active_view');
+App.jsx:L630: localStorage.setItem('cotiq_account_id', accountId);
+App.jsx:L641: const raw = localStorage.getItem('cotiq_quotes');
+App.jsx:L666: localStorage.removeItem('cotiq_account_id');
+App.jsx:L937: userId: account?.id ? String(account.id) : localStorage.getItem('cotiq_account_id')
+App.jsx:L1006: localStorage.removeItem('cotiq_account_id');
+App.jsx:L1007: localStorage.removeItem('cotiq_active_draft');
+App.jsx:L1008: localStorage.removeItem('cotiq_active_view');
+App.jsx:L1161: localStorage.setItem('cotiq_clients', JSON.stringify(updatedClients));
+App.jsx:L1217: userId: account?.id ? String(account.id) : localStorage.getItem('cotiq_account_id')
+App.jsx:L1238: localStorage.removeItem('cotiq_active_draft');
+App.jsx:L1239: localStorage.removeItem('cotiq_active_view');
+App.jsx:L1266: const saved = saveQuoteClient(localStorage, quote);
+App.jsx:L1270: localStorage.setItem('cotiq_clients', JSON.stringify(taggedClients));
+App.jsx:L1299: reader.readAsDataURL(file);
+App.jsx:L1322: const stored = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+App.jsx:L1326: const fresh = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+App.jsx:L1390: const saved = saveWaterproofTemplate(localStorage, catalog, template, previous);
+App.jsx:L1394: localStorage.setItem('cotiq_catalog', JSON.stringify(taggedCatalog));
+App.jsx:L1411: const latestQuotes = JSON.parse(localStorage.getItem('cotiq_quotes') || '[]');
+App.jsx:L2589: localStorage.setItem('cotiq_clients', JSON.stringify(updated));
+App.jsx:L2622: const serialized=JSON.stringify(updated);localStorage.setItem('cotiq_clients',serialized);
+App.jsx:L2623: if(localStorage.getItem('cotiq_clients')!==serialized)throw new Error('Guardado no verificado.');
+App.jsx:L2906: localStorage.setItem('cotiq_catalog', JSON.stringify(updated));
+App.jsx:L2942: const serialized=JSON.stringify(updated);localStorage.setItem('cotiq_catalog',serialized);
+App.jsx:L2943: if(localStorage.getItem('cotiq_catalog')!==serialized)throw new Error('Guardado no verificado.');
+
+=== E. ESTRUCTURA COMPLETA DE commercial-pdf.js ===
+L10: async function compatibleImage(source) {
+L20: export async function createCommercialPdf(quote,company,quotes=[],qrData=null,acceptanceSource=quote) {
+L28: pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);pdf.setLineHeightFactor(leading*72/25.4/size);
+L32: return String(value??'').split(/\r?\n/).flatMap(part=>pdf.splitTextToSize(part,maxWidth));
+L35: pdf.setDrawColor(...line);pdf.setLineWidth(.25);pdf.line(x,y,end,y);
+L38: pdf.addPage();y=15;font(9,true);
+L41: pdf.text(name,left,y);font(9,false,muted);
+L42: pdf.text(folio.length<=32?folio||'Borrador':'Folio pendiente',right,y,{align:'right'});
+L51: if(text.length<=8)ensure(text.length*paragraphLeading);
+L52: for(const row of text){ensure(paragraphLeading);font(size,bold,color);pdf.text(row,left,y);y+=paragraphLeading;}
+L58: ensure(8+(first.length<=8?first.length:3)*leading);
+L63: const properties=pdf.getImageProperties(source),scale=Math.min(maxWidth/properties.width,maxHeight/properties.height);
+L68: pdf.addImage(source,x,top,size.width,size.height);return size;
+L71: pdf.setDrawColor(...green);pdf.setLineWidth(1.1);pdf.line(left,y,right,y);y+=10;
+L80: font(15,true);pdf.text(title,129,refY);refY+=title.length*6+6;
+L82: font(9,false,muted);pdf.text(label,129,refY);
+L83: const values=wrapped(value,48,10.5,true);font(10.5,true);pdf.text(values,right,refY,{align:'right'});refY+=values.length*leading+3;
+L87: if(issuer.logo){ensure(25);y+=image(issuer.logo,left,y,40,14).height+7;}
+L93: font(18,true);pdf.text(nameLines,left,y,{lineHeightFactor:7*72/25.4/18});y+=nameLines.length*7+3;
+L95: const text=wrapped(detail,103,10);font(10,false,muted);pdf.text(text,left,y);y+=text.length*leading;
+L113: const amountWidth=Math.max(28,...lines.map(item=>pdf.getTextWidth(data.financialValid?currency(documentLineAmount(quote,item)):'Pendiente')+2));
+L114: const priceWidth=Math.max(25,...lines.map(item=>pdf.getTextWidth(data.financialValid?currency(item.unitPrice):'Pendiente')+2));
+L120: ensure(18);pdf.setFillColor(229,238,232);pdf.rect(left,y-4.5,width,9,'F');
+L121: font(9.5,true);pdf.text(continuation?'Concepto (continuación)':'Concepto',left+2,y);pdf.text('Cantidad',quantityX,y);
+L122: pdf.text('P. unitario',priceRight,y,{align:'right'});pdf.text('Importe',amountRight,y,{align:'right'});y+=10;
+L141: for(const row of rows.slice(offset,offset+count)){font(row.size||10.5,row.bold,row.color||ink);pdf.text(row.text,left+2,y);y+=leading;}
+L143: font(9.5);pdf.text(quantity,quantityX,startY);pdf.text(unitPrice,priceRight,startY,{align:'right'});
+L144: font(9.5,true);pdf.text(amount,amountRight,startY,{align:'right'});
+L153: ensure(summaryRows.length*8+18);y+=4;
+L156: if(total){pdf.setFillColor(229,238,232);pdf.rect(108,y-5,86,12,'F');y+=2;}
+L159: pdf.text(label,111,y);pdf.text(data.financialValid?currency(row.value):'Pendiente',right-3,y,{align:'right'});
+L173: const height=Math.max(block.height,other.height);ensure(height);
+L176: font(10.5,true);pdf.text(content.title,x,y);
+L177: font(10.5,false,muted);pdf.text(content.text,x,y+content.title.length*leading+1);
+L184: if(qrData){ensure(36);image(qrData,left,y,28,28);y+=34;}
+L192: ensure(firstRowHeight+24);paragraph('Evidencia fotogrífica',{bold:true,gap:3});
+L199: ensure(rowHeight+captionHeight+4);
+L206: pdf.text(line,x,y+rowHeight+5+(lineIdx*4.2));
+L216: if(evidenceHeight<100)ensure(evidenceHeight+30);
+L220: const signatures=[
+L221: {source:quote.signatureIssuer,name:issuer.name,label:'Emisor'},
+L222: {source:acceptance.signature?quote.signatureClient:'',name:quote.clientName,label:acceptance.kind==='legacy'?'Firma histórica, sin versión verificada':acceptance.signature?'Aceptación del cliente':'Firma del cliente en papel'}
+L224: if(signatures.length){
+L226: const signatureHeight=signatures.some(entry=>entry.source)?20:16;
+L227: const nameHeight=Math.max(...signatures.map(entry=>wrapped(entry.name||'',cellWidth,9.5,true).length*leading));
+L228: const labelHeight=Math.max(...signatures.map(entry=>wrapped(entry.label,cellWidth,9).length*leading));
+L229: ensure(signatureHeight+8+nameHeight+labelHeight);y+=3;
+L230: for(const [index,entry]of signatures.entries()){
+L232: if(entry.source)image(entry.source,x,y,cellWidth,signatureHeight);
+L233: else{pdf.setDrawColor(...line);pdf.line(x,y+signatureHeight,x+cellWidth,y+signatureHeight);}
+L235: font(9.5,true);pdf.text(names,x,y+signatureHeight+5);
+L236: font(9,false,muted);pdf.text(labels,x,y+signatureHeight+5+nameHeight);
+L238: y+=signatureHeight+11+nameHeight+labelHeight;
+L241: const pages=pdf.getNumberOfPages();
+L243: pdf.setPage(page);pdf.setDrawColor(...line);pdf.setLineWidth(.25);pdf.line(left,282,right,282);font(9,false,muted);
+L244: pdf.text((folio.length>32?'Folio pendiente de corregir':folio||'Borrador sin folio')+(!ready?' · Borrador':preliminary?' · Sujeto a inspección':''),left,288);
+L245: pdf.text(page+' / '+pages,right,288,{align:'right'});
+L247: pdf.setProperties({title:(preliminary?'Estimación preliminar':'Cotización')+' '+folio,author:issuer.name||'',subject:ready?'Documento comercial':'Borrador incompleto'});
+L251: export async function downloadCommercialPdf(quote,company,quotes,filename,qrUrl=null,{returnBlob=false}={}) {
+L263: prepared.signatureIssuer=await compatibleImage(prepared.signatureIssuer);
+L264: prepared.signatureClient=await compatibleImage(prepared.signatureClient);
+L276: return pdf.output('blob');
+L278: await pdf.save(filename,{returnPromise:true});

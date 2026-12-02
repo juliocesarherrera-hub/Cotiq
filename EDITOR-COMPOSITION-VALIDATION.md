@@ -101,7 +101,7 @@ R-22 PASS: sin ilustraciones.
 Diales PASS: ENERGY 1 / RHYTHM 2 / MOTION 1 coherentes con capturas.
 Foco visual PASS: superficie y total, también arriba en escritorio.
 Espacio PASS: columnas equilibradas y detalles resumidos, alturas medidas.
-Acento PASS: verde de Cotiq en acción; ámbar de inspección existente.
+Acento PASS: verde de Cotia en acción; ámbar de inspección existente.
 Motivo PASS: cabecera verde y regla del documento conservadas.
 Design Read PASS: dirección de medición y documento definida antes de editar.
 C-1 PASS: decisiones explicadas en DESIGN.md.
@@ -113,7 +113,7 @@ R-05 PASS: composición de producto existente, sin landing ni wizard.
 R-11 PASS: radios originales de campo/acción/papel conservados.
 R-15 PASS: acciones concretas: Cambiar, Editar alcance, Revisar cotización.
 R-16 PASS: sin promesas de IA ni frases de marketing nuevas.
-R-20 PASS: marca, navegación y verde reconocibles de Cotiq.
+R-20 PASS: marca, navegación y verde reconocibles de Cotia.
 R-21 PASS: modo claro existente conservado.
 R-29 PASS: paleta existente, sin colores nuevos.
 R-30 PASS: sin copiar interfaz Apple ni otro producto.

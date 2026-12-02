@@ -1,11 +1,11 @@
-# Recuperación visual de Cotiq
+# Recuperación visual de Cotia
 
 ## Referencia y versiones
 
 - Original del repositorio: `2f5c936`; último estado previo al desarrollo especializado. `App.jsx` se mantuvo salvo dos correcciones pequeñas de conservación de claves y eliminación de un enlace ficticio.
 - Versión especializada preservada: `50552e0`, rama `redesign/cotiq-impermeabilizacion`.
 - Trabajo actual: `refine/cotiq-original-superficie`, creada sin reset, borrados ni sobrescritura de archivos sin seguimiento. Git estaba limpio al comenzar.
-- Vercel: `https://cotiq-alpha.vercel.app/` respondió HTTP 200 en Chromium real aislado. La pantalla inicial sin sesión y su captura coinciden con la identidad local original: marca COTIQ, cabecera verde, cinco secciones, resumen, filtros y estado vacío. No se inició sesión en producción ni se comprobó allí el editor privado.
+- Vercel: `https://cotiq-alpha.vercel.app/` respondió HTTP 200 en Chromium real aislado. La pantalla inicial sin sesión y su captura coinciden con la identidad local original: marca Cotia, cabecera verde, cinco secciones, resumen, filtros y estado vacío. No se inició sesión en producción ni se comprobó allí el editor privado.
 
 | Elemento | Original | Versión especializada anterior | Recuperación |
 | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ Este control cubre los componentes añadidos o refinados. No equivale a una audi
 
 - Hard Gate PASS: entradas validadas, estados vacíos y errores reales, controles semánticos y etiquetas, foco en el diálogo de catálogo, targets de 44px, reducción de movimiento y responsive comprobado. Sin precios, testimonios, garantías o enlaces nuevos inventados. Código escrito en fuente y compilado; PDF y pantallas abiertos realmente.
 - Purpose-Gate PASS: se conservan la paleta y la tipografía originales. El panel usa el verde suave del generador existente; m² indica la unidad de trabajo. Sin logotipos, imágenes, iconos decorativos nuevos, títulos enormes, efectos o navegación alternativa.
-- Liveliness PASS: ENERGY 1 / RHYTHM 1 / MOTION 1. Dirección aprobada: mejorar Cotiq reconocible. Selección de servicio, superficie e importe comparten un panel; el resto conserva la composición original.
+- Liveliness PASS: ENERGY 1 / RHYTHM 1 / MOTION 1. Dirección aprobada: mejorar Cotia reconocible. Selección de servicio, superficie e importe comparten un panel; el resto conserva la composición original.
 - Craftsmanship PASS: cálculo compartido, componentes nuevos separados del archivo grande, conservación de valores históricos y consulta especializada sin escritura. Pruebas de regresión distinguen funcionalidad antigua y nueva.
 
 El contraste de los nuevos controles se calcula mediante la fórmula WCAG de la skill, ejecutada en Node porque Python no está disponible. Las fuentes permanecen en la pila del sistema. No se afirma conformidad completa del editor heredado, que conserva componentes no revisados en esta etapa.

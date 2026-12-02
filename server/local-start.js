@@ -14,7 +14,7 @@ try {
       return;
     }
     app(req, res);
-  }).listen(3001, '127.0.0.1', () => console.log('Cotiq Express local: http://127.0.0.1:3001 · PostgreSQL aislado en 55432 · sin servicios externos.'));
+  }).listen(3001, '127.0.0.1', () => console.log('Cotia Express local: http://127.0.0.1:3001 · PostgreSQL aislado en 55432 · sin servicios externos.'));
 } catch (error) {
   console.error(`No se pudo iniciar la API aislada (${error.code || error.name}). Revisa la configuración local; no se conectó a la base remota.`);
   process.exitCode = 1;

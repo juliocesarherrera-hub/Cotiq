@@ -1,4 +1,4 @@
-# Cotiq: una dirección visual para aprobar
+# Cotia: una dirección visual para aprobar
 
 Estado: **propuesta, no rediseño aplicado**. Base comprobada `ca4137a`, rama `design/cotiq-direccion-producto`, recuperación `checkpoint/cotiq-cierre-ca4137a`. La corrección funcional de cliente se conserva aparte en `fd26bf9` y `checkpoint/cotiq-cliente-coherente`.
 
@@ -6,11 +6,11 @@ Abre [la propuesta local](http://127.0.0.1:5173/design-proposal/). La aplicació
 
 ## Dirección recomendada: mesa de cotización
 
-El trabajo empieza en una medida y termina en un documento. Esa relación organiza Cotiq: verde de marca para orientación y acciones, una zona de medición reconocible y papel blanco para leer el compromiso comercial. Se prioriza el trabajo reciente sobre indicadores administrativos. No se propone un ERP, un hero de marketing ni una nueva marca.
+El trabajo empieza en una medida y termina en un documento. Esa relación organiza Cotia: verde de marca para orientación y acciones, una zona de medición reconocible y papel blanco para leer el compromiso comercial. Se prioriza el trabajo reciente sobre indicadores administrativos. No se propone un ERP, un hero de marketing ni una nueva marca.
 
 En escritorio, la medición y el documento comparten una superficie de trabajo con proporción 40/60 aproximadamente. En móvil, medida e importe preceden al documento; los datos que faltan se completan donde pertenecen. La revisión es una página legible, sin otro editor modal dentro. Las herramientas especializadas mantienen su acceso secundario. No se incluyen siete acordeones ni un formulario abierto de principio a fin.
 
-La dirección conserva cabecera verde, marca y cinco destinos. Propone navegación inferior con cinco destinos en móvil para evitar que Licencia quede fuera del tramo visible de la navegación horizontal. Esto **no está aplicado** a Cotiq: es parte de la decisión visual a aprobar. La etiqueta móvil Cotizar corresponde al destino Cotizaciones, con nombre accesible completo.
+La dirección conserva cabecera verde, marca y cinco destinos. Propone navegación inferior con cinco destinos en móvil para evitar que Licencia quede fuera del tramo visible de la navegación horizontal. Esto **no está aplicado** a Cotia: es parte de la decisión visual a aprobar. La etiqueta móvil Cotizar corresponde al destino Cotizaciones, con nombre accesible completo.
 
 ## Auditoría del producto actual
 
@@ -190,7 +190,7 @@ Alcance: interfaces modificadas, recorridos registrados y documentos sintéticos
 - R-11 PASS: controles, paneles y documento conservan proporciones y radios diferenciados.
 - R-15 PASS: acciones concretas como Guardar, Revisar cotización, Cambiar y Adjuntar fotografía.
 - R-16 PASS: textos nuevos sin promesas de IA o seguridad no disponibles.
-- R-20 PASS: cabecera, cinco secciones y herramienta de superficie conservan identidad Cotiq.
+- R-20 PASS: cabecera, cinco secciones y herramienta de superficie conservan identidad Cotia.
 - R-21 PASS: papel claro por lectura e impresión; no se impuso tema oscuro.
 - R-29 PASS: paleta semántica compartida, verde y neutros con estados funcionales.
 - R-30 PASS: continuidad del producto original comprobada con capturas, sin copiar otra aplicación.

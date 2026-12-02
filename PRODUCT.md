@@ -26,7 +26,7 @@ The current editor presents a live quotation beside service/area controls, with 
 
 Current interaction: choose a confirmed service, enter area, review. The editor automatically updates its linked lines, quantities, scope and prices for valid manual changes; no separate Prepare/Apply action is required. Optional details reuse saved conditions. Voice/text interpretation requires acceptance before modifying the document. Initial template setup does not require validity; omitted validity stays undefined and is not printed as an empty promise.
 
-Cotiq mejora el cotizador original: abrir el editor conocido, reutilizar conceptos del catálogo, introducir metros cuadrados y revisar/enviar con las herramientas existentes. No obliga a seguir tres pantallas. La meta de menos de 30 segundos sigue pendiente de medir con trabajadores.
+Cotia mejora el cotizador original: abrir el editor conocido, reutilizar conceptos del catálogo, introducir metros cuadrados y revisar/enviar con las herramientas existentes. No obliga a seguir tres pantallas. La meta de menos de 30 segundos sigue pendiente de medir con trabajadores.
 
 ## Positioning
 
@@ -43,7 +43,7 @@ Los usuarios preparan cotizaciones en pesos mexicanos, con RFC e IVA, selecciona
 - Exportar cotizaciones a PDF, compartirlas por WhatsApp y guardar borradores sin conexión.
 - Usar el dictado o texto para generar partidas de cotización.
 - Manejar precios en MXN y RFC; impuestos confirmados por plantilla. Los documentos anteriores conservan su opción de IVA del 16 % y su aritmética original.
-- Cotiq es un cotizador; no debe presentarse como sistema de facturación electrónica.
+- Cotia es un cotizador; no debe presentarse como sistema de facturación electrónica.
 - El cotizador original vuelve a ser la experiencia principal, conservando sus cinco secciones y el editor completo. `?classic=1` abre la misma aplicación.
 - El trabajo especializado anterior permanece en Git y sus documentos `cotiq_roof_v1` se consultan sin escritura ni migración desde la lista original.
 - Exportar PDF y compartir son operaciones locales; no crean un portal público ni garantizan la entrega por WhatsApp.
@@ -62,7 +62,7 @@ El editor principal conserva clientes, catálogo, voz, fotografías, importació
 
 ## Brand Commitments
 
-- El nombre Cotiq se conserva.
+- El nombre Cotia se conserva.
 - La aplicación está dirigida al mercado mexicano.
 - El usuario eligió una interfaz clara y profesional con acentos verde esmeralda.
 

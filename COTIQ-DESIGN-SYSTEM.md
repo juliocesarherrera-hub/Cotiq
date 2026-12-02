@@ -1,10 +1,10 @@
-# Sistema de diseño de Cotiq
+# Sistema de diseño de Cotia
 
 Dirección integrada en `design/cotiq-producto-integrado`, base `97ce31e`, punto funcional `5bfdfcc`. La aplicación real se abre en **http://127.0.0.1:5173/**. Las propuestas anteriores permanecen en Git y no son una segunda aplicación que el usuario deba elegir.
 
 ## Tesis de producto
 
-Cotiq transforma una medición en un documento comercial. Su identidad procede de la cabecera verde, una franja de servicio/superficie/importe y una hoja de cotización legible. Las herramientas sirven para preparar; el documento sirve para leer. No se colocan buscadores, partidas editables o botones dentro de la hoja.
+Cotia transforma una medición en un documento comercial. Su identidad procede de la cabecera verde, una franja de servicio/superficie/importe y una hoja de cotización legible. Las herramientas sirven para preparar; el documento sirve para leer. No se colocan buscadores, partidas editables o botones dentro de la hoja.
 
 ENERGY 2 / RHYTHM 2 / MOTION 1. La intensidad se concentra en la medición y el importe; las herramientas son compactas y la lectura tiene pausas. No se añaden ilustraciones, fuentes externas, efectos de cristal ni decoración para aparentar calidad.
 
@@ -28,7 +28,7 @@ Fuente vigente: `src/cotiq-direction.css`. `src/cotiq-legacy.css` carga el siste
 
 Contraste calculado: tinta/papel 13.09:1, secundario/papel 6.14:1, secundario/fondo 5.59:1, blanco/acción 5.91:1 y borde/medición 3.10:1. No se estiman esos valores a partir de imágenes.
 
-La familia de sistema conserva la identidad de Cotiq y evita descargar fuentes durante el trabajo en campo. Cuerpo 15px, campos 16px, apoyo 13–14px, títulos 23–26px, medición 46px e importe 34px en escritorio/30px en móvil. Cifras tabulares. El documento usa su escala propia legible y no se reduce a una miniatura en celular.
+La familia de sistema conserva la identidad de Cotia y evita descargar fuentes durante el trabajo en campo. Cuerpo 15px, campos 16px, apoyo 13–14px, títulos 23–26px, medición 46px e importe 34px en escritorio/30px en móvil. Cifras tabulares. El documento usa su escala propia legible y no se reduce a una miniatura en celular.
 
 Ritmo de 4/8/12/16/24/32px según agrupación. Controles de al menos 44px, inputs de 46px, CTA de 48px. Radios de 8–10px en controles y 2px en el papel. Sombra leve solo para separar el documento. No hay una tarjeta elevada alrededor de cada dato.
 

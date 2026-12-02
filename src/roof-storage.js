@@ -46,7 +46,7 @@ export function createBackup(storage) {
 
 export function validateBackup(value) {
   if (value?.format !== 'cotiq-backup' || value.version !== 1 || !value.entries || Array.isArray(value.entries) || typeof value.entries !== 'object') {
-    throw new Error('El archivo no es un respaldo compatible de Cotiq.');
+    throw new Error('El archivo no es un respaldo compatible de Cotia.');
   }
   for (const [key, raw] of Object.entries(value.entries)) {
     if (!/^(cotiq_|pf_)/.test(key) || typeof raw !== 'string') throw new Error('El respaldo contiene una entrada inválida.');

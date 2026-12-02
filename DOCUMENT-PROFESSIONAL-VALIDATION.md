@@ -1,4 +1,4 @@
-# Cotiq: documento profesional y cierre de cotización
+# Cotia: documento profesional y cierre de cotización
 
 Fecha: 21 noviembre 2026. Trabajo local en `refine/cotiq-documento-profesional`, base limpia `4019a7e`. Recuperación verificable: `checkpoint/cotiq-integrado-4019a7e`. No se publicaron cambios ni se modificaron servidor, autenticación, pagos, créditos, licencias, motor financiero, tarifas o datos reales.
 
@@ -12,7 +12,7 @@ En cliente, el código y el recorrido verificaron dos funciones diferentes: `que
 
 ## Dirección y decisiones
 
-Lectura de diseño: cierre documental para negocios de impermeabilización residencial, con la dirección verde integrada de Cotiq. ENERGY 2 / RHYTHM 2 / MOTION 1, conservados del sistema vigente. El foco es comprender servicio e importe antes de leer condiciones. Las herramientas permanecen fuera de la hoja.
+Lectura de diseño: cierre documental para negocios de impermeabilización residencial, con la dirección verde integrada de Cotia. ENERGY 2 / RHYTHM 2 / MOTION 1, conservados del sistema vigente. El foco es comprender servicio e importe antes de leer condiciones. Las herramientas permanecen fuera de la hoja.
 
 - Frontend Design: composición editorial del PDF, identificación compacta, total focal y ritmo distinto entre conceptos, condiciones y evidencia. Se descartaron adornos y nuevas fuentes externas.
 - Apple Design, `entering-data.md › Best practices`: reducir entrada repetida con datos existentes. El nombre se escribe en el documento, no en un estado paralelo de revisión. `layout.md › Adaptability` y `typography.md › Ensuring legibility`: lectura y controles conservados en los cuatro tamaños, sin reducir tipografía para acomodar la página.

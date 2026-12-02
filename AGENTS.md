@@ -13,17 +13,17 @@ If the mode is unresolved, ask during/after and end the response; wait for the a
 To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
 <!-- antislop:end -->
 
-## Cotiq: preparación y revisiones
+## Cotia: preparación y revisiones
 
-- Dirección creativa e integración local autorizadas en `design/cotiq-producto-integrado`, base `97ce31e`, recuperación `checkpoint/cotiq-antes-direccion-97ce31e`; punto funcional `checkpoint/cotiq-integrado-funcional` (`5bfdfcc`). Esta autorización posterior permite implementar la dirección en la rama aislada sin otra ronda de aprobación de detalles. Sistema en `COTIQ-DESIGN-SYSTEM.md`, pruebas en `INTEGRATED-PRODUCT-VALIDATION.md`. Mantener documento de solo lectura y fuente canónica compartida; no publicar, conceder créditos, modificar autenticación ni datos de producción.
+- Dirección creativa e integración local autorizadas en `design/cotiq-producto-integrado`, base `97ce31e`, recuperación `checkpoint/cotiq-antes-direccion-97ce31e`; punto funcional `checkpoint/cotiq-integrado-funcional` (`5bfdfcc`). Esta autorización posterior permite implementar la dirección en la rama aislada sin otra ronda de aprobación de detalles. Sistema en `Cotia-DESIGN-SYSTEM.md`, pruebas en `INTEGRATED-PRODUCT-VALIDATION.md`. Mantener documento de solo lectura y fuente canónica compartida; no publicar, conceder créditos, modificar autenticación ni datos de producción.
 
-- Etapa integral autorizada: `polish/cotiq-producto-documentos`, base `9378e30`. Recuperaciones locales: `checkpoint/cotiq-equilibrado-9378e30` y `checkpoint/cotiq-documentos-a4` (`2ac3c44`). Sistema vigente en `COTIQ-DESIGN-SYSTEM.md`; evidencias y límites en `PRODUCT-QUALITY-VALIDATION.md`. No publicar ni investigar precios externos en esta etapa.
+- Etapa integral autorizada: `polish/cotiq-producto-documentos`, base `9378e30`. Recuperaciones locales: `checkpoint/cotiq-equilibrado-9378e30` y `checkpoint/cotiq-documentos-a4` (`2ac3c44`). Sistema vigente en `Cotia-DESIGN-SYSTEM.md`; evidencias y límites en `PRODUCT-QUALITY-VALIDATION.md`. No publicar ni investigar precios externos en esta etapa.
 
 - Composición actual autorizada: `refine/cotiq-editor-equilibrado`, base `8b5b484`, recuperación `checkpoint/cotiq-continuo-8b5b484`. Resúmenes compactos con edición contextual; fotos/notas dentro del documento tras adicionales. No cambiar PDF ni cálculos como parte de esta mejora. Informe `EDITOR-COMPOSITION-VALIDATION.md`.
 
 - Editor continuo autorizado en `refine/cotiq-editor-continuo`, base `a81ca2f`, recuperación `checkpoint/cotiq-documento-vivo-a81ca2f`. Clientes, alcance, inspección y adicionales se editan contextualmente sin ventanas comunes. Mantener fuente única de cálculos, PDF y controles comerciales existentes. Informe: `CONTINUOUS-EDITOR-VALIDATION.md`.
 
-- AntiSlop: el usuario eligió DURING para el desarrollo y diseño de Cotiq. Esta instrucción de proyecto conserva esa elección para futuras sesiones; aplicar el núcleo y las skills pertinentes antes de trabajar.
+- AntiSlop: el usuario eligió DURING para el desarrollo y diseño de Cotia. Esta instrucción de proyecto conserva esa elección para futuras sesiones; aplicar el núcleo y las skills pertinentes antes de trabajar.
 - Antes de implementar el rediseño, presentar el diagnóstico y el plan para revisión del usuario. No modificar pantallas hasta recibir autorización.
 - Recuperación conservada en `refine/cotiq-original-superficie`, referencia `770d741`; base local segura `49a8d59`. Implementación autorizada en `feature/cotiq-impermeabilizacion-integrada`. La versión especializada previa se conserva en `redesign/cotiq-impermeabilizacion`, commit `50552e0`. No publicar, ejecutar migraciones ni modificar datos de producción.
 

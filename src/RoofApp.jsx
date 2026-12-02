@@ -63,7 +63,7 @@ export default function RoofApp() {
     setBusy(true); setError(''); setStatus('Preparando PDF…');
     try {
       const blob = await generateRoofPdf(documentRef.current);
-      const file = new File([blob], `Cotiq-${quote.id.slice(0, 8)}.pdf`, { type: 'application/pdf' });
+      const file = new File([blob], `Cotia-${quote.id.slice(0, 8)}.pdf`, { type: 'application/pdf' });
       setPdf(file); downloadBlob(file, file.name); setStatus('PDF generado. Ya puedes compartirlo o adjuntarlo manualmente.');
     } catch { setError('No se pudo generar el PDF. Tu cotización sigue disponible; vuelve a intentar.'); setStatus(''); }
     finally { setBusy(false); }
@@ -71,13 +71,13 @@ export default function RoofApp() {
   const share = async () => {
     setError('');
     try {
-      if (navigator.canShare?.({ files: [pdf] })) { await navigator.share({ files: [pdf], title: 'Cotización Cotiq' }); setStatus('Documento entregado al menú de compartir. La entrega al cliente depende de la aplicación elegida.'); }
+      if (navigator.canShare?.({ files: [pdf] })) { await navigator.share({ files: [pdf], title: 'Cotización Cotia' }); setStatus('Documento entregado al menú de compartir. La entrega al cliente depende de la aplicación elegida.'); }
       else { downloadBlob(pdf, pdf.name); setStatus('Adjuntar archivos no está disponible en este navegador. Descargamos el PDF: abre WhatsApp y adjúntalo manualmente.'); }
     } catch (err) { if (err.name !== 'AbortError') setError('No se pudo compartir. Descarga el PDF y adjúntalo manualmente.'); }
   };
   const whatsappText = quote ? `${quote.preliminary ? 'Estimación preliminar; requiere inspección. ' : ''}${quote.service.name}\nSuperficie: ${quote.calculation.area} m²\nTotal: ${money(quote.calculation.totalCents)} MXN\nVigencia: ${quote.service.validityDays} días.\nConsulta el PDF adjunto para ver alcance y condiciones.` : '';
   return <div className="roof-app"><a className="roof-skip" href="#roof-main">Ir al contenido</a>
-    <header className="roof-header"><a href="/" className="roof-brand" aria-label="Cotiq, inicio" onClick={e => { e.preventDefault(); navigate('quote'); }}>cotiq<span>Impermeabilización residencial</span></a><a className="roof-legacy" href="?classic=1" onClick={e => { if (busy || (dirty && !window.confirm('Hay cambios sin guardar. ¿Abrir el editor anterior?'))) e.preventDefault(); }}>Editor anterior</a></header>
+    <header className="roof-header"><a href="/" className="roof-brand" aria-label="Cotia, inicio" onClick={e => { e.preventDefault(); navigate('quote'); }}>cotiq<span>Impermeabilización residencial</span></a><a className="roof-legacy" href="?classic=1" onClick={e => { if (busy || (dirty && !window.confirm('Hay cambios sin guardar. ¿Abrir el editor anterior?'))) e.preventDefault(); }}>Editor anterior</a></header>
     <nav className="roof-nav" aria-label="Principal">{[['quote', 'Cotizar'], ['history', 'Guardadas'], ['services', 'Mis servicios'], ['backup', 'Respaldo']].map(([id, title]) => <button key={id} disabled={busy} onClick={() => navigate(id)} aria-current={page === id ? 'page' : undefined}>{title}</button>)}</nav>
     <main id="roof-main" className="roof-main"><div ref={headingRef} tabIndex={-1} className="roof-focus-anchor" />
       {loaded.error && <p className="roof-error" role="alert">{loaded.error}</p>}
@@ -119,6 +119,6 @@ export default function RoofApp() {
           <button className="roof-link" disabled={busy} onClick={() => { if (dirty && !window.confirm('La cotización no está guardada. ¿Comenzar otra?')) return; setDetails(current => ({ client: '', location: '', notes: '', preliminary: false, issuer: current.issuer })); setStep(1); setService(null); setQuote(null); setSavedId(null); setStatus(''); }}>Crear otra cotización</button>
         </section>}
       </>}
-    </main><footer className="roof-footer">Cotiq · Trabajo claro, desde el primer metro.<a href="/legal">Privacidad y términos</a></footer>
+    </main><footer className="roof-footer">Cotia · Trabajo claro, desde el primer metro.<a href="/legal">Privacidad y términos</a></footer>
   </div>;
 }

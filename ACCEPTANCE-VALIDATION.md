@@ -100,7 +100,7 @@ Alcance: interfaces modificadas, recorridos registrados y documentos sintéticos
 - Liveliness/acento PASS: verde para acción principal y selección, neutros para lectura.
 - Liveliness/motivo PASS: cabecera verde y tratamiento tipográfico de medición/documento repetidos.
 - Liveliness/Design Read PASS: dirección y decisiones registradas en el sistema de diseño antes del cierre visual.
-- C-1 PASS: decisiones justificadas en COTIQ-DESIGN-SYSTEM.md.
+- C-1 PASS: decisiones justificadas en Cotia-DESIGN-SYSTEM.md.
 - C-2 PASS: acciones modificadas verificadas; servicios externos conservan límites explícitos.
 - C-3 PASS: sin secciones añadidas para rellenar una plantilla.
 - C-4 PASS: cuatro anchos, almacenamiento fallido, imágenes inválidas y teclado probados.
@@ -109,7 +109,7 @@ Alcance: interfaces modificadas, recorridos registrados y documentos sintéticos
 - R-11 PASS: controles, paneles y documento conservan proporciones y radios diferenciados.
 - R-15 PASS: acciones concretas como Guardar, Revisar cotización, Cambiar y Adjuntar fotografía.
 - R-16 PASS: textos nuevos sin promesas de IA o seguridad no disponibles.
-- R-20 PASS: cabecera, cinco secciones y herramienta de superficie conservan identidad Cotiq.
+- R-20 PASS: cabecera, cinco secciones y herramienta de superficie conservan identidad Cotia.
 - R-21 PASS: papel claro por lectura e impresión; no se impuso tema oscuro.
 - R-29 PASS: paleta semántica compartida, verde y neutros con estados funcionales.
 - R-30 PASS: continuidad del producto original comprobada con capturas, sin copiar otra aplicación.

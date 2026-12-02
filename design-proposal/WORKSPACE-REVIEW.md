@@ -1,4 +1,4 @@
-# Cotiq: propuesta completa del espacio de cotización
+# Cotia: propuesta completa del espacio de cotización
 
 Estado: propuesta aislada para evaluación, **sin aprobación para implementar en la aplicación principal**. Base `444b51f`; recuperación `checkpoint/cotiq-propuesta-444b51f`; rama `design/cotiq-propuesta-flujo-completo`. La aplicación principal y sus reglas comerciales no se modificaron en esta etapa.
 
@@ -8,7 +8,7 @@ Con Vite local disponible, abrir **http://127.0.0.1:5173/design-proposal/?view=e
 
 La muestra inicial tiene impermeabilización acrílica, 60 m², cliente Elena, alcance, exclusiones, condiciones y trabajo en pretiles de 10 ml. Tarifa sintética $100/m²; adicional sintético $25/ml; impuesto sintético 8.5%; vigencia sintética 10 días. No son recomendaciones ni datos del negocio. Subtotal $6,250.00, impuesto $531.25 y total **$6,781.25**.
 
-Recorrido: ajustar superficie si se desea → Revisar cotización → Guardar borrador de muestra → Abrir vista para firma del cliente → leer documento/condiciones → Probar firma del cliente → dibujar un trazo de prueba → confirmar consentimiento de demostración → Confirmar firma de demostración → Descargar PDF de muestra. Todo ocurre dentro del prototipo, sin entrar a Cotiq real.
+Recorrido: ajustar superficie si se desea → Revisar cotización → Guardar borrador de muestra → Abrir vista para firma del cliente → leer documento/condiciones → Probar firma del cliente → dibujar un trazo de prueba → confirmar consentimiento de demostración → Confirmar firma de demostración → Descargar PDF de muestra. Todo ocurre dentro del prototipo, sin entrar a Cotia real.
 
 Guardar conserva únicamente una huella de la versión en esta pestaña. Recargar reinicia la demostración. La firma no verifica identidad ni registra una aceptación comercial, y se solicita expresamente no utilizar firmas reales. No hay enlaces públicos ni envío remoto. El PDF usa el generador vectorial existente y permanece como borrador porque no reserva un folio real.
 
@@ -94,7 +94,7 @@ Thermos detectó inclusiones contradictorias en el nuevo texto sintético y, des
 
 ## Delivery Gate AntiSlop
 
-Alcance: componentes de esta propuesta y su recorrido. No certifica WCAG de todo Cotiq ni aprobación estética del usuario.
+Alcance: componentes de esta propuesta y su recorrido. No certifica WCAG de todo Cotia ni aprobación estética del usuario.
 
 - R-02 PASS: textos nuevos sin em dash; redacción específica de tareas.
 - R-03 PASS: cuatro anchos sin overflow, controles táctiles y CTA comprobado por geometría encima de navegación móvil.
@@ -115,7 +115,7 @@ Alcance: componentes de esta propuesta y su recorrido. No certifica WCAG de todo
 - R-38 PASS: empresa, contacto, tarifas, impuestos y trazo se presentan como demostración.
 - R-39 PASS: botones nativos, campos etiquetados explícitamente, imágenes con alt, foco y status/alert; zoom no bloqueado.
 - R-40 PASS: imágenes con dimensiones, sin recursos de terceros nuevos ni cifras Web Vitals no medidas.
-- R-01 PASS: verde derivado de Cotiq para jerarquía; sin gradientes ni glow.
+- R-01 PASS: verde derivado de Cotia para jerarquía; sin gradientes ni glow.
 - R-04 PASS: iconos existentes para cliente, foto, edición y voz; no se introduce una biblioteca ni símbolos decorativos de IA.
 - R-06 PASS: sistema tipográfico existente conservado; medición numérica específica y documento legible.
 - R-07 PASS: sin fondos de rejilla ni patrones técnicos decorativos.
@@ -130,7 +130,7 @@ Alcance: componentes de esta propuesta y su recorrido. No certifica WCAG de todo
 - Liveliness/diales PASS: ENERGY 2 / RHYTHM 2 / MOTION 1 se reflejan en franja principal, herramientas compactas y lectura pausada.
 - Liveliness/foco PASS: superficie/importe en editor; documento y acciones finales en revisión; trazo en firma.
 - Liveliness/espacio PASS: herramientas separadas del papel, sin formulario en la hoja; documento completo se desplaza sin encogerlo.
-- Liveliness/acento PASS: verde Cotiq concentra jerarquía en medición y acción de revisión.
+- Liveliness/acento PASS: verde Cotia concentra jerarquía en medición y acción de revisión.
 - Liveliness/motivo PASS: medición y documento comercial conectados por el mismo contenido.
 - Liveliness/Design Read PASS: problema, tesis y patrón de trabajo declarados antes de editar.
 - C-1 PASS: cada superficie representa preparar o leer; ninguna se añade por plantilla.
@@ -142,8 +142,8 @@ Alcance: componentes de esta propuesta y su recorrido. No certifica WCAG de todo
 - R-11 PASS: controles 8–12px, hoja 2px; radios según función.
 - R-15 PASS: etiquetas expresan revisar, guardar, descargar, editar o probar firma.
 - R-16 PASS: sin promesas de IA ni textos promocionales genéricos nuevos.
-- R-20 PASS: franja de medición y hoja de cotización dan carácter vinculado al trabajo de Cotiq; juicio de diseño sujeto a evaluación del usuario.
-- R-21 PASS: tema claro para lectura en campo/papel, conservado de Cotiq, sin modo oscuro impuesto.
+- R-20 PASS: franja de medición y hoja de cotización dan carácter vinculado al trabajo de Cotia; juicio de diseño sujeto a evaluación del usuario.
+- R-21 PASS: tema claro para lectura en campo/papel, conservado de Cotia, sin modo oscuro impuesto.
 - R-29 PASS: paleta verde y neutra existente con señales de error/advertencia.
 - R-30 PASS: no se copió la estructura visual de Apple ni otra aplicación.
 - R-31 PASS: razones de composición, tipografía, controles y espaciado descritas arriba; comentarios nuevos sin narración ornamental.

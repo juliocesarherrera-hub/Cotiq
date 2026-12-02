@@ -1,4 +1,4 @@
-# Cotización rápida dentro del Cotiq original
+# Cotización rápida dentro del Cotia original
 
 Validación local del 20 de noviembre de 2026. Base limpia `291ca74` en `feature/cotiq-impermeabilizacion-integrada`. Antes de editar se creó y verificó `checkpoint/cotiq-integrada-291ca74` apuntando al hash completo `291ca7425ae7f5632529a96d8dcb242b13bddc13`. Implementación en `refine/cotiq-cotizacion-rapida`. La versión previa permanece recuperable; no hubo reset, borrados ni publicación.
 
@@ -93,7 +93,7 @@ R-05 PASS: no se introduce hero, wizard ni dashboard.
 R-11 PASS: radios existentes distinguen campos, panel y diálogo.
 R-15 PASS: acciones concretas Revisar cotización, Guardar, Ver PDF y Usar interpretación.
 R-16 PASS: retirada la afirmación de IA gratuita automática.
-R-20 PASS: componentes pertenecen al cotizador original de Cotiq.
+R-20 PASS: componentes pertenecen al cotizador original de Cotia.
 R-21 PASS: se conserva el tema original.
 R-29 PASS: verde, neutros y señales semánticas existentes.
 R-30 PASS: no se copia otra interfaz.

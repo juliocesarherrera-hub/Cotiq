@@ -1,4 +1,4 @@
-# COTIQ — INVESTIGACIÓN DE MERCADO Y BENCHMARKS VERIFICABLES PARA QUERÉTARO
+# Cotia — INVESTIGACIÓN DE MERCADO Y BENCHMARKS VERIFICABLES PARA QUERÉTARO
 
 **Fecha de corte y consulta:** 24 de noviembre de 2026  
 **Región:** Santiago de Querétaro y Zona Metropolitana, Querétaro, México  
@@ -16,7 +16,7 @@ En el desarrollo de esta biblioteca de cotizaciones se aplican con rigor técnic
 4. **Mano de obra especializada:** El costo de aplicación por m² según el sistema instalado, que varía entre cuadrillas locales según la complejidad de la preparación y si requiere soplete/gas o aplicación con cepillo.
 5. **Trabajos adicionales y de preparación:** Acciones previas indispensables (retiro de manto viejo, calafateo de grietas con poliuretano, chaflanes en pretiles) que se cotizan como partidas independientes y no deben duplicarse dentro de la tarifa base.
 6. **Precio del servicio completo instalado:** El precio final que el instalador cobra al cliente, el cual integra materiales comprados, mano de obra, herramientas, mermas, traslapes, gastos operativos y margen de utilidad.
-7. **Tarifas de referencia pública vs. Tarifas confirmadas del negocio:** Las referencias de esta investigación son datos públicos de mercado. Cotiq **nunca** emite cotizaciones vinculantes basadas en estimaciones de terceros; el usuario debe revisar y confirmar explícitamente su tarifa en su catálogo para emitir documentos con validez comercial.
+7. **Tarifas de referencia pública vs. Tarifas confirmadas del negocio:** Las referencias de esta investigación son datos públicos de mercado. Cotia **nunca** emite cotizaciones vinculantes basadas en estimaciones de terceros; el usuario debe revisar y confirmar explícitamente su tarifa en su catálogo para emitir documentos con validez comercial.
 8. **Durabilidad comercial del producto vs. Garantía del contratista:** La duración comercial anunciada por el fabricante (ej. "Fester A5 — 5 años") corresponde a la vida útil del polímero bajo condiciones ideales de laboratorio. La garantía otorgada al cliente final depende del estado de la losa, pendientes pluviales, encharcamientos e inspección física realizada por el instalador.
 
 ---
@@ -133,8 +133,8 @@ A continuación se muestra el desglose exacto de materiales que deben comprarse 
 ## 7. CONCLUSIONES DE MERCADO Y PROTECCIÓN AL CONTRATISTA
 
 1. **Impacto del redondeo comercial en áreas residenciales pequeñas:**  
-   Para losas de 40 a 70 m², el costo inicial de materiales representa un porcentaje mayor debido a la compra de cubetas completas de 19 L y rollos de 110 m² de malla. Cotiq transparenta esta cifra en su panel técnico para que el usuario conozca su desembolso real de compra antes de cotizar.
+   Para losas de 40 a 70 m², el costo inicial de materiales representa un porcentaje mayor debido a la compra de cubetas completas de 19 L y rollos de 110 m² de malla. Cotia transparenta esta cifra en su panel técnico para que el usuario conozca su desembolso real de compra antes de cotizar.
 2. **Independencia de las tarifas del negocio:**  
    La biblioteca proporciona las referencias del mercado de Querétaro y permite que el instalador adopte la plantilla con 1 clic en su catálogo personal, revisando o ajustando su tarifa por m² para asegurar el margen de utilidad deseado.
 3. **Imposibilidad de emitir documentos no confirmados:**  
-   La validación central `waterproofIssue` de Cotiq garantiza que ninguna cotización pueda emitirse oficialmente al cliente con tarifas tentativas o no confirmadas por el usuario.
+   La validación central `waterproofIssue` de Cotia garantiza que ninguna cotización pueda emitirse oficialmente al cliente con tarifas tentativas o no confirmadas por el usuario.

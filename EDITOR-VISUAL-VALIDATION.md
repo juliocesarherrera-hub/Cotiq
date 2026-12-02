@@ -6,7 +6,7 @@ Validación local del 20 de noviembre de 2026. Estado inicial limpio en `refine/
 
 Se estudió el editor original recuperado y las capturas reales de la base. La composición elegida se documenta en DESIGN.md: controles de servicio, superficie y tarifa junto a un documento vivo; resumen inmediato móvil; acciones contextualizadas para cliente, adicionales, foto y nota. Se retiraron las siete barras del editor, sin sustituirlas por siete pestañas. El contenido secundario se abre solo para la tarea elegida. Los diálogos son nativos, con foco modal, Escape y restauración de foco. Las herramientas avanzadas conservan sus manejadores.
 
-No se modifica la cabecera, logo, cinco secciones, portada ni otros módulos. Sin nuevas dependencias, fuentes descargadas o assets de marca. Se conservan sistema tipográfico y verdes de Cotiq; área e importes son los focos. La vista previa usa una superficie de documento, no una tarjeta promocional. En teléfono el importe y revisión aparecen también cerca del área, sin position:fixed ni sticky sobre campos.
+No se modifica la cabecera, logo, cinco secciones, portada ni otros módulos. Sin nuevas dependencias, fuentes descargadas o assets de marca. Se conservan sistema tipográfico y verdes de Cotia; área e importes son los focos. La vista previa usa una superficie de documento, no una tarjeta promocional. En teléfono el importe y revisión aparecen también cerca del área, sin position:fixed ni sticky sobre campos.
 
 `WaterproofQuotePanel` conserva selección congelada, actualización del grupo y validación. `QuoteLivePreview` recibe un único resultado de `quoteTotals` compartido con el resumen móvil; las partidas usan `documentLineAmount`, igual que PDF/revisión. No se implementaron fórmulas paralelas. Las partidas históricas cobrables sin descripción se muestran como Partida sin descripción; no se ocultan cargos del desglose.
 
@@ -74,7 +74,7 @@ R-39 PASS: nombres/labels/foco y estados en controles nuevos, movimientos reduci
 R-40 PASS: miniaturas con dimensiones; sin medios remotos ni fuentes/scripts nuevos bloqueantes ni métricas no medidas.
 R-01 PASS: sin gradientes nuevos.
 R-04 PASS: iconos existentes con significado cliente/cámara/nota/voz/herramienta; no iconos de relleno.
-R-06 PASS: pila del sistema y escala de Cotiq; números destacados para superficie/importe, no titulares gigantes.
+R-06 PASS: pila del sistema y escala de Cotia; números destacados para superficie/importe, no titulares gigantes.
 R-07 PASS: sin patrones decorativos.
 R-08 PASS: una flecha en revisión indica avanzar al documento; no se repite en cada acción.
 R-09 PASS: estado Borrador/Preliminar identifica el documento, sin badges promocionales.
@@ -87,7 +87,7 @@ R-22 PASS: sin ilustraciones de producto.
 Liveliness diales PASS: ENERGY 1 / RHYTHM 2 / MOTION 1 corresponden a controles/documento asimétricos.
 Liveliness foco PASS: área e importe, con revisión directa.
 Liveliness espacio PASS: dos columnas útiles; móvil con resumen antes de detalles y sin controles fijos.
-Liveliness acento PASS: verde de Cotiq; ámbar solo inspección/error.
+Liveliness acento PASS: verde de Cotia; ámbar solo inspección/error.
 Liveliness identidad PASS: cabecera, marca, cinco destinos y regla verde del documento.
 Liveliness dirección PASS: estudio del editor/capturas base y composición definida antes de edición.
 C-1 PASS: cada decisión responde a editar y ver la cotización, no una landing genérica.
@@ -99,7 +99,7 @@ R-05 PASS: no se introduce dashboard/hero/wizard ni siete pestañas.
 R-11 PASS: campos, área, acciones y documento tienen radios distintos por función.
 R-15 PASS: Cliente, Trabajo adicional, Fotografía, Nota, Revisar cotización y acciones de documento concretas.
 R-16 PASS: no se promete IA gratuita ni disponible.
-R-20 PASS: composición de cotizador de Cotiq con medidas y documento, no kit genérico de administración.
+R-20 PASS: composición de cotizador de Cotia con medidas y documento, no kit genérico de administración.
 R-21 PASS: tema e identidad original conservados.
 R-29 PASS: verde, blanco y salvia con señales ámbar; roles documentados.
 R-30 PASS: no se copia otro producto ni una interfaz Apple.

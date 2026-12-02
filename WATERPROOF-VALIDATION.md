@@ -1,4 +1,4 @@
-# Impermeabilización dentro del Cotiq original
+# Impermeabilización dentro del Cotia original
 
 ## Alcance y protección
 
@@ -41,13 +41,13 @@ Thermos se invocó explícitamente leyendo su SKILL.md y ambas rúbricas globale
 
 ## Delivery Gate AntiSlop
 
-Reporte limitado al cambio autorizado; no certifica las pantallas heredadas no modificadas. Dirección conservadora Cotiq: ENERGY 1 / RHYTHM 1 / MOTION 1. No se añaden temas ni efectos. Cada PASS indica ausencia del problema o evidencia concreta.
+Reporte limitado al cambio autorizado; no certifica las pantallas heredadas no modificadas. Dirección conservadora Cotia: ENERGY 1 / RHYTHM 1 / MOTION 1. No se añaden temas ni efectos. Cada PASS indica ausencia del problema o evidencia concreta.
 
 R-02 PASS: textos nuevos sin raya larga.
 R-03 PASS: navegador sin overflow a 320/390/1440; capturas inspeccionadas.
 R-17 PASS: sin métricas inventadas; 30 segundos permanece meta sin medir.
 R-18 PASS: sin testimonios.
-R-23 PASS: no se crean logos, avatares ni navegación; se conserva Cotiq.
+R-23 PASS: no se crean logos, avatares ni navegación; se conserva Cotia.
 R-24 PASS: no se añaden enlaces a páginas inexistentes.
 R-25 PASS: script de contraste aprobado para nuevos colores.
 R-26 PASS: selector, botones de superficie, configuración, adicionales, aplicar, guardado y PDF con comportamiento real comprobado.
@@ -77,10 +77,10 @@ R-22 PASS: sin ilustraciones nuevas.
 Liveliness dials PASS: ENERGY 1 / RHYTHM 1 / MOTION 1 declarados y respetados.
 Liveliness foco PASS: servicio, superficie y total son la acción principal del panel.
 Liveliness espacio PASS: rejilla compacta, detalles bajo demanda, fila propia de superficie a 320 px.
-Liveliness acento PASS: verde del Cotiq original; ámbar solo aviso comercial.
+Liveliness acento PASS: verde del Cotia original; ámbar solo aviso comercial.
 Liveliness identidad PASS: cabecera verde, tipografía y formas originales conservadas.
 Liveliness dirección PASS: instrucción del usuario y DESIGN.md gobiernan componentes nuevos.
-C-1 PASS: se mejora Cotiq existente, sin producto visual paralelo.
+C-1 PASS: se mejora Cotia existente, sin producto visual paralelo.
 C-2 PASS: recorrido real de configuración, edición, cancelación/cierre, cálculo y documento.
 C-3 PASS: cada sección nueva responde a servicio, superficie, precio o condiciones.
 C-4 PASS: tres anchos, teclado del diálogo, errores de almacenamiento y validación probados.
@@ -89,7 +89,7 @@ R-05 PASS: sin hero, landing ni wizard nuevo.
 R-11 PASS: se conservan radios de campos/panel; no todo se convierte en píldoras.
 R-15 PASS: acciones concretas: Guardar plantilla, Preparar cotización, Aplicar cambios al documento.
 R-16 PASS: sin nuevos reclamos de marketing de IA.
-R-20 PASS: componentes integrados en cabecera/editor y catálogo de Cotiq, sin plantilla visual alternativa.
+R-20 PASS: componentes integrados en cabecera/editor y catálogo de Cotia, sin plantilla visual alternativa.
 R-21 PASS: se conserva el tema solicitado.
 R-29 PASS: paleta verde existente con neutros; ámbar/error semánticos.
 R-30 PASS: no se copia otra interfaz ni componentes de Apple.

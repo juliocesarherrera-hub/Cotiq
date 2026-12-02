@@ -102,7 +102,7 @@ Registro: [captura nueva](test-results/product-after-register-390.png). Hay capt
 
 ## Skills y Thermos
 
-Las decisiones de Frontend Design, Apple Design, AntiSlop UI/Layoutmobile y Web Design Guidelines están descritas en [el sistema de diseño](COTIQ-DESIGN-SYSTEM.md), con criterios concretos y referencias. AntiSlop DURING se aplicó durante el trabajo, no solo al final.
+Las decisiones de Frontend Design, Apple Design, AntiSlop UI/Layoutmobile y Web Design Guidelines están descritas en [el sistema de diseño](Cotia-DESIGN-SYSTEM.md), con criterios concretos y referencias. AntiSlop DURING se aplicó durante el trabajo, no solo al final.
 
 Thermos se invocó mediante lectura explícita de la instalación 0.1.3 y de ambas rúbricas. Dos revisores de Codex recibieron el mismo diff y contexto frente a 9378e30. Se corrigieron: precio vacío como cero, reserva de folio, acoplamiento de validación al texto, altura de encabezado, SVG existente, confirmación de guardado obsoleta y columna estrecha al continuar condiciones largas. Calidad cerró sus hallazgos; seguridad/corrección cerró sus cuatro P2 mediante revisión estática. Los revisores no ejecutaron las pruebas finales de navegador: esas comprobaciones las ejecutó el agente principal. No se afirma carga automática del plugin ni certificación de toda la aplicación.
 
@@ -151,7 +151,7 @@ Alcance: interfaces modificadas, recorridos registrados y documentos sintéticos
 - Liveliness/acento PASS: verde para acción principal y selección, neutros para lectura.
 - Liveliness/motivo PASS: cabecera verde y tratamiento tipográfico de medición/documento repetidos.
 - Liveliness/Design Read PASS: dirección y decisiones registradas en el sistema de diseño antes del cierre visual.
-- C-1 PASS: decisiones justificadas en COTIQ-DESIGN-SYSTEM.md.
+- C-1 PASS: decisiones justificadas en Cotia-DESIGN-SYSTEM.md.
 - C-2 PASS: acciones modificadas verificadas; servicios externos conservan límites explícitos.
 - C-3 PASS: sin secciones añadidas para rellenar una plantilla.
 - C-4 PASS: cuatro anchos, almacenamiento fallido, imágenes inválidas y teclado probados.
@@ -160,7 +160,7 @@ Alcance: interfaces modificadas, recorridos registrados y documentos sintéticos
 - R-11 PASS: controles, paneles y documento conservan proporciones y radios diferenciados.
 - R-15 PASS: acciones concretas como Guardar, Revisar cotización, Cambiar y Adjuntar fotografía.
 - R-16 PASS: textos nuevos sin promesas de IA o seguridad no disponibles.
-- R-20 PASS: cabecera, cinco secciones y herramienta de superficie conservan identidad Cotiq.
+- R-20 PASS: cabecera, cinco secciones y herramienta de superficie conservan identidad Cotia.
 - R-21 PASS: papel claro por lectura e impresión; no se impuso tema oscuro.
 - R-29 PASS: paleta semántica compartida, verde y neutros con estados funcionales.
 - R-30 PASS: continuidad del producto original comprobada con capturas, sin copiar otra aplicación.

@@ -1,10 +1,10 @@
-# Cotiq integrado: dirección de producto y validación local
+# Cotia integrado: dirección de producto y validación local
 
 Rama `design/cotiq-producto-integrado`, base `97ce31e`. Recuperación anterior: `checkpoint/cotiq-antes-direccion-97ce31e`. Punto funcional intermedio: `checkpoint/cotiq-integrado-funcional` (`5bfdfcc`). No se publicó nada.
 
 ## Abrir la aplicación
 
-**http://127.0.0.1:5173/**. Es Cotiq real: no usa las funciones simuladas del prototipo ni requiere entrar a `/design-proposal/`. Si ya está ejecutándose, recarga. En VS Code, desde esta carpeta, `npm run check:local` y `npm run dev` si los servicios no están activos. Conserva tu origen y perfil de navegador habituales para consultar los mismos datos locales; no se trasladan documentos entre alias.
+**http://127.0.0.1:5173/**. Es Cotia real: no usa las funciones simuladas del prototipo ni requiere entrar a `/design-proposal/`. Si ya está ejecutándose, recarga. En VS Code, desde esta carpeta, `npm run check:local` y `npm run dev` si los servicios no están activos. Conserva tu origen y perfil de navegador habituales para consultar los mismos datos locales; no se trasladan documentos entre alias.
 
 Configura el perfil en Mi Empresa y confirma el servicio/tarifa en Catálogo una vez. En el editor: selecciona servicio → introduce m² → revisa. Cliente, adicionales, condiciones y fotografías se agregan cuando corresponden. Guardar conserva las reglas actuales; Ver PDF abre la representación documental y Guardar PDF descarga el archivo vectorial. Abrir vista para firma del cliente guarda primero la versión necesaria y presenta el documento completo antes de permitir la firma.
 
@@ -18,7 +18,7 @@ La dirección mantiene marca, verde y cinco secciones: una franja de medición y
 
 Se retiraron controles de la hoja, el segundo CTA de revisión y la duplicación de la representación documental. El primer acceso no muestra estadísticas/filtros sin registros; conserva una única acción de nueva cotización y conduce al catálogo para configurar servicios. Con documentos existentes, resúmenes y filtros siguen disponibles. “Presentar” reemplaza el rótulo confuso “Web”; no anuncia un portal ni enlace público.
 
-Sistema común en [COTIQ-DESIGN-SYSTEM.md](COTIQ-DESIGN-SYSTEM.md): verdes de Cotiq, tipografía de sistema cuidada, controles consistentes, filas para documentos/directorio y biblioteca de servicios. Sin nuevas dependencias ni fuentes descargadas. El documento móvil reagrupa conceptos, cantidades y precios para no partir los importes. La arquitectura comercial se conserva.
+Sistema común en [Cotia-DESIGN-SYSTEM.md](Cotia-DESIGN-SYSTEM.md): verdes de Cotia, tipografía de sistema cuidada, controles consistentes, filas para documentos/directorio y biblioteca de servicios. Sin nuevas dependencias ni fuentes descargadas. El documento móvil reagrupa conceptos, cantidades y precios para no partir los importes. La arquitectura comercial se conserva.
 
 ## Skills utilizadas y criterio
 
@@ -118,7 +118,7 @@ Alcance: diff integrado y recorridos descritos. PASS expresa la verificación re
 - R-28 PASS: no se añadió FAQ.
 - R-32 PASS: Tab/Enter/Escape, restauración de foco, salto a main y controles nativos probados; dibujo manuscrito requiere puntero como tarea esencial y opcional.
 - R-33 PASS: cambios directos en fuentes mediante parches; sin script externo que reescriba CSS para implementar funciones.
-- R-34 PASS: tema claro de Cotiq conservado; no se añadió un selector de tema incompleto.
+- R-34 PASS: tema claro de Cotia conservado; no se añadió un selector de tema incompleto.
 - R-35 PASS: compilación, recorridos de navegador, capturas y PDF renderizado/revisado.
 - R-36 PASS: no se atribuyen identidad verificada, validez jurídica, tiempo humano o pagos externos exitosos.
 - R-37 PASS: tesis y separación controles/documento definidas antes de implementar; ENERGY 2 / RHYTHM 2 / MOTION 1.

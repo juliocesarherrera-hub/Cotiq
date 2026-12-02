@@ -1,12 +1,12 @@
-# Cotiq Interface Design
+# Cotia Interface Design
 
 ## Sistema vigente
 
-Etapa integral en `polish/cotiq-producto-documentos`, basada en `9378e30`. El sistema vigente y sus decisiones están en [COTIQ-DESIGN-SYSTEM.md](COTIQ-DESIGN-SYSTEM.md); evidencias, capturas y límites en [PRODUCT-QUALITY-VALIDATION.md](PRODUCT-QUALITY-VALIDATION.md). Las notas siguientes conservan la evolución anterior.
+Etapa integral en `polish/cotiq-producto-documentos`, basada en `9378e30`. El sistema vigente y sus decisiones están en [Cotia-DESIGN-SYSTEM.md](Cotia-DESIGN-SYSTEM.md); evidencias, capturas y límites en [PRODUCT-QUALITY-VALIDATION.md](PRODUCT-QUALITY-VALIDATION.md). Las notas siguientes conservan la evolución anterior.
 
 ## Direction
 
-Current refinement: `refine/cotiq-editor-equilibrado`, based on `8b5b484`, checkpoint `checkpoint/cotiq-continuo-8b5b484`. Design read: Cotiq's measurement tool beside a professional document in preparation, not a long configuration form. ENERGY 1 / RHYTHM 2 / MOTION 1 remain. Preserve evergreen `#193D2C`, action `#087348`, measurement `#E5EEE8`, paper `#FFFFFF`, workspace `#F3F6F4`, secondary `#52665E`. System sans preserves identity; 14px supporting copy and 12px document metadata replace tiny secondary text. Large area and immediate amount remain the focus. No new fonts/assets/dependencies.
+Current refinement: `refine/cotiq-editor-equilibrado`, based on `8b5b484`, checkpoint `checkpoint/cotiq-continuo-8b5b484`. Design read: Cotia's measurement tool beside a professional document in preparation, not a long configuration form. ENERGY 1 / RHYTHM 2 / MOTION 1 remain. Preserve evergreen `#193D2C`, action `#087348`, measurement `#E5EEE8`, paper `#FFFFFF`, workspace `#F3F6F4`, secondary `#52665E`. System sans preserves identity; 14px supporting copy and 12px document metadata replace tiny secondary text. Large area and immediate amount remain the focus. No new fonts/assets/dependencies.
 
 Desktop columns are 0.95:1.05 with 32px gutter: the document needs more room than the service selector. The preview pins below the original header only when ResizeObserver confirms it fits the viewport; otherwise it stays in normal flow. Intermediate widths use one comfortable column. Mobile puts the quote total/review beside measurement and then follows a continuous path through compact client/scope/site summaries into document lines, extras, photo/note and final review. A selected client is a compact name/contact row with Change and an explicitly named edit icon. Search results appear during search. Scope is summarized to two lines; the full text remains in direct editing and the document. Inspection conditions open in place on demand, with a persistent unknown/pending summary. Note/photo actions share a row inside the document, avoiding the upward trip after adding work. Added work appears as a priced section only when selected; its native add selector remains directly available when configured. These are task-specific summaries/actions, not seven accordion bars or a new modal stack.
 
@@ -22,7 +22,7 @@ Keep original header/logo/navigation. Local tokens: evergreen ink `#193D2C`, ori
 
 ENERGY 1 / RHYTHM 2 / MOTION 1: asymmetric editing/document composition, compact actions and restrained feedback. Icons identify client, added work, camera, note, dictation and settings using the existing Lucide dependency. The arrow on review indicates progressing to document review, not a generic decorative motif. Native dialogs focus a concrete temporary task; no replacement seven-tab bar, new assets, fonts or dependency. Valid values update the same quote lines automatically. The preview and mobile amount receive one shared `quoteTotals` result; PDF/review use that same canonical calculator. The older direction paragraphs below describe previous deliveries.
 
-Current refinement: `refine/cotiq-cotizacion-rapida`, based on `291ca74`. The editor's single job is now service → area → total → review. ENERGY 1 / RHYTHM 1 / MOTION 1 remain unchanged. Preserve evergreen header `#173C2B`, workspace `#F3F6F4`, paper `#FFFFFF`, ink `#1B2B22`, action `#087348` and amber `#FFF2D6` for inspection. No new fonts, assets, animation or navigation. Existing system type and compact green components keep Cotiq recognizable.
+Current refinement: `refine/cotiq-cotizacion-rapida`, based on `291ca74`. The editor's single job is now service → area → total → review. ENERGY 1 / RHYTHM 1 / MOTION 1 remain unchanged. Preserve evergreen header `#173C2B`, workspace `#F3F6F4`, paper `#FFFFFF`, ink `#1B2B22`, action `#087348` and amber `#FFF2D6` for inspection. No new fonts, assets, animation or navigation. Existing system type and compact green components keep Cotia recognizable.
 
 Desktop: `[service | area − 50 + | total] → Review`, then optional client/conditions/photos and advanced tools. Phone: `[service] [area | total] [Review]`, with a full-width area row at 320px. Input and button targets are at least 44px in the new flow. Secondary disclosures now sit 10px apart to avoid unused space. The focal point is the live monetary total tied to the same document lines used by the PDF.
 
@@ -30,14 +30,14 @@ Interaction replaces repetition: valid manual area/extras changes synchronously 
 
 Template setup starts with prepared name, rate, inclusions and tax confirmation. Optional validity and commercial details sit under More options. Missing validity is honestly undefined, not fabricated. Inspection depends on the user's stated damage/leaks/unknown conditions, never a default. These choices apply Apple's entering-data/visual-hierarchy principles to the existing web UI; they do not copy a native interface. The previous delivery details below remain historical context where they describe explicit Apply.
 
-Cotiq's original quote editor, refined conservatively for roof waterproofing workers in Querétaro. The deployed reference is https://cotiq-alpha.vercel.app/; its public quote list was inspected in a real browser. The repository original is checkpoint `2f5c936`. ENERGY 1 / RHYTHM 1 / MOTION 1: clarity within the existing product, not a new visual identity.
+Cotia's original quote editor, refined conservatively for roof waterproofing workers in Querétaro. The deployed reference is https://cotiq-alpha.vercel.app/; its public quote list was inspected in a real browser. The repository original is checkpoint `2f5c936`. ENERGY 1 / RHYTHM 1 / MOTION 1: clarity within the existing product, not a new visual identity.
 
-Preserve the evergreen header, COTIQ mark, five navigation sections, quote list and filters, compact editor, express voice/text tool and document controls. One surface panel selects a confirmed service, area and live service total. Extras and breakdown are disclosures; no mandatory wizard. The local reference is recovered commit `770d741` plus safe-local-auth base `49a8d59`; implementation branch `feature/cotiq-impermeabilizacion-integrada`.
+Preserve the evergreen header, Cotia mark, five navigation sections, quote list and filters, compact editor, express voice/text tool and document controls. One surface panel selects a confirmed service, area and live service total. Extras and breakdown are disclosures; no mandatory wizard. The local reference is recovered commit `770d741` plus safe-local-auth base `49a8d59`; implementation branch `feature/cotiq-impermeabilizacion-integrada`.
 
 ## Palette and surfaces
 
 - Paper white work surfaces and a pale green-tinted workspace ground.
-- The original evergreen header `#173C2B` and COTIQ mark remain the brand anchor.
+- The original evergreen header `#173C2B` and Cotia mark remain the brand anchor.
 - Deep evergreen ink carries primary text; muted green-gray supports secondary information.
 - Emerald identifies the primary action, selection, and positive business states.
 - Amber and rose are reserved for warnings and errors.

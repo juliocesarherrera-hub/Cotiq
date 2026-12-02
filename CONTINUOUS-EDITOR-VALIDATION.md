@@ -120,8 +120,8 @@ R-05 PASS: composición de trabajo/documento, sin plantilla de landing.
 R-11 PASS: radios diferenciados de inputs, acciones y papel.
 R-15 PASS: acciones concretas como Editar alcance y Revisar cotización.
 R-16 PASS: sin promesas de IA automática o gratuita.
-R-20 PASS: cabecera, paleta y estructura reconocibles de Cotiq.
+R-20 PASS: cabecera, paleta y estructura reconocibles de Cotia.
 R-21 PASS: modo claro existente conservado.
 R-29 PASS: paleta existente verde/neutros y ámbar de advertencia.
-R-30 PASS: continuidad de Cotiq, no clon de otro producto.
+R-30 PASS: continuidad de Cotia, no clon de otro producto.
 R-31 PASS: razones de composición, color, controles y tipografía escritas en DESIGN.md.
