@@ -1403,3 +1403,125 @@ body,
     width: 270px;
   }
 }
+
+/* === COTIA PALETA ESMERALDA CLARO (REFERENCIA) === */
+:root {
+  --cq-emerald: #10b981;
+  --cq-emerald-hover: #059669;
+  --cq-emerald-text: #059669;
+  --cq-emerald-soft: #ecfdf5;
+  --cq-emerald-border: #a7f3d0;
+  --cq-slate-brand: #1e293b;
+}
+
+html,
+body,
+#root,
+#root > div {
+  background-color: #f8fafc !important;
+}
+
+/* Emblema Cotia y avatar en pizarra elegante con acento esmeralda */
+.cotiq-brand-mark {
+  background: #1e293b !important;
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(30, 41, 59, 0.16) !important;
+}
+
+.cq-profile-avatar {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+}
+
+/* Botones principales en verde esmeralda claro */
+.cq-topbar-cta,
+.cq-hero-cta,
+.cq-shell-layout .bg-\[\#087348\],
+.cq-shell-layout .bg-\[\#173c2b\],
+.cq-shell-layout .bg-emerald-800,
+.cq-shell-layout .bg-emerald-700 {
+  background-color: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+.cq-topbar-cta:hover,
+.cq-hero-cta:hover,
+.cq-shell-layout .bg-\[\#087348\]:hover,
+.cq-shell-layout .bg-\[\#173c2b\]:hover,
+.cq-shell-layout .bg-emerald-800:hover,
+.cq-shell-layout .bg-emerald-700:hover {
+  background-color: #059669 !important;
+  border-color: #059669 !important;
+}
+
+/* Botón "Ver PDF" de la tabla en blanco limpio como la referencia */
+.cq-row-btn--primary {
+  background-color: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+  color: #1f2937 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
+}
+
+.cq-row-btn--primary:hover {
+  background-color: #f8fafc !important;
+  border-color: #10b981 !important;
+  color: #059669 !important;
+}
+
+/* Textos destacados, porcentajes KPI, enlaces y badge de campana */
+.cq-bell-badge {
+  background-color: #10b981 !important;
+}
+
+.cq-shell-layout .text-\[\#087348\],
+.cq-shell-layout .text-\[\#173c2b\],
+.cq-shell-layout .text-emerald-700,
+.cq-shell-layout .text-emerald-800 {
+  color: #059669 !important;
+}
+
+.cq-shell-layout h1,
+.cq-shell-layout h2,
+.cq-shell-layout h3,
+.cq-kpi-value,
+.cq-pdf-thumb-folio {
+  color: #111827 !important;
+}
+
+/* Pill Aprobado ✓ y elemento activo del menú lateral */
+.cq-status-pill.is-aprobado {
+  background-color: #dcfce7 !important;
+  color: #059669 !important;
+  border-color: #bbf7d0 !important;
+}
+
+.cotiq-sidebar .active,
+.cotiq-sidebar [aria-current="page"],
+.cotiq-sidebar .bg-emerald-50 {
+  background-color: #ecfdf5 !important;
+  color: #059669 !important;
+  border-color: #a7f3d0 !important;
+}
+
+/* Miniaturas A4 de Últimos PDF */
+.cq-a4-sheet-head {
+  border-bottom-color: #10b981 !important;
+}
+
+.cq-a4-dot,
+.cq-a4-head-bar,
+.cq-a4-badge-total {
+  background-color: #10b981 !important;
+}
+
+.cq-pdf-thumb-amount {
+  color: #059669 !important;
+}
+
+.cq-pdf-thumb-card:hover {
+  border-color: #10b981 !important;
+  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.12) !important;
+}
