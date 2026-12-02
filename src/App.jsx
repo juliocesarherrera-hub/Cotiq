@@ -3958,15 +3958,16 @@ Texto del usuario: "${smartPromptText}"`;
         {showSignatureModal && <QuoteSignature quote={activeQuote} target={signatureTarget} onCancel={()=>setShowSignatureModal(false)} onConfirm={confirmSignature} />}
 
       </main>
-        </div>
-      </div>
-      <footer className="print:hidden mx-auto flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 border-t border-slate-800 px-4 py-6 text-xs text-slate-400">
+
+          <footer className="print:hidden mx-auto flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 border-t border-slate-800 px-4 py-6 text-xs text-slate-400">
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#terminos">Términos</a>
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#privacidad">Privacidad</a>
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#cookies">Cookies y almacenamiento</a>
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="/legal#compras">Compras y reembolsos</a>
         <a className="hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400" href="mailto:herrera.jchm08@gmail.com">Contacto</a>
       </footer>
+        </div>
+      </div>
     </div>
   );
 }

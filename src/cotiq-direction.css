@@ -1060,3 +1060,26 @@
     padding: 1rem 0.95rem 5.5rem !important;
   }
 }
+
+/* === AJUSTE LOGO TOPBAR Y FOOTER EN COLUMNA PRINCIPAL === */
+.cq-topbar-brand-btn.is-hidden-desktop {
+  display: none;
+}
+
+.cq-main-column > footer {
+  margin-top: auto;
+}
+
+@media (max-width: 900px) {
+  .cq-topbar-brand-btn.is-hidden-desktop {
+    display: inline-flex !important;
+  }
+
+  .cq-main-content {
+    padding-bottom: 1.5rem !important;
+  }
+
+  .cq-main-column > footer {
+    padding-bottom: 5.5rem !important;
+  }
+}
