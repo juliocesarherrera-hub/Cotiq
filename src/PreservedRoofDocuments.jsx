@@ -11,7 +11,7 @@ function PreservedDocument({ quote }) {
   const [error, setError] = useState('');
   return <details className="cotiq-preserved-document"><summary>{quote.client || quote.service.name} · {money(quote.calculation.totalCents)}</summary>
     <div className="roof-app cotiq-preserved-paper"><div ref={ref}><RoofDocument quote={quote} /></div></div>
-    <button className="cotiq-preserved-download" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { downloadBlob(await generateRoofPdf(ref.current), `Cotiq-${quote.id.slice(0, 8)}.pdf`); } catch { setError('No se pudo generar el PDF. El documento sigue conservado.'); } finally { setBusy(false); } }}>{busy ? 'Preparando PDF…' : 'Descargar PDF conservado'}</button>
+    <button className="cotiq-preserved-download" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { downloadBlob(await generateRoofPdf(ref.current), `Cotia-${quote.id.slice(0, 8)}.pdf`); } catch { setError('No se pudo generar el PDF. El documento sigue conservado.'); } finally { setBusy(false); } }}>{busy ? 'Preparando PDF…' : 'Descargar PDF conservado'}</button>
     {error && <p role="alert">{error}</p>}
   </details>;
 }

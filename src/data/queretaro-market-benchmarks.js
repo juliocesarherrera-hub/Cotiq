@@ -1,12 +1,12 @@
 /**
- * COTIQ — BASE DE DATOS DE PRECIOS Y BENCHMARKS VERIFICADOS PARA QUERÉTARO
+ * COTIA — BASE DE DATOS DE PRECIOS Y BENCHMARKS VERIFICADOS PARA QUERÉTARO
  * Fecha de corte y consulta: 24 de noviembre de 2026
  * Ubicación: Santiago de Querétaro, Qro., México
  *
  * REGLAS FUNDAMENTALES:
  * 1. Los precios aquí registrados son PRECIOS DE REFERENCIA de fuentes públicas y verificables.
  * 2. NO constituyen tarifas de venta del negocio ni ofertas comerciales directas al cliente.
- * 3. Las cotizaciones comerciales en Cotiq SOLO se emiten con tarifas CONFIRMADAS por el contratista.
+ * 3. Las cotizaciones comerciales en Cotia SOLO se emiten con tarifas CONFIRMADAS por el contratista.
  * 4. La duración comercial del fabricante (ej. "5 años") NO es una garantía comercial del instalador.
  */
 

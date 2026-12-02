@@ -11,7 +11,7 @@ export default function BackupPanel() {
     try {
       const backup = createBackup(localStorage);
       const digest = await backupDigest(backup);
-      downloadBlob(new Blob([JSON.stringify({ ...backup, sha256: digest }, null, 2)], { type: 'application/json' }), `cotiq-respaldo-${new Date().toISOString().slice(0, 10)}.json`);
+      downloadBlob(new Blob([JSON.stringify({ ...backup, sha256: digest }, null, 2)], { type: 'application/json' }), `cotia-respaldo-${new Date().toISOString().slice(0, 10)}.json`);
       setMessage(`Respaldo exportado: ${Object.keys(backup.entries).length} entradas. Selecciona el archivo descargado para verificar su integridad y compararlo con este navegador.`);
     } catch { setError('No se pudo exportar el respaldo. Comprueba el acceso al almacenamiento y las descargas.'); }
     finally { setBusy(false); }

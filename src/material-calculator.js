@@ -7,7 +7,7 @@ import {
 } from './data/queretaro-market-benchmarks.js';
 
 /**
- * COTIQ — MOTOR TÉCNICO DE CÁLCULO DE MATERIALES Y MANO DE OBRA
+ * COTIA — MOTOR TÉCNICO DE CÁLCULO DE MATERIALES Y MANO DE OBRA
  * Zona: Santiago de Querétaro, Qro. (Fecha de corte: 24 de noviembre de 2026)
  *
  * REGLAS TÉCNICAS:
@@ -280,7 +280,7 @@ export function calculateServiceBreakdown(service, areaM2) {
 }
 
 /**
- * Convierte un servicio de benchmark verificado en una plantilla borrador para Cotiq.
+ * Convierte un servicio de benchmark verificado en una plantilla borrador para Cotia.
  * Permite que el instalador la adopte y confirme como tarifa oficial en su catálogo.
  * @param {Object} benchmarkService
  * @returns {Object} Plantilla válida lista para WaterproofTemplateForm

@@ -445,7 +445,7 @@ app.post('/api/payments/checkout', authenticate, checkoutLimiter, async (req, re
             pending: `${appOrigin}/?mp_payment=return&purchase_id=${purchaseId}`
           },
           ...(new URL(appOrigin).protocol === 'https:' ? { auto_return: 'approved' } : {}),
-          statement_descriptor: 'PRESUFAST',
+          statement_descriptor: 'COTIA',
           metadata: { purchase_id: purchaseId, user_id: req.user.id }
         },
         requestOptions: { idempotencyKey: purchaseId }

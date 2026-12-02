@@ -140,7 +140,7 @@ test('benchmarkToTemplateDraft genera un borrador que valida correctamente al co
   assert.ok(draft.benchmarkOrigin.sources.includes('Prokon Querétaro'));
   assert.ok(draft.benchmarkOrigin.technicalNote.includes('1.10 L/m²'));
 
-  // Al agregar confirmedAt válido, la plantilla pasa la validación canónica de Cotiq
+  // Al agregar confirmedAt válido, la plantilla pasa la validación canónica de Cotia
   const confirmed = { ...draft, confirmedAt: new Date().toISOString() };
   assert.doesNotThrow(() => validateWaterproofTemplate(confirmed));
 });
