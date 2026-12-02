@@ -1404,16 +1404,16 @@ body,
   }
 }
 
-/* === COTIA PALETA ESMERALDA CLARO (REFERENCIA) === */
-:root {
-  --cq-emerald: #10b981;
-  --cq-emerald-hover: #059669;
-  --cq-emerald-text: #059669;
-  --cq-emerald-soft: #ecfdf5;
-  --cq-emerald-border: #a7f3d0;
-  --cq-slate-brand: #1e293b;
+/* === COTIA PALETA FINAL REFERENCIA (SIN CONFLICTOS DE ESPECIFICIDAD) === */
+
+/* 1. Contraste legible al seleccionar cualquier texto con el cursor */
+::selection,
+*::selection {
+  background-color: #dbeafe !important;
+  color: #0f172a !important;
 }
 
+/* 2. Fondo general y emblema pizarra con palomita esmeralda */
 html,
 body,
 #root,
@@ -1421,7 +1421,6 @@ body,
   background-color: #f8fafc !important;
 }
 
-/* Emblema Cotia y avatar en pizarra elegante con acento esmeralda */
 .cotiq-brand-mark {
   background: #1e293b !important;
   background-color: #1e293b !important;
@@ -1434,205 +1433,19 @@ body,
   color: #ffffff !important;
 }
 
-/* Botones principales en verde esmeralda claro */
-.cq-topbar-cta,
-.cq-hero-cta,
-.cq-shell-layout .bg-\[\#087348\],
-.cq-shell-layout .bg-\[\#173c2b\],
-.cq-shell-layout .bg-emerald-800,
-.cq-shell-layout .bg-emerald-700 {
-  background-color: #10b981 !important;
-  border-color: #10b981 !important;
-  color: #ffffff !important;
-}
-
-.cq-topbar-cta:hover,
-.cq-hero-cta:hover,
-.cq-shell-layout .bg-\[\#087348\]:hover,
-.cq-shell-layout .bg-\[\#173c2b\]:hover,
-.cq-shell-layout .bg-emerald-800:hover,
-.cq-shell-layout .bg-emerald-700:hover {
-  background-color: #059669 !important;
-  border-color: #059669 !important;
-}
-
-/* Botón "Ver PDF" de la tabla en blanco limpio como la referencia */
-.cq-row-btn--primary {
-  background-color: #ffffff !important;
-  border: 1px solid #d1d5db !important;
-  color: #1f2937 !important;
-  font-weight: 600 !important;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
-}
-
-.cq-row-btn--primary:hover {
-  background-color: #f8fafc !important;
-  border-color: #10b981 !important;
-  color: #059669 !important;
-}
-
-/* Textos destacados, porcentajes KPI, enlaces y badge de campana */
-.cq-bell-badge {
-  background-color: #10b981 !important;
-}
-
-.cq-shell-layout .text-\[\#087348\],
-.cq-shell-layout .text-\[\#173c2b\],
-.cq-shell-layout .text-emerald-700,
-.cq-shell-layout .text-emerald-800 {
-  color: #059669 !important;
-}
-
-.cq-shell-layout h1,
-.cq-shell-layout h2,
-.cq-shell-layout h3,
-.cq-kpi-value,
-.cq-pdf-thumb-folio {
-  color: #111827 !important;
-}
-
-/* Pill Aprobado ✓ y elemento activo del menú lateral */
-.cq-status-pill.is-aprobado {
-  background-color: #dcfce7 !important;
-  color: #059669 !important;
-  border-color: #bbf7d0 !important;
-}
-
-.cotiq-sidebar .active,
-.cotiq-sidebar [aria-current="page"],
-.cotiq-sidebar .bg-emerald-50 {
-  background-color: #ecfdf5 !important;
-  color: #059669 !important;
-  border-color: #a7f3d0 !important;
-}
-
-/* Miniaturas A4 de Últimos PDF */
-.cq-a4-sheet-head {
-  border-bottom-color: #10b981 !important;
-}
-
-.cq-a4-dot,
-.cq-a4-head-bar,
-.cq-a4-badge-total {
-  background-color: #10b981 !important;
-}
-
-.cq-pdf-thumb-amount {
-  color: #059669 !important;
-}
-
-.cq-pdf-thumb-card:hover {
-  border-color: #10b981 !important;
-  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.12) !important;
-}
-
-/* === COTIA AJUSTE FINO COLORES REFERENCIA === */
-
-/* 1. Botones principales (Crear Nueva Cotización y + Nueva Cotización) en verde #10b981 */
-.cq-topbar-cta,
-.cq-hero-cta,
-.cq-dashboard-cta,
-.cq-create-cta,
-.cq-banner-cta,
-.cq-btn-hero-full {
-  background: #10b981 !important;
-  background-color: #10b981 !important;
-  background-image: none !important;
-  border-color: #10b981 !important;
-  color: #ffffff !important;
-}
-
-.cq-topbar-cta:hover,
-.cq-hero-cta:hover,
-.cq-dashboard-cta:hover,
-.cq-create-cta:hover,
-.cq-banner-cta:hover,
-.cq-btn-hero-full:hover {
-  background: #059669 !important;
-  background-color: #059669 !important;
-  background-image: none !important;
-  border-color: #059669 !important;
-  color: #ffffff !important;
-}
-
-/* 2. Nombre de marca "Cotia" en negro/carbón en el menú lateral */
-.cotiq-sidebar .cotiq-brand-title,
-.cotiq-sidebar .cotiq-brand-name,
-.cotiq-sidebar .cq-brand-name,
-.cotiq-sidebar .min-w-0 > div:first-child,
-.cotiq-sidebar .min-w-0 > span:first-child,
-.cotiq-sidebar .min-w-0 > strong:first-child {
-  color: #111827 !important;
-}
-
-/* 3. Pestaña activa del menú lateral (Dashboard) en azul claro como la referencia */
-.cotiq-sidebar nav button.active,
-.cotiq-sidebar nav button[aria-current="page"],
-.cotiq-sidebar nav a.active,
-.cotiq-sidebar nav a[aria-current="page"],
-.cotiq-sidebar .cq-nav-item.is-active,
-.cotiq-sidebar .cq-nav-item.active,
-.cotiq-sidebar .cotiq-nav-item.is-active,
-.cotiq-sidebar .cotiq-nav-item.active,
-.cotiq-sidebar nav button[class*="emerald"],
-.cotiq-sidebar nav button[class*="active"] {
-  background: #eff6ff !important;
-  background-color: #eff6ff !important;
-  background-image: none !important;
-  border-color: #dbeafe !important;
-  color: #2563eb !important;
-}
-
-.cotiq-sidebar nav button.active svg,
-.cotiq-sidebar nav button[aria-current="page"] svg,
-.cotiq-sidebar .cq-nav-item.is-active svg,
-.cotiq-sidebar .cq-nav-item.active svg,
-.cotiq-sidebar .cotiq-nav-item.is-active svg,
-.cotiq-sidebar .cotiq-nav-item.active svg,
-.cotiq-sidebar nav button[class*="emerald"] svg,
-.cotiq-sidebar nav button[class*="active"] svg {
-  color: #2563eb !important;
-  stroke: #2563eb !important;
-}
-
-/* 4. Títulos de sección ("Cotizaciones Recientes", "Últimos PDF") y folios en negro */
-.cq-shell-layout .cq-card-title,
-.cq-shell-layout .cq-section-title,
-.cq-shell-layout .cq-panel-title,
-.cq-shell-layout section h2,
-.cq-shell-layout section h3,
-.cq-shell-layout article h2,
-.cq-shell-layout article h3,
-.cq-shell-layout table tbody td:first-child,
-.cq-shell-layout table tbody td:first-child * {
-  color: #111827 !important;
-}
-
-/* === COTIA FIX MARCA, DASHBOARD TRANSLÚCIDO Y SELECCIÓN === */
-
-/* 1. Hacer visible el texto al seleccionarlo con el mouse */
-::selection,
-*::selection {
-  background-color: #dbeafe !important;
-  color: #0f172a !important;
-}
-
-/* 2. Nombre "Cotia" en negro/carbón normal como en la referencia (sin cambiar el badge VITALICIA PRO) */
-.cotiq-sidebar .cotiq-brand-mark + .min-w-0 > *:first-child,
-.cotiq-sidebar img + .min-w-0 > *:first-child,
+/* 3. Nombre "Cotia" arriba a la izquierda en negro carbón normal (sin tocar VITALICIA PRO) */
+.cotiq-sidebar .cotiq-brand-mark ~ div > div:first-child,
+.cotiq-sidebar .cotiq-brand-mark ~ div > span:first-child,
+.cotiq-sidebar .cotiq-brand-mark ~ div > strong:first-child,
+.cotiq-sidebar .cotiq-brand-mark ~ div > p:first-child,
+.cotiq-sidebar img ~ div > div:first-child,
+.cotiq-sidebar img ~ div > span:first-child,
 .cotiq-sidebar .cotiq-brand-title,
 .cotiq-sidebar .cotiq-brand-name {
   color: #0f172a !important;
 }
 
-/* 3. Encabezados de tarjetas ("Cotizaciones Recientes", "Últimos PDF") en negro normal */
-.cq-shell-layout h1,
-.cq-shell-layout h2,
-.cq-shell-layout h3 {
-  color: #0f172a !important;
-}
-
-/* 4. Pestaña activa "Dashboard" con azul claro translúcido sin borde */
+/* 4. Pestaña activa "Dashboard" en azul translúcido suave sin borde */
 .cotiq-sidebar nav button.active,
 .cotiq-sidebar nav button[aria-current="page"],
 .cotiq-sidebar nav a.active,
@@ -1646,6 +1459,7 @@ body,
   background: rgba(59, 130, 246, 0.08) !important;
   background-color: rgba(59, 130, 246, 0.08) !important;
   background-image: none !important;
+  border: 1px solid transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
   color: #3b82f6 !important;
@@ -1661,4 +1475,89 @@ body,
 .cotiq-sidebar nav button[class*="active"] svg {
   color: #3b82f6 !important;
   stroke: #3b82f6 !important;
+}
+
+/* 5. Botones principales en verde esmeralda claro #10b981 */
+.cq-topbar-cta,
+.cq-hero-cta,
+.cq-dashboard-cta,
+.cq-create-cta,
+.cq-banner-cta,
+.cq-shell-layout .bg-\[\#087348\],
+.cq-shell-layout .bg-\[\#173c2b\],
+.cq-shell-layout .bg-emerald-800,
+.cq-shell-layout .bg-emerald-700 {
+  background: #10b981 !important;
+  background-color: #10b981 !important;
+  background-image: none !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+.cq-topbar-cta:hover,
+.cq-hero-cta:hover,
+.cq-dashboard-cta:hover,
+.cq-create-cta:hover,
+.cq-banner-cta:hover,
+.cq-shell-layout .bg-\[\#087348\]:hover,
+.cq-shell-layout .bg-\[\#173c2b\]:hover,
+.cq-shell-layout .bg-emerald-800:hover,
+.cq-shell-layout .bg-emerald-700:hover {
+  background: #059669 !important;
+  background-color: #059669 !important;
+  border-color: #059669 !important;
+}
+
+/* 6. Títulos ("Cotizaciones Recientes", "Últimos PDF") y folios en negro con alta especificidad */
+.cq-shell-layout .cq-main-column h1,
+.cq-shell-layout .cq-main-column h2,
+.cq-shell-layout .cq-main-column h3,
+.cq-shell-layout .cq-main-column .cq-card-title,
+.cq-shell-layout .cq-main-column .cq-section-title,
+.cq-shell-layout .cq-main-column .cq-panel-title,
+.cq-shell-layout .cq-main-column table tbody td:first-child,
+.cq-shell-layout .cq-main-column table tbody td:first-child *,
+.cq-kpi-value,
+.cq-pdf-thumb-folio {
+  color: #0f172a !important;
+}
+
+/* 7. Acentos verdes (#059669) solo en porcentajes KPI, enlaces y montos de miniaturas */
+.cq-bell-badge,
+.cq-a4-dot,
+.cq-a4-head-bar,
+.cq-a4-badge-total {
+  background-color: #10b981 !important;
+}
+
+.cq-a4-sheet-head {
+  border-bottom-color: #10b981 !important;
+}
+
+.cq-shell-layout .cq-main-column p.text-\[\#087348\],
+.cq-shell-layout .cq-main-column span.text-\[\#087348\],
+.cq-shell-layout .cq-main-column button.text-\[\#087348\],
+.cq-pdf-thumb-amount {
+  color: #059669 !important;
+}
+
+/* 8. Botón "Ver PDF" blanco limpio y pill "Aprobado ✓" */
+.cq-row-btn--primary {
+  background-color: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+  color: #1f2937 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
+}
+
+.cq-row-btn--primary:hover {
+  background-color: #f8fafc !important;
+  border-color: #10b981 !important;
+  color: #059669 !important;
+}
+
+.cq-status-pill.is-aprobado {
+  background-color: #dcfce7 !important;
+  color: #059669 !important;
+  border-color: #bbf7d0 !important;
 }
