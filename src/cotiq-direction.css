@@ -355,13 +355,13 @@
 }
 
 .cotiq-sidebar.cq-sidebar {
-  width: 252px;
+  width: 244px;
   flex-shrink: 0;
-  background-color: #173c2b;
-  color: #ffffff;
+  background-color: #ffffff;
+  color: #173c2b;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid #e2e8e5;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -372,26 +372,27 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 1.25rem 1.15rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1.15rem 1.1rem;
+  border-bottom: 1px solid #eef2f0;
 }
 
-.cotiq-sidebar .cotiq-brand-mark {
-  background-color: #087348;
+.cotiq-sidebar .cotiq-brand-mark,
+.cq-topbar-brand-btn .cotiq-brand-mark {
+  background-color: #173c2b;
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .cotiq-sidebar .cotiq-credit-badge {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #d1fae5;
+  background-color: #ecfdf5;
+  color: #087348;
+  border: 1px solid #bbf7d0;
 }
 
 .cotiq-sidebar .cotiq-nav {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  padding: 1rem 0.75rem;
+  gap: 0.25rem;
+  padding: 0.9rem 0.75rem;
   flex: 1;
   overflow-y: auto;
 }
@@ -401,11 +402,11 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: 0.75rem;
+  padding: 0.62rem 0.85rem;
+  border-radius: 0.7rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.82);
+  color: #43574f;
   background: transparent;
   border: 1px solid transparent;
   text-align: left;
@@ -414,15 +415,15 @@
 }
 
 .cotiq-sidebar .cotiq-nav-item:hover {
-  background-color: rgba(255, 255, 255, 0.09);
-  color: #ffffff;
+  background-color: #f3f6f4;
+  color: #173c2b;
 }
 
 .cotiq-sidebar .cotiq-nav-item.is-active {
-  background-color: #087348;
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  background-color: #ecfdf5;
+  color: #087348;
+  border-color: #bbf7d0;
+  font-weight: 700;
 }
 
 .cq-nav-short {
@@ -430,8 +431,8 @@
 }
 
 .cq-sidebar-footer {
-  padding: 0.9rem 0.85rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.85rem;
+  border-top: 1px solid #eef2f0;
 }
 
 .cq-sidebar-account {
@@ -445,20 +446,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   padding: 0.45rem 0.65rem;
   border-radius: 0.6rem;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  color: #ecfdf5;
-  background-color: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #173c2b;
+  background-color: #f3f6f4;
+  border: 1px solid #dce4e0;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 0.15s ease;
 }
 
 .cq-sidebar-auth-btn:hover {
-  background-color: rgba(255, 255, 255, 0.18);
+  background-color: #e6ece9;
 }
 
 .cq-main-column {
@@ -473,13 +475,39 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1.5rem;
+  padding: 0.72rem 1.5rem;
   background-color: #ffffff;
   border-bottom: 1px solid #e2e8e5;
 }
 
-.cq-topbar-mobile-brand {
-  display: none;
+.cq-sidebar-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.6rem;
+  border: 1px solid #dce4e0;
+  background-color: #ffffff;
+  color: #43574f;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cq-sidebar-toggle-btn:hover {
+  background-color: #f3f6f4;
+  color: #173c2b;
+}
+
+.cq-topbar-brand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: none;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.6rem;
+  cursor: pointer;
 }
 
 .cq-topbar-search {
@@ -487,6 +515,7 @@
   align-items: center;
   gap: 0.55rem;
   flex: 1;
+  min-width: 0;
   max-width: 440px;
   background-color: #f3f6f4;
   border: 1px solid #dce4e0;
@@ -502,6 +531,7 @@
 
 .cq-topbar-search input {
   width: 100%;
+  min-width: 0;
   border: none;
   background: transparent;
   font-size: 0.875rem;
@@ -523,14 +553,15 @@
 .cq-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  shrink: 0;
 }
 
 .cq-profile-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+  gap: 0.5rem;
+  padding: 0.25rem 0.65rem 0.25rem 0.3rem;
   border-radius: 9999px;
   background-color: #f6f8f7;
   border: 1px solid #dce4e0;
@@ -582,21 +613,36 @@
 }
 
 .cq-main-content {
-  max-width: 1360px;
+  max-width: 1320px;
   padding: 1.5rem 1.75rem 3rem;
 }
 
-.cq-dashboard-hero {
+.cq-dashboard-hero-clean {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 1rem;
-  background-color: #ffffff;
-  border: 1px solid #e2e8e5;
-  border-radius: 1rem;
-  padding: 1.35rem 1.5rem;
-  color: #173c2b;
+}
+
+.cq-btn-hero-full {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.25rem;
+  border-radius: 0.8rem;
+  background-color: #087348;
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(8, 115, 72, 0.22);
+  transition: background-color 0.15s ease;
+}
+
+.cq-btn-hero-full:hover {
+  background-color: #065f3b;
 }
 
 .cq-btn-outline {
@@ -612,32 +658,6 @@
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.cq-btn-outline:hover {
-  background-color: #f3f6f4;
-}
-
-.cq-btn-primary-wide {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.72rem 1.35rem;
-  border-radius: 0.75rem;
-  background-color: #087348;
-  color: #ffffff;
-  font-size: 0.92rem;
-  font-weight: 700;
-  border: none;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(8, 115, 72, 0.22);
-  transition: background-color 0.15s ease;
-}
-
-.cq-btn-primary-wide:hover {
-  background-color: #065f3b;
 }
 
 .cq-kpi-grid {
@@ -649,7 +669,7 @@
 .cq-kpi-card {
   background-color: #ffffff;
   border: 1px solid #e2e8e5;
-  border-radius: 1rem;
+  border-radius: 0.9rem;
   padding: 1.15rem 1.25rem;
   display: flex;
   flex-direction: column;
@@ -658,18 +678,21 @@
 }
 
 .cq-kpi-label {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #52665e;
+  color: #43574f;
 }
 
 .cq-kpi-value {
   font-size: 1.75rem;
   line-height: 1.15;
   font-weight: 800;
-  color: #173c2b;
+  color: #132a20;
+}
+
+.cq-kpi-value small {
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .cq-kpi-value--emerald {
@@ -678,12 +701,13 @@
 
 .cq-kpi-meta {
   font-size: 0.78rem;
-  color: #52665e;
+  color: #087348;
+  font-weight: 600;
 }
 
 .cq-dashboard-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 310px;
   gap: 1.25rem;
   align-items: start;
 }
@@ -691,7 +715,7 @@
 .cq-card {
   background-color: #ffffff;
   border: 1px solid #e2e8e5;
-  border-radius: 1rem;
+  border-radius: 0.9rem;
   padding: 1.25rem;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
 }
@@ -742,14 +766,12 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
 }
 
 .cq-table th {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: #52665e;
   padding: 0 0.5rem 0.65rem;
   border-bottom: 1px solid #e2e8e5;
@@ -805,7 +827,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.35rem 0.6rem;
+  padding: 0.34rem 0.62rem;
   border-radius: 0.55rem;
   font-size: 0.74rem;
   font-weight: 600;
@@ -843,11 +865,11 @@
 
 .cq-pdf-list {
   list-style: none;
-  margin: 0.75rem 0 0;
+  margin: 0.5rem 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.55rem;
 }
 
 .cq-pdf-item {
@@ -871,14 +893,12 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.7rem;
   padding: 0.65rem 0.85rem;
   border-radius: 0.75rem;
   border: 1px solid #e2e8e5;
   background-color: #f9fbfa;
   color: #173c2b;
-  font-size: 0.84rem;
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -889,6 +909,22 @@
   border-color: #bfd3c9;
 }
 
+.cq-quick-action-btn strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #132a20;
+  line-height: 1.25;
+}
+
+.cq-quick-action-btn small {
+  display: block;
+  font-size: 0.73rem;
+  color: #52665e;
+  line-height: 1.3;
+  margin-top: 0.1rem;
+}
+
 @media (max-width: 1120px) {
   .cq-dashboard-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -896,69 +932,124 @@
 }
 
 @media (max-width: 900px) {
+  .cq-sidebar-toggle-btn {
+    display: none !important;
+  }
+
+  /* Barra inferior móvil: fondo blanco limpio con 6 pestañas legibles */
   .cotiq-sidebar.cq-sidebar {
-    position: fixed;
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    height: auto;
-    flex-direction: row;
-    border-right: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    padding: 0.35rem 0.4rem;
-    z-index: 40;
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 58px !important;
+    flex-direction: row !important;
+    background-color: #ffffff !important;
+    color: #173c2b !important;
+    border-right: none !important;
+    border-top: 1px solid #dce4e0 !important;
+    padding: 0.3rem 0.35rem calc(0.3rem + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 40 !important;
+    box-shadow: 0 -2px 10px rgba(16, 24, 40, 0.06) !important;
   }
 
   .cq-sidebar-brand,
   .cq-sidebar-footer {
-    display: none;
+    display: none !important;
   }
 
   .cotiq-sidebar .cotiq-nav {
-    flex-direction: row;
-    justify-content: space-around;
-    align-items: stretch;
-    padding: 0;
-    gap: 0.2rem;
-    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    padding: 0 !important;
+    gap: 0.15rem !important;
+    width: 100% !important;
+    overflow: visible !important;
   }
 
   .cotiq-sidebar .cotiq-nav-item {
-    flex: 1;
-    min-width: 0;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.45rem 0.25rem;
-    font-size: 0.68rem;
-    text-align: center;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 0.2rem !important;
+    padding: 0.4rem 0.15rem !important;
+    border-radius: 0.6rem !important;
+    font-size: 0.64rem !important;
+    font-weight: 600 !important;
+    line-height: 1.1 !important;
+    text-align: center !important;
+    color: #43574f !important;
+    background-color: transparent !important;
+    border: 1px solid transparent !important;
+  }
+
+  .cotiq-sidebar .cotiq-nav-item svg {
+    width: 1.05rem !important;
+    height: 1.05rem !important;
+    color: inherit !important;
+  }
+
+  .cotiq-sidebar .cotiq-nav-item.is-active {
+    background-color: #ecfdf5 !important;
+    color: #087348 !important;
+    border-color: #bbf7d0 !important;
+    font-weight: 700 !important;
   }
 
   .cq-nav-full {
-    display: none;
+    display: none !important;
   }
 
   .cq-nav-short {
-    display: inline;
+    display: block !important;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
+  /* Barra superior móvil en 2 filas para que el buscador tenga ancho completo */
   .cotiq-topbar.cq-topbar {
-    padding: 0.65rem 1rem;
+    flex-wrap: wrap !important;
+    gap: 0.55rem !important;
+    padding: 0.6rem 0.9rem !important;
   }
 
-  .cq-topbar-mobile-brand {
-    display: inline-flex;
-    align-items: center;
+  .cq-topbar-left {
+    order: 1;
+    margin-right: auto;
+  }
+
+  .cq-topbar-actions {
+    order: 2;
     gap: 0.45rem;
-    flex-shrink: 0;
   }
 
-  .cq-topbar-mobile-brand .cotiq-brand-mark {
-    background-color: #173c2b;
-    color: #ffffff;
+  .cq-topbar-search {
+    order: 3;
+    flex: 1 1 100% !important;
+    max-width: 100% !important;
+    padding: 0.45rem 0.75rem !important;
+  }
+
+  .cq-profile-chip {
+    padding: 0.2rem !important;
+  }
+
+  .cq-profile-name {
+    display: none !important;
+  }
+
+  .cq-topbar-cta {
+    padding: 0.48rem 0.75rem !important;
+    font-size: 0.78rem !important;
   }
 
   .cq-kpi-grid {
@@ -966,17 +1057,6 @@
   }
 
   .cq-main-content {
-    padding: 1rem 1rem 5.5rem;
-  }
-}
-
-@media (max-width: 600px) {
-  .cq-profile-name {
-    display: none;
-  }
-
-  .cq-topbar-cta {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.78rem;
+    padding: 1rem 0.95rem 5.5rem !important;
   }
 }

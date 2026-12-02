@@ -40,7 +40,8 @@ import {
   ArrowLeft,
   LogOut,
   MoreVertical,
-  LayoutDashboard
+  LayoutDashboard,
+  PanelLeft
 } from 'lucide-react';
 import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } from './catalog-import.js';
 import { parseSmartQuoteDraft } from './quote-ai-draft-parser.js';
@@ -236,6 +237,7 @@ export default function App() {
     return 'dashboard';
   });
   const [globalSearch, setGlobalSearch] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [viewMode, setViewMode] = useState(() => {
     try {
       const savedDraft = localStorage.getItem('cotiq_active_draft');
@@ -1602,6 +1604,7 @@ Texto del usuario: "${smartPromptText}"`;
 
       {/* Shell global: Sidebar izquierdo + Barra superior + Contenido */}
       <div className="cq-shell-layout flex-1 flex">
+        {!(activeTab === 'quotes' && viewMode !== 'list') && sidebarOpen && (
         <aside className="cotiq-sidebar cq-sidebar print:hidden" aria-label="Navegación principal">
           <div className="cq-sidebar-brand">
             {company.logo ? (
@@ -1613,7 +1616,7 @@ Texto del usuario: "${smartPromptText}"`;
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-base tracking-tight text-white">Cotia</span>
+                <span className="font-extrabold text-base tracking-tight text-[#173c2b]">Cotia</span>
               </div>
               <span className="cotiq-credit-badge inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums mt-0.5">
                 <ShieldCheck className="w-3 h-3" aria-hidden="true" />
@@ -1631,7 +1634,7 @@ Texto del usuario: "${smartPromptText}"`;
               className={`cotiq-nav-item ${activeTab === 'dashboard' ? 'is-active' : ''}`}
             >
               <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Dashboard</span>
+              <span className="cq-nav-full">Dashboard</span><span className="cq-nav-short" aria-hidden="true">Inicio</span>
             </button>
 
             <button
@@ -1700,7 +1703,7 @@ Texto del usuario: "${smartPromptText}"`;
           <div className="cq-sidebar-footer">
             {account ? (
               <div className="cq-sidebar-account">
-                <span className="truncate text-xs text-emerald-100/80" title={account.email}>{account.email}</span>
+                <span className="truncate text-xs text-[#52665e]" title={account.email}>{account.email}</span>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -1728,14 +1731,33 @@ Texto del usuario: "${smartPromptText}"`;
             )}
           </div>
         </aside>
+        )}
 
         <div className="cq-main-column flex-1 min-w-0 flex flex-col">
           <header className="cotiq-topbar cq-topbar print:hidden">
-            <div className="cq-topbar-mobile-brand">
-              <div className="cotiq-brand-mark w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs">
-                C
-              </div>
-              <span className="font-extrabold text-sm text-[#173c2b]">Cotia</span>
+            <div className="cq-topbar-left flex items-center gap-2.5 shrink-0">
+              {!(activeTab === 'quotes' && viewMode !== 'list') && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen((prev) => !prev)}
+                  className="cq-sidebar-toggle-btn"
+                  aria-label={sidebarOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
+                  title={sidebarOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
+                >
+                  <PanelLeft className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className={`cq-topbar-brand-btn ${!(activeTab === 'quotes' && viewMode !== 'list') && sidebarOpen ? 'lg:hidden' : ''}`}
+                title="Ir al Dashboard"
+              >
+                <div className="cotiq-brand-mark w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs">
+                  C
+                </div>
+                <span className="font-extrabold text-sm text-[#173c2b]">Cotia</span>
+              </button>
             </div>
 
             <div className="cq-topbar-search">
@@ -1800,37 +1822,37 @@ Texto del usuario: "${smartPromptText}"`;
         {/* ==================== PESTAÑA 0: DASHBOARD ==================== */}
         {activeTab === 'dashboard' && (
           <div className="cq-dashboard space-y-6">
-            <div className="cq-dashboard-hero">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                  Hola, {company.name?.trim() || account?.email?.split('@')[0] || 'Bienvenido'}
-                </h1>
-                <p className="mt-1 text-sm text-[#43574f]">
-                  {visibleQuotes.length === 0
-                    ? 'Aún no tienes cotizaciones guardadas. Crea la primera en segundos.'
-                    : `Tienes ${draftQuotesCount} borrador${draftQuotesCount === 1 ? '' : 'es'} y ${sentQuotesCount} enviada${sentQuotesCount === 1 ? '' : 's'} por cerrar.`}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
+            <div className="cq-dashboard-hero-clean">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#132a20]">
+                    ¡Hola, {company.name?.trim() || account?.email?.split('@')[0] || 'Bienvenido'}!
+                  </h1>
+                  <p className="mt-1 text-sm text-[#52665e]">
+                    {visibleQuotes.length === 0
+                      ? 'Bienvenido a Cotia. Crea tu primera cotización en segundos.'
+                      : `Bienvenido a Cotia. Tienes ${draftQuotesCount} borrador${draftQuotesCount === 1 ? '' : 'es'} y ${sentQuotesCount} enviada${sentQuotesCount === 1 ? '' : 's'} por cerrar.`}
+                  </p>
+                </div>
                 {quoteHasMeaningfulContent(activeQuote) && (
                   <button
                     type="button"
                     onClick={() => { setActiveTab('quotes'); setViewMode('editor'); }}
-                    className="cq-btn-outline"
+                    className="cq-link-btn inline-flex items-center gap-1.5"
                   >
-                    <PenTool size={16} aria-hidden="true" />
-                    Continuar borrador
+                    <PenTool size={14} aria-hidden="true" />
+                    Continuar borrador en curso
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={handleCreateNewQuote}
-                  className="cq-btn-primary-wide"
-                >
-                  <Plus size={18} aria-hidden="true" />
-                  Crear Nueva Cotización
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={handleCreateNewQuote}
+                className="cq-btn-hero-full"
+              >
+                <FileText size={18} aria-hidden="true" />
+                Crear Nueva Cotización
+              </button>
             </div>
 
             <div className="cq-kpi-grid">
