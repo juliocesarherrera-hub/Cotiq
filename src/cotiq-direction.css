@@ -1607,3 +1607,58 @@ body,
 .cq-shell-layout table tbody td:first-child * {
   color: #111827 !important;
 }
+
+/* === COTIA FIX MARCA, DASHBOARD TRANSLÚCIDO Y SELECCIÓN === */
+
+/* 1. Hacer visible el texto al seleccionarlo con el mouse */
+::selection,
+*::selection {
+  background-color: #dbeafe !important;
+  color: #0f172a !important;
+}
+
+/* 2. Nombre "Cotia" en negro/carbón normal como en la referencia (sin cambiar el badge VITALICIA PRO) */
+.cotiq-sidebar .cotiq-brand-mark + .min-w-0 > *:first-child,
+.cotiq-sidebar img + .min-w-0 > *:first-child,
+.cotiq-sidebar .cotiq-brand-title,
+.cotiq-sidebar .cotiq-brand-name {
+  color: #0f172a !important;
+}
+
+/* 3. Encabezados de tarjetas ("Cotizaciones Recientes", "Últimos PDF") en negro normal */
+.cq-shell-layout h1,
+.cq-shell-layout h2,
+.cq-shell-layout h3 {
+  color: #0f172a !important;
+}
+
+/* 4. Pestaña activa "Dashboard" con azul claro translúcido sin borde */
+.cotiq-sidebar nav button.active,
+.cotiq-sidebar nav button[aria-current="page"],
+.cotiq-sidebar nav a.active,
+.cotiq-sidebar nav a[aria-current="page"],
+.cotiq-sidebar .cq-nav-item.is-active,
+.cotiq-sidebar .cq-nav-item.active,
+.cotiq-sidebar .cotiq-nav-item.is-active,
+.cotiq-sidebar .cotiq-nav-item.active,
+.cotiq-sidebar nav button[class*="emerald"],
+.cotiq-sidebar nav button[class*="active"] {
+  background: rgba(59, 130, 246, 0.08) !important;
+  background-color: rgba(59, 130, 246, 0.08) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: #3b82f6 !important;
+}
+
+.cotiq-sidebar nav button.active svg,
+.cotiq-sidebar nav button[aria-current="page"] svg,
+.cotiq-sidebar .cq-nav-item.is-active svg,
+.cotiq-sidebar .cq-nav-item.active svg,
+.cotiq-sidebar .cotiq-nav-item.is-active svg,
+.cotiq-sidebar .cotiq-nav-item.active svg,
+.cotiq-sidebar nav button[class*="emerald"] svg,
+.cotiq-sidebar nav button[class*="active"] svg {
+  color: #3b82f6 !important;
+  stroke: #3b82f6 !important;
+}
