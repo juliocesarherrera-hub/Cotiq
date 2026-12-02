@@ -71,7 +71,9 @@ import {
   MoreVertical,
   LayoutDashboard,
   Bell,
-  PanelLeft
+  PanelLeft,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { CATALOG_CATEGORIES, catalogItemsToQuoteLines, suggestCatalogCategory } from './catalog-import.js';
 import { parseSmartQuoteDraft } from './quote-ai-draft-parser.js';
@@ -299,6 +301,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
@@ -1050,11 +1053,23 @@ export default function App() {
       localStorage.removeItem('cotiq_account_id');
       localStorage.removeItem('cotiq_active_draft');
       localStorage.removeItem('cotiq_active_view');
-      const guestCompany = loadCompanyForAccount(null);
-      setCompany(guestCompany);
+      localStorage.removeItem('cotiq_company_guest');
+      localStorage.removeItem('cotiq_company');
+      localStorage.removeItem('pf_company');
+      const nonGuestQuotes = (quotes || []).filter((q) => !q?.ownerAccountId || q.ownerAccountId !== 'guest');
+      setQuotes(nonGuestQuotes);
+      localStorage.setItem('cotiq_quotes', JSON.stringify(nonGuestQuotes));
+      const nonGuestClients = (clients || []).filter((c) => !c?.ownerAccountId || c.ownerAccountId !== 'guest');
+      setClients(nonGuestClients);
+      localStorage.setItem('cotiq_clients', JSON.stringify(nonGuestClients));
+      const nonGuestCatalog = (catalog || []).filter((cat) => !cat?.ownerAccountId || cat.ownerAccountId !== 'guest');
+      setCatalog(nonGuestCatalog);
+      localStorage.setItem('cotiq_catalog', JSON.stringify(nonGuestCatalog));
+      const cleanCompany = { ...EMPTY_COMPANY };
+      setCompany(cleanCompany);
       setCompanySaveState('idle');
-      setActiveQuote(buildEmptyQuote(guestCompany.signatureIssuer));
-      setActiveTab('quotes');
+      setActiveQuote(buildEmptyQuote(cleanCompany.signatureIssuer));
+      setActiveTab('dashboard');
       setViewMode('list');
       notify('Sesión cerrada.');
     } catch (error) {
@@ -1891,7 +1906,7 @@ Texto del usuario: "${smartPromptText}"`;
                 )}
               </div>
 
-              {(() => {
+              {account ? (() => {
                 const profileId = formatProfileIdentity(account, company);
                 return (
                   <button
@@ -1917,7 +1932,20 @@ Texto del usuario: "${smartPromptText}"`;
                     </span>
                   </button>
                 );
-              })()}
+              })() : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthError('');
+                    setShowAuthPassword(false);
+                    setShowAuthModal(true);
+                  }}
+                  className="cq-topbar-login-btn"
+                >
+                  Iniciar sesión
+                </button>
+              )}
 
               <button
                 type="button"
@@ -3899,18 +3927,32 @@ Texto del usuario: "${smartPromptText}"`;
                     className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-slate-100 outline-none focus:border-emerald-500"
                   />
                 </label>
-                <label className="block text-slate-300">
-                  Contraseña
-                  <input
-                    type="password"
-                    autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
-                    minLength={authMode === 'register' ? 12 : undefined}
-                    required
-                    value={authPassword}
-                    onChange={(event) => setAuthPassword(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-slate-100 outline-none focus:border-emerald-500"
-                  />
-                </label>
+                <div className="block text-slate-300">
+                  <label htmlFor="quote-auth-password" className="block">
+                    Contraseña
+                  </label>
+                  <div className="relative mt-1">
+                    <input
+                      id="quote-auth-password"
+                      type={showAuthPassword ? 'text' : 'password'}
+                      autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+                      minLength={authMode === 'register' ? 12 : undefined}
+                      required
+                      value={authPassword}
+                      onChange={(event) => setAuthPassword(event.target.value)}
+                      className="cq-password-input w-full rounded-lg border border-slate-700 bg-slate-950 py-2.5 pl-3 pr-11 text-slate-100 outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAuthPassword((prev) => !prev)}
+                      aria-label={showAuthPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      title={showAuthPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      className="cq-password-toggle absolute inset-y-0 right-0 z-10 flex items-center justify-center px-3 text-slate-500 hover:text-slate-900"
+                    >
+                      {showAuthPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
                 {authMode === 'register' && (
                   <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-700 bg-slate-950 p-3 leading-5 text-slate-300">
                     <input
@@ -4022,18 +4064,32 @@ Texto del usuario: "${smartPromptText}"`;
                           className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-emerald-500"
                         />
                       </label>
-                      <label className="block text-slate-300">
-                        Contraseña
-                        <input
-                          type="password"
-                          autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
-                          minLength={authMode === 'register' ? 12 : undefined}
-                          required
-                          value={authPassword}
-                          onChange={(event) => setAuthPassword(event.target.value)}
-                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-emerald-500"
-                        />
-                      </label>
+                      <div className="block text-slate-300">
+                        <label htmlFor="quote-auth-password" className="block">
+                          Contraseña
+                        </label>
+                        <div className="relative mt-1">
+                          <input
+                            id="quote-auth-password"
+                            type={showAuthPassword ? 'text' : 'password'}
+                            autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+                            minLength={authMode === 'register' ? 12 : undefined}
+                            required
+                            value={authPassword}
+                            onChange={(event) => setAuthPassword(event.target.value)}
+                            className="cq-password-input w-full rounded-lg border border-slate-700 bg-slate-950 py-2.5 pl-3 pr-11 text-slate-100 outline-none focus:border-emerald-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowAuthPassword((prev) => !prev)}
+                            aria-label={showAuthPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                            title={showAuthPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                            className="cq-password-toggle absolute inset-y-0 right-0 z-10 flex items-center justify-center px-3 text-slate-500 hover:text-slate-900"
+                          >
+                            {showAuthPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
+                      </div>
                       {authError && <p role="alert" className="text-rose-400">{authError}</p>}
                       <button
                         type="submit"
